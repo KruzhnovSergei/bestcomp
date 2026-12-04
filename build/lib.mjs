@@ -65,15 +65,23 @@ const colorOf = n => [...new Set(String(n).toLowerCase().match(COLORS) || [])].s
 const stoks = n => String(n).toLowerCase().split(/[\s,;()\[\]\/"«»*+|–—]+/).map(t => t.replace(/^[-.:]+|[-.:]+$/g, '')).filter(Boolean);
 export const strongOf = n => stoks(n).filter(t => /^[a-z]/.test(t) && (t.match(/\d/g) || []).length >= 3 && t.length >= 6 && !/[.:]/.test(t)
   && !SPEC.test(t.replace(/-/g, '')) && !UNIT.test(t) && !PRE.test(t));
+// коды процессоров и видеокарт внутри названий ноутбуков, ПК, плат (i7-14650HX, RTX4060) — это не модель самого товара:
+// по ним разные ноутбуки с одним процессором склеивались бы в один товар
+const PART = /^i[3579]-?\d{4,5}[a-z]{0,3}$|^(rtx|gtx|rx|mx|arc)-?[a-z]?\d{3,4}/;
+// поэтому такой код считается только вместе с серией (первые слова названия): «lenovo loq 15irx9» + i7-13650hx
+const NOISE = /^(ноутбук|notebook|laptop|нетбук|моноблок|monoblock|aio|компьютер|пк|pc|mini|мини|системный|блок|игровой|gaming)$/;
+const seriesOf = n => stoks(n).filter(t => !NOISE.test(t)).slice(0, 3).join(' ');
+export const modelToks = x => { const s = strongOf(x.raw); if (/^(Процессоры|Видеокарты)$/.test(x.cat || '')) return s;
+  return s.map(t => PART.test(t) ? t + '@' + seriesOf(x.raw) : t); };
 const memOf = n => (String(n).toLowerCase().match(/\d+\s?(gb|tb)\b/g) || []).map(v => v.replace(/\s/, '')).sort().join(',');
 const NO_DUP = new Set(['Оргтехника и расходники', 'Расходные материалы', 'Кабели и аксессуары', 'Запчасти для телевизоров', 'Прочее', 'Инструменты']);
 export function markTwins(items) {
 {
-    const DF = {}; for (const x of items) for (const t of new Set(strongOf(x.raw))) DF[t] = (DF[t] || 0) + 1;
+    const DF = {}; for (const x of items) for (const t of new Set(modelToks(x))) DF[t] = (DF[t] || 0) + 1;
     const par = items.map((_, i) => i); const f = i => par[i] === i ? i : (par[i] = f(par[i]));
     const br = items.map(x => brandOf(x.raw) || ''), mem = items.map(x => memOf(x.raw)), col = items.map(x => colorOf(x.raw));
     const by = {};
-    items.forEach((x, i) => { if (NO_DUP.has(x.cat)) return; for (const t of new Set(strongOf(x.raw))) { if (DF[t] > 8) continue; (by[x.c + '|' + br[i] + '|' + t] ||= []).push(i); } });
+    items.forEach((x, i) => { if (NO_DUP.has(x.cat)) return; for (const t of new Set(modelToks(x))) { if (DF[t] > 8) continue; (by[x.c + '|' + br[i] + '|' + t] ||= []).push(i); } });
     for (const L of Object.values(by)) for (let a = 0; a < L.length; a++) for (let b = a + 1; b < L.length; b++) {
       const i = L[a], j = L[b]; if (mem[i] !== mem[j] || col[i] !== col[j]) continue;
       if (Math.max(items[i].p, items[j].p) / Math.min(items[i].p, items[j].p) > 1.25) continue; par[f(j)] = f(i); }

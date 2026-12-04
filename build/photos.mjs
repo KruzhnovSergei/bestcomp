@@ -5,7 +5,7 @@
 // Учёт: img/index.json — { items: {ключ: {f, src, page, at, n}}, tried: {ключ: {at, why}} }
 import fs from 'node:fs';
 import path from 'node:path';
-import { ROOT, loadData, clean, used, brandOf, strongOf, markTwins, shortName, photoKey } from './lib.mjs';
+import { ROOT, loadData, clean, used, brandOf, strongOf, modelToks, markTwins, shortName, photoKey } from './lib.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
 const LIMIT = +arg('--limit', process.env.PHOTO_LIMIT || 30);         // товаров за один запуск
@@ -48,14 +48,25 @@ const has = x => idx.items[photoKey(x.raw)] || (x.twins || []).some(y => idx.ite
 const triedRecently = x => { const t = idx.tried[photoKey(x.raw)]; return t && now - Date.parse(t.at) < RETRY_DAYS * 864e5; };
 // «фото-группа»: та же категория, бренд и редкий код модели, без учёта памяти, SSD и цены —
 // например, один ноутбук в разных конфигурациях. Ищем один раз, фото получает вся группа.
-const DF = {}; for (const x of items) for (const t of new Set(strongOf(x.raw))) DF[t] = (DF[t] || 0) + 1;
+const DF = {}; for (const x of items) for (const t of new Set(modelToks(x))) DF[t] = (DF[t] || 0) + 1;
 const groupOf = new Map(); {
   const par = items.map((_, i) => i); const f = i => par[i] === i ? i : (par[i] = f(par[i]));
   const by = new Map();
-  items.forEach((x, i) => { for (const t of new Set(strongOf(x.raw))) { if (DF[t] > 40) continue; const k = x.c + '|' + (brandOf(x.raw) || '') + '|' + t;
+  items.forEach((x, i) => { for (const t of new Set(modelToks(x))) { if (DF[t] > 40) continue; const k = x.c + '|' + (brandOf(x.raw) || '') + '|' + t;
     if (by.has(k)) par[f(i)] = f(by.get(k)); else by.set(k, i); } });
   const g = new Map(); items.forEach((x, i) => { const r = f(i); if (!g.has(r)) g.set(r, []); g.get(r).push(x); });
   for (const L of g.values()) for (const x of L) groupOf.set(x, L);
+}
+// чистка: фото, которое раньше раздали «группе» по ошибке (разные модели с одним процессором),
+// оставляем только товарам из той же группы, что и товар, для которого фото искали (его ключ = имя файла)
+{
+  const byKey = new Map(items.map(x => [photoKey(x.raw), x])); let fixed = 0;
+  for (const [k, v] of Object.entries(idx.items)) {
+    const s = path.basename(v.f, '.jpg'); if (k === s) continue;
+    const a = byKey.get(k), b = byKey.get(s); if (!a || !b) continue;
+    if (groupOf.get(a) !== groupOf.get(b) && !(a.twins || []).includes(b)) { delete idx.items[k]; fixed++; }
+  }
+  if (fixed) { console.log(`Убрал ${fixed} фото, доставшихся другим моделям`); save(); }
 }
 const ORDER = ['Процессоры', 'Видеокарты', 'Материнские платы', 'Мониторы', 'Ноутбуки'];
 const rankCat = x => { const i = ORDER.indexOf(x.cat); return i < 0 ? 99 : i; };
