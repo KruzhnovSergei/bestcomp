@@ -76,6 +76,12 @@
 .close:hover{background:var(--paper2)}
 .total{display:flex;justify-content:space-between;font-size:18px}
 .total b{font-family:var(--f-display)}
+.ofl{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--muted)}
+.ofl input{height:46px;border:1.5px solid var(--line);border-radius:10px;padding:0 12px;font:500 16px var(--f-body);color:var(--ink);background:var(--card)}
+.ofl input:focus{outline:2px solid var(--accent);outline-offset:0;border-color:var(--accent)}
+@media (max-height:760px){.panel{overflow:auto}.panel-b{flex:0 0 auto;overflow:visible}}
+.oerr{color:#8A2A12;font-size:14px;margin:0}.oerr:empty{display:none}
+.ook{background:#EAF6EE;border:1px solid #BFE3CB;border-radius:10px;padding:10px 12px;font-size:14px;margin:0}.ook[hidden]{display:none}
 @media (max-width:860px){
   .side{display:none}
   .chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
@@ -162,6 +168,11 @@
     <div class="panel-b" id="cartList"></div>
     <div class="panel-f">
       <div class="total"><span>Итого</span><b id="cartTotal">0 сом</b></div>
+      <label class="ofl">Ваше имя<input id="oName" autocomplete="name" maxlength="80" placeholder="Как к вам обращаться"></label>
+      <label class="ofl">Телефон для связи<input id="oPhone" type="tel" inputmode="tel" autocomplete="tel" maxlength="30" placeholder="0555 123 456"></label>
+      <label class="ofl">Комментарий (необязательно)<input id="oCmt" maxlength="300" placeholder="Например: заберу вечером"></label>
+      <p class="oerr" id="oErr" role="alert"></p>
+      <p class="ook" id="oOk" hidden></p>
       <p style="margin:0;font-size:14px;color:var(--muted)">Заказ уйдёт нам в WhatsApp. Мы подтвердим наличие и цену, а товар будет в магазине через 3–4 часа.</p>
       <button class="btn btn-accent btn-lg" id="order">Оформить заказ в WhatsApp</button>
       <button class="btn btn-line" id="clear">Очистить корзину</button>
@@ -295,11 +306,23 @@
   $('drawer').addEventListener('click',e=>{if(e.target.id==='drawer')$('drawer').hidden=true});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('drawer').hidden)$('drawer').hidden=true});
   $('clear').onclick=()=>{cart={};saveCart();rerender()};
+  // имя и телефон запоминаются на этом устройстве
+  try{const w=JSON.parse(localStorage.getItem('bc_who')||'{}');if(w.n)$('oName').value=w.n;if(w.p)$('oPhone').value=w.p}catch(e){}
   $('order').onclick=()=>{
     const L=Object.values(cart);if(!L.length)return;
     const sum=L.reduce((a,x)=>a+x.q*x.p,0);
-    const txt='Здравствуйте! Хочу заказать с сайта:\n'+L.map((x,i)=>`${i+1}. ${x.n} — ${x.q} шт × ${money(x.p)}`).join('\n')+`\nИтого: ${money(sum)}`;
+    const nm=$('oName').value.trim(),ph=$('oPhone').value.trim(),cm=$('oCmt').value.trim();
+    if(ph.replace(/\D/g,'').length<9){$('oErr').textContent='Укажите телефон — по нему мы подтвердим заказ';$('oPhone').focus();return}
+    $('oErr').textContent='';try{localStorage.setItem('bc_who',JSON.stringify({n:nm,p:ph}))}catch(e){}
+    // заказ сохраняется и в программе магазина; WhatsApp открывается сразу, не дожидаясь базы
+    let no='';
+    try{if(window.firebase){if(!firebase.apps.length)firebase.initializeApp(window.SK_CONFIG.firebase);const ref=firebase.firestore().collection('siteorders').doc();no='С-'+ref.id.slice(-5).toUpperCase();
+      const st=n=>ITEMS.some(i=>i.n===n&&i.st)?1:0;
+      ref.set({at:firebase.firestore.FieldValue.serverTimestamp(),name:nm.slice(0,80),phone:ph.slice(0,30),comment:cm.slice(0,500),
+        items:L.slice(0,100).map(x=>({n:String(x.n).slice(0,300),p:+x.p||0,q:+x.q||1,st:st(x.n)})),total:+sum||0,st:'new'}).catch(e=>console.warn('order',e))}}catch(e){no=''}
+    const txt='Здравствуйте! Хочу заказать с сайта'+(no?` (заказ ${no})`:'')+':\n'+L.map((x,i)=>`${i+1}. ${x.n} — ${x.q} шт × ${money(x.p)}`).join('\n')+`\nИтого: ${money(sum)}`+(nm?`\nИмя: ${nm}`:'')+`\nТелефон: ${ph}`+(cm?`\nКомментарий: ${cm}`:'');
     window.open('https://wa.me/'+WA+'?text='+encodeURIComponent(txt),'_blank','noopener');
+    if(no){$('oOk').hidden=false;$('oOk').textContent=`Заказ ${no} принят. Если WhatsApp не открылся — позвоните нам: +996 707 198 806.`}
   };
 
   // ссылки на страницы товаров и фото: адрес страницы считается так же, как в сборке сайта (build/gen.mjs)
