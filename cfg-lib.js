@@ -74,13 +74,17 @@
     return 90;
   }
   // нужен ли отдельный кулер (процессор без кулера в коробке)
+  // кулер в комплекте считаем только если в названии явно указан BOX (или «с кулером»);
+  // если не указано ни Tray, ни Box — считаем, что кулера нет (так продаёт большинство поставщиков)
   function cpuNeedsCooler(l, md) {
     if (/tray|oem|без кулера|w\/o cooler|no cooler|без вентил|,\s?tr$/.test(l)) return true;
-    if (/(box|бокс).*(cooler|кулер|wraith)|with cooler|с кулером|wraith/.test(l)) return false;
-    if (!md) return null;
-    if (md.brand === 'intel') return /k|x/.test(md.sfx);
-    if (/x3d|x/.test(md.sfx) && md.num >= 5000) return true;
-    return null; // неизвестно — подскажем «уточните»
+    if (/with cooler|с кулером|wraith/.test(l)) return false;
+    if (/(^|[^a-z])box([^a-z]|$)|бокс|в коробке/.test(l)) {
+      if (!md) return null;
+      if (md.brand === 'intel') return /k|x/.test(md.sfx) || md.line.startsWith('u'); // K/KF и Core Ultra продаются без кулера
+      return /x/.test(md.sfx) && md.num >= 5000; // у Ryzen X/X3D новых серий кулера в коробке нет
+    }
+    return true;
   }
 
   // ---------- материнские платы ----------
@@ -294,7 +298,7 @@
     if (cpu && cpu.igpu === false && !gpu) add('err', 'У этого процессора нет встроенной графики — нужна видеокарта.');
     if (cpu && cpu.igpu == null && !gpu) add('warn', 'Уточните, есть ли у процессора встроенная графика — иначе понадобится видеокарта.');
     if (cpu && !cool) {
-      if (cpu.needCooler === true) add('err', 'Процессор продаётся без кулера — добавьте охлаждение.');
+      if (cpu.needCooler === true) add('err', 'Кулер к процессору не входит в комплект — добавьте охлаждение.');
       else if (cpu.needCooler == null) add('warn', 'Если процессор без кулера в комплекте (Tray/OEM), добавьте охлаждение.');
     }
     if (cpu && cool && cool.tdp && cool.tdp < cpu.w * 0.75) add('warn', `Кулер рассчитан на ${cool.tdp} Вт — для этого процессора лучше помощнее.`);
