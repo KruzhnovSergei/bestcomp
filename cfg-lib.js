@@ -42,7 +42,7 @@
     if ((m = l.match(/ultra\s?([3579])\s?-?\s?(2\d{2})([a-z]*)/))) return { brand: 'intel', line: 'u' + m[1], num: +m[2], sfx: m[3] };
     if ((m = l.match(/i([3579])[\s-]*(\d{4,5})([a-z]*)/))) return { brand: 'intel', line: 'i' + m[1], num: +m[2], sfx: m[3] };
     if ((m = l.match(/(?:core\s?)([357])[\s-]+(\d{3})([a-z]?)/))) return { brand: 'intel', line: 'c' + m[1], num: +m[2], sfx: m[3] };
-    if ((m = l.match(/(pentium|celeron)\s?(?:gold\s)?g?(\d{4})([a-z]*)/))) return { brand: 'intel', line: m[1], num: +m[2], sfx: m[3] };
+    if ((m = l.match(/(pentium|celeron)\s?(?:gold\s|dual\s?core\s|quad\s?core\s)?g?(\d{4})([a-z]*)/))) return { brand: 'intel', line: m[1], num: +m[2], sfx: m[3] };
     if ((m = l.match(/ryzen\s?([3579])\s?(?:pro\s?)?(\d{4})(x3d|xt|x|gt|ge|g|f)?/))) return { brand: 'amd', line: 'r' + m[1], num: +m[2], sfx: m[3] || '' };
     if ((m = l.match(/athlon\s?(\w+)/))) return { brand: 'amd', line: 'athlon', num: 0, sfx: m[1] };
     return null;
@@ -126,6 +126,8 @@
     if (kind === 'mb') { // по названию модели: B760M, A520M, H610M, B650M → mATX; «-I» → ITX
       if (/(^|[^a-z0-9])[abhxzwq]\d{3}e?-?i([^a-z0-9]|$)|\bitx\b|-i\s?(gaming|wifi)/.test(l)) return 'ITX';
       if (/(^|[^a-z0-9])[abhxzwq]\d{3}e?m([^a-z]|$)|(^|[^a-z0-9])[abhxzwq]\d{3}e?\s?m-|\bm-?plus|\bmortar\b|\bpro\s?m/.test(l)) return 'mATX';
+      // модель без «M»/«I» (Z890 UD, X870E-PLUS, B650 EAGLE) — обычно полноразмерная ATX
+      if (/(^|[^a-z0-9])(z[789]\d0|x[5-8][7]0e?|b[5-8][56]0e?|x299|x99)([\s-](plus|ud|aorus|tomahawk|gaming|eagle|elite|hero|prime|tuf|rog|strix|pro|carbon|edge|steel|taichi|wifi|ax|a|p|f|e|d4)|$)/.test(l) && !/max|mini|micro/.test(l)) return 'ATX';
     }
     return '';
   }
@@ -184,11 +186,11 @@
 
   // ---------- блоки питания ----------
   function psuInfo(l) {
-    if (/ноутбук|notebook|laptop|адаптер|adapter|для камер|видеонаблюд|cctv|hikvision|dahua|led driver|для светодиод|type-?c|зарядн|charger|\bpoe\b|\bdc\s?\d|тестер|tester|кабель|cable|переходник|удлинит/.test(l)) return null;
+    if (/ноутбук|notebook|laptop|адаптер|adapter|для камер|видеонаблюд|cctv|hikvision|dahua|led driver|для светодиод|type-?c|зарядн|charger|\bpoe\b|\bdc\s?\d|тестер|tester|переходник|удлинит|\d[.,]\d\s?\*\s?\d[.,]?\d*\s?mm/.test(l)) return null;
     let m, w = 0; const re = /(\d{3,4})\s?(w|вт|watt)\b/g; while ((m = re.exec(l))) w = Math.max(w, +m[1]);
     if (!w && (m = l.match(/(?:^|[^\d])(\d{3,4})(?:[^\d]|$)/)) && /блок питания|power supply|psu|80\s?\+|80plus/.test(l)) w = +m[1];
     if (w < 250 || w > 2500) return null;
-    const cert = (l.match(/80\s?\+?\s?(plus\s?)?(bronze|silver|gold|platinum|titanium|white|standard)/) || [])[2] || '';
+    const cert = (l.match(/(bronze|silver|gold|platinum|titanium)/) || l.match(/80\s?\+?\s?(?:plus\s?)?(white|standard|standart)/) || [])[1] || '';
     const sfx = /sfx/.test(l);
     return { w, cert, sfx, modular: /modular|модульн/.test(l) && !/non[-\s]?modular|немодульн/.test(l) };
   }
@@ -220,7 +222,8 @@
   // ---------- мониторы ----------
   function monInfo(l) {
     if (/кронштейн|держател|подставк|стойк|\bstand\b|\barm\b|mount|креплен|north bayou|кабель/.test(l) && !/^\.?(монитор|monitor\s(?!arm))/.test(l)) return null;
-    const d = (l.match(/(\d{2}(?:[.,]\d)?)\s?("|”|''|inch|дюйм)/) || [])[1];
+    let d = (l.match(/(\d{2}(?:[.,]\d)?)\s?("|”|″|“|''|'|inch|дюйм)/) || [])[1];
+    if (!d) { const k = l.match(/(?:^|[\s(])(2[2-9]|3[24])(?![0-9]*\s?hz)[a-z0-9]+(?=[\s,)]|$)/) || l.match(/(?:^|[\s(])[a-z]{1,3}-?(2[2-9]|3[24])[a-z0-9-]*(?=[\s,)]|$)/); if (k) d = k[1]; }
     const hz = +((l.match(/(\d{2,3})\s?hz/) || [])[1] || 0);
     const res = /3840|4k|uhd/.test(l) ? '4K' : /2560|2k|qhd|1440/.test(l) ? '2K' : /1920|fhd|1080/.test(l) ? 'Full HD' : '';
     return { inch: d ? num(d) : 0, hz, res };

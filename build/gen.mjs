@@ -83,7 +83,7 @@ fs.mkdirSync(OUT, { recursive: true });
 const SKIP = new Set(['build', '.github', '_site', '.git', 'node_modules', 'README.md']);
 for (const f of fs.readdirSync(ROOT)) if (!SKIP.has(f)) fs.cpSync(path.join(ROOT, f), path.join(OUT, f), { recursive: true });
 
-const urls = [['', 1.0], ['catalog.html', 0.9], ['builds.html', 0.9], ['sborka-pk.html', 0.8], ['skupka.html', 0.7]];
+const urls = [['', 1.0], ['catalog.html', 0.9], ['configurator.html', 0.9], ['builds.html', 0.9], ['sborka-pk.html', 0.8], ['skupka.html', 0.7]];
 
 // товары
 const seen = new Set();
