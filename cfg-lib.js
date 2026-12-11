@@ -92,7 +92,7 @@
     LGA1851: ['z890', 'b860', 'h810', 'w880', 'q870'],
     LGA1700: ['z790', 'h770', 'b760', 'z690', 'h670', 'b660', 'h610', 'q670', 'w680'],
     LGA1200: ['z590', 'h570', 'b560', 'h510', 'z490', 'h470', 'b460', 'h410', 'w480'],
-    LGA1151: ['z390', 'h370', 'b365', 'b360', 'h310', 'z370', 'z270', 'h270', 'b250', 'h110', 'b150', 'h170', 'z170'],
+    LGA1151: ['z390', 'h370', 'b365', 'b360', 'h310', 'z370', 'z270', 'h270', 'b250', 'h110', 'b150', 'h170', 'z170', 'c236', 'c232', 'c246', 'c242'],
     AM5: ['x870e', 'x870', 'b850', 'b840', 'x670e', 'x670', 'b650e', 'b650', 'a620'],
     AM4: ['x570', 'b550', 'a520', 'x470', 'b450', 'x370', 'b350', 'a320'],
     'LGA2011-3': ['x99', 'c612'], LGA2011: ['x79', 'c602'], LGA2066: ['x299'], LGA1150: ['z97', 'h97', 'z87', 'h87', 'b85', 'h81'],
@@ -133,6 +133,33 @@
       // модель без «M»/«I» (Z890 UD, X870E-PLUS, B650 EAGLE) — обычно полноразмерная ATX
       if (/(^|[^a-z0-9])(z[789]\d0|x[5-8][7]0e?|b[5-8][56]0e?|x299|x99)([\s-](plus|ud|aorus|tomahawk|gaming|eagle|elite|hero|prime|tuf|rog|strix|pro|carbon|edge|steel|taichi|wifi|ax|a|p|f|e|d4)|$)/.test(l) && !/max|mini|micro/.test(l)) return 'ATX';
     }
+    return '';
+  }
+  // слот M.2 на плате: 'yes' | 'no' | '?' (поставщики пишут не всегда) + число слотов, если указано
+  const M2_NO_CH = /^(h61|h81|b85|h87|z87|h110)$/, M2_UNK_CH = /^(h97|z97|b150|h170|z170|b250|h270|z270|h310|h410|b460|a320|x99|c612|x79|c602|c23[26]|c24[26])$/;
+  const M2_NO_MODEL = /ex-?b150m-?v3/;
+  function m2Of(l, ch) {
+    if (/без\s?m\.?2|no\s?m\.?2|w\/o\s?m\.?2/.test(l)) return { m2: 'no', m2n: 0 };
+    let m, n = 0;
+    if ((m = l.match(/(\d)\s?[x×х*]?\s?m\.?2(?!\.\d)|m\.?2\s?[x×х*]\s?(\d)|nvme[\d.]*\s?[x×х*]\s?(\d)|(\d)\s?[x×х]\s?nvme/))) n = +(m[1] || m[2] || m[3] || m[4]);
+    if (/m\.?2|nvme/.test(l)) return { m2: 'yes', m2n: n || 0 };
+    if (M2_NO_MODEL.test(l) || M2_NO_CH.test(ch)) return { m2: 'no', m2n: 0 };
+    if (!ch || M2_UNK_CH.test(ch)) return { m2: '?', m2n: 0 };
+    return { m2: 'yes', m2n: 0 };
+  }
+  // LGA1151 бывает двух несовместимых видов: 100/200-я серия плат (6–7 поколение) и 300-я «v2» (8–9 поколение)
+  const GEN1151 = { v1: '6–7-го поколения', v2: '8–9-го поколения (LGA1151 v2)' };
+  function mbGen1151(l, ch) {
+    if (/1151\s?-?v2/.test(l) || /^(h310|b360|b365|h370|z370|z390|c246|c242)$/.test(ch)) return 'v2';
+    if (/^(h110|b150|h170|z170|b250|h270|z270|c232|c236)$/.test(ch)) return 'v1';
+    return '';
+  }
+  function cpuGen1151(l, md) {
+    if (/xeon\s?e3-?\s?12\d{2}\s?v[56]/.test(l)) return 'v1';
+    if (/xeon\s?e-?\s?21\d{2}/.test(l)) return 'v2';
+    if (!md) return '';
+    if (/^[ic]/.test(md.line) && md.line.length === 2) { const g = Math.floor(md.num / 1000); return g === 6 || g === 7 ? 'v1' : g === 8 || g === 9 ? 'v2' : ''; }
+    if (md.line === 'pentium' || md.line === 'celeron') { const n = md.num; if (n >= 3900 && n < 3999 || n >= 4400 && n <= 4620) return 'v1'; if (n >= 4900 && n < 5000 || n >= 5400 && n < 6000) return 'v2'; }
     return '';
   }
   const FF_RANK = { ITX: 1, mATX: 2, ATX: 3, 'E-ATX': 4 };
@@ -244,12 +271,13 @@
   function parse0(item) {
     const l = low(item.n), c = item.cat;
     if (c === 'Процессоры') { const md = cpuModel(l); const s = cpuSocket(l); if (!s || /кулер|cooler|термопаст/.test(l) && !md) return null;
-      return { slot: 'cpu', socket: s, md, igpu: cpuIGPU(l, md), w: cpuPower(l, md), needCooler: cpuNeedsCooler(l, md) }; }
+      return { slot: 'cpu', socket: s, md, igpu: cpuIGPU(l, md), w: cpuPower(l, md), needCooler: cpuNeedsCooler(l, md), g1151: s === 'LGA1151' ? cpuGen1151(l, md) : '', xeonE3: ((l.match(/xeon\s?e3-?\s?12\d{2}\s?(v[56])/) || [])[1]) || '' }; }
     if (c === 'Материнские платы') { const ch = mbChipset(l); const s = mbSocket(l, ch); if (!s) return null;
       let ddr = ddrOf(l); if (!ddr) ddr = s === 'AM5' || s === 'LGA1851' ? 'DDR5' : /AM4|LGA1200|LGA1151|LGA1150/.test(s) ? 'DDR4' : /LGA2011-3|LGA2066/.test(s) ? 'DDR4' : /LGA2011$|LGA1150/.test(s) ? 'DDR3' : '';
       const slots = /(^|[^0-9])2\s?[x×х]\s?ddr|2\s?dimm|2xdimm/.test(l) ? 2 : /4\s?[x×х]\s?ddr|4\s?dimm|4xdimm/.test(l) ? 4 : 0;
       const ff = ffOf(l, 'mb');
-      return { slot: 'mb', socket: s, chipset: ch ? ch.chipset : '', ddr, ff, ramSlots: slots || (ff === 'ITX' ? 2 : 0) }; }
+      const chs = ch ? ch.chipset : '';
+      return { slot: 'mb', socket: s, chipset: chs, ddr, ff, ramSlots: slots || (ff === 'ITX' ? 2 : 0), ...m2Of(l, chs), g1151: s === 'LGA1151' ? mbGen1151(l, chs) : '', xeonOK: /xeon/.test(l) || /^c23[26]$/.test(chs) }; }
     if (c === 'Оперативная память') { const r = ramInfo(l); if (r.so || !r.ddr || !r.gb) return null; return { slot: 'ram', ...r }; }
     if (c === 'Видеокарты') { const g = gpuInfo(l); if (!g) return null; return { slot: 'gpu', ...g }; }
     if (c === 'Накопители') { const d = diskInfo(l); if (!d) return null; return { slot: 'disk', ...d }; }
@@ -269,20 +297,29 @@
   function blocks(slot, f, b) {
     const cpu = b.cpu && b.cpu.f, mb = b.mb && b.mb.f, ram = b.ram && b.ram.f, cs = b.case && b.case.f;
     switch (slot) {
-      case 'cpu': if (mb && mb.socket !== f.socket) return `сокет ${f.socket}, а у платы ${mb.socket}`; break;
+      case 'cpu': if (mb && mb.socket !== f.socket) return `сокет ${f.socket}, а у платы ${mb.socket}`;
+        if (mb && f.g1151 && mb.g1151 && f.g1151 !== mb.g1151) return `процессор ${GEN1151[f.g1151]}, а плата под ${GEN1151[mb.g1151]}`;
+        if (mb && f.xeonE3 && mb.socket === 'LGA1151' && mb.chipset && !mb.xeonOK) return `Xeon E3 v5/v6 не запускается на плате ${mb.chipset.toUpperCase()} — нужна C232/C236`;
+        break;
       case 'mb':
         if (cpu && cpu.socket !== f.socket) return `сокет ${f.socket}, а у процессора ${cpu.socket}`;
+        if (cpu && cpu.g1151 && f.g1151 && cpu.g1151 !== f.g1151) return `плата под ${GEN1151[f.g1151]}, а процессор ${GEN1151[cpu.g1151]}`;
+        if (cpu && cpu.xeonE3 && f.socket === 'LGA1151' && f.chipset && !f.xeonOK) return `Xeon E3 v5/v6 не запускается на ${f.chipset.toUpperCase()} — нужна плата C232/C236`;
+        if (f.m2 === 'no' && [b.ssd, b.hdd].some(d => d && isM2(d.f))) return 'на плате нет слота M.2 под выбранный накопитель';
         if (ram && f.ddr && ram.ddr !== f.ddr) return `плата под ${f.ddr}, а память ${ram.ddr}`;
         if (cs && !FF_OK(cs.ff, f.ff)) return `плата ${f.ff} не влезет в корпус ${cs.ff}`;
         break;
       case 'ram': if (mb && mb.ddr && mb.ddr !== f.ddr) return `память ${f.ddr}, а плата под ${mb.ddr}`; break;
       case 'case': if (mb && !FF_OK(f.ff, mb.ff)) return `в корпус ${f.ff} не влезет плата ${mb.ff}`; break;
       case 'cooler': if (cpu && f.socks.length && !f.socks.includes(cpu.socket) && !(f.socks.includes('Intel') && /^LGA/.test(cpu.socket))) return `нет крепления под ${cpu.socket}`; break;
-      case 'ssd': if (f.type === 'HDD') return 'для системы нужен SSD'; break;
+      case 'ssd': if (f.type === 'HDD') return 'для системы нужен SSD';
+        if (mb && mb.m2 === 'no' && isM2(f)) return 'на плате нет слота M.2 — нужен SATA SSD'; break;
+      case 'hdd': if (mb && mb.m2 === 'no' && isM2(f)) return 'на плате нет слота M.2'; break;
     }
     return '';
   }
 
+  const isM2 = f => f && /^(NVMe|M\.2)/.test(f.type);
   // мощность, которую нужно закладывать на блок питания
   function powerNeed(b) {
     const cpu = b.cpu ? b.cpu.f.w : 120, gpu = b.gpu ? b.gpu.f.w : 0;
@@ -304,6 +341,12 @@
       else if (cpu.needCooler == null) add('warn', 'Если процессор без кулера в комплекте (Tray/OEM), добавьте охлаждение.');
     }
     if (cpu && cool && cool.tdp && cool.tdp < cpu.w * 0.75) add('warn', `Кулер рассчитан на ${cool.tdp} Вт — для этого процессора лучше помощнее.`);
+    // слоты M.2
+    if (mb) {
+      const m2d = [b.ssd, b.hdd].filter(d => d && isM2(d.f)).length;
+      if (m2d && mb.m2 === '?') add('warn', 'В описании платы не указан слот M.2 — на старых платах его часто нет. Уточните у продавца или возьмите SATA SSD.');
+      if (m2d >= 2 && mb.m2 === 'yes' && (mb.m2n || 1) < 2) add(mb.m2n === 1 ? 'err' : 'warn', mb.m2n === 1 ? 'На плате один слот M.2, а выбрано два M.2-накопителя.' : 'Выбрано два M.2-накопителя — проверьте, что на плате два слота M.2.');
+    }
     // BIOS и чипсеты
     if (cpu && mb && cpu.socket === mb.socket && cpu.md) {
       const n = cpu.md.num, ch = mb.chipset;
@@ -312,6 +355,7 @@
       if (mb.socket === 'AM4' && /^(a520|b550)$/.test(ch) && n < 3000) add('err', `Платы ${ch.toUpperCase()} не поддерживают Ryzen ${n}.`);
       if (mb.socket === 'AM5' && /^(a620|b650|b650e|x670|x670e)$/.test(ch) && n >= 9000) add('warn', `Ryzen ${n} на плате ${ch.toUpperCase()} может потребовать обновления BIOS.`);
       if (mb.socket === 'LGA1700' && /^(h610|b660|h670|z690)$/.test(ch) && cpu.md.line.startsWith('i') && n >= 13000) add('warn', `Процессор ${n}-й серии на плате ${ch.toUpperCase()} может потребовать обновления BIOS.`);
+      if (mb.socket === 'LGA1151' && /^(h110|b150|h170|z170)$/.test(ch) && cpu.g1151 === 'v1' && (n >= 7000 && n < 8000 || cpu.xeonE3 === 'v6')) add('warn', `Процессор 7-го поколения на плате ${ch.toUpperCase()} может потребовать обновления BIOS.`);
       if (mb.socket === 'LGA1700' && ch === 'h610' && /[79]/.test(cpu.md.line.slice(-1))) add('warn', `На плате H610 процессор ${cpu.md.line.toUpperCase()} будет работать с урезанной мощностью — лучше B760/Z790.`);
       if (mb.socket === 'LGA1200' && /^(h410|b460|h470|z490)$/.test(ch) && cpu.md.num >= 11000) add('err', 'Процессоры 11-го поколения не работают на платах 400-й серии (H410/B460/H470/Z490) — нужна 500-я.');
       if (/k$/.test(cpu.md.sfx) && mb.chipset && /^(h|b)/.test(ch) && cpu.md.brand === 'intel') add('info', 'Разгон K-процессора доступен только на платах Z-серии; на этой плате он будет работать без разгона.');
@@ -344,7 +388,7 @@
   function tags0(f) {
     switch (f.slot) {
       case 'cpu': return [f.socket, f.igpu === false ? 'без графики' : f.igpu ? 'есть графика' : '', f.needCooler === true ? 'без кулера' : ''];
-      case 'mb': return [f.socket, f.chipset.toUpperCase(), f.ddr, f.ff];
+      case 'mb': return [f.socket, f.chipset.toUpperCase(), f.ddr, f.ff, f.m2 === 'no' ? 'без M.2' : f.m2 === 'yes' ? (f.m2n > 1 ? f.m2n + '×M.2' : 'M.2') : ''];
       case 'ram': return [f.ddr, f.gb + ' ГБ', f.sticks > 1 ? f.sticks + ' шт.' : '', f.mhz ? f.mhz + ' МГц' : ''];
       case 'gpu': return [f.chip, '~' + f.w + ' Вт'];
       case 'disk': return [f.type, f.gb >= 1000 ? (f.gb / 1000) + ' ТБ' : f.gb + ' ГБ'];
