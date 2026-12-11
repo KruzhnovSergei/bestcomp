@@ -212,7 +212,9 @@
     if (/термопаст|thermal (paste|grease|pad)|термопрокладк|контроллер|controller|хаб|hub|разветвит|splitter|для ноутбук|подставк|видеокарт|\bvga\b|памят|\bram\b|\bssd\b|радиатор для|кабель|для корпуса|case fan/.test(l)) return null;
     if (/креплен|рамк|bracket|mounting kit/.test(l) && !/кулер|cooler|tower|aio|liquid|водян/.test(l)) return null;
     const aio = /водян|liquid|(^|[^a-z])aio([^a-z]|$)|жидкост|сво(\s|$)|водоблок|(240|280|360|420)\s?mm/.test(l);
-    const air = /кулер|cooler|tower|башн/.test(l);
+    // вентиляторы для корпуса/БП (FAN8025, 12025 и т.п.) — не процессорный кулер
+    if (/(psu|case|корпус|бп)[\s\/]|fan\s?\d{4}|\b(80|92|120|140)\s?[x×х]\s?(80|92|120|140)\s?[x×х]\s?\d{2}|brushless|вентилятор(?!.*(процессор|cpu))/.test(l) && !aio) return null;
+    const air = /кулер|cooler|tower|башн/.test(l) && /процессор|cpu|tower|башн|тепл\S*\s?труб|heat\s?pipe|tdp|lga|am[45]|\bak\d{3}|gammax|\bag\d{3}|ice\s?(edge|blade)|hyper\s?212|freezer|assassin|peerless|phantom|frozn|se-\d{3}|pccooler|id-?cooling|deepcool|thermalright|arctic|noctua|be quiet|zalman|cooler master/.test(l);
     if (!aio && !air) return null;
     const tdp = +((l.match(/tdp[^0-9]{0,6}(\d{2,3})/) || l.match(/(\d{3})\s?w\b/) || [])[1] || 0);
     const rad = +((l.match(/(120|240|280|360|420)\s?mm/) || [])[1] || 0);
