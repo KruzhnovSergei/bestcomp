@@ -7,6 +7,7 @@
 (function(){var p=location.pathname,m;
   if((m=p.match(/^\/pc\/([^\/]+)\.html$/))){location.replace('/pc.html?sn='+m[1]);return}
   if((m=p.match(/^\/p\/([^\/]+)\.html$/))){var t=decodeURIComponent(m[1]).replace(/-[0-9a-z]{6}$/,'').split('-'),d=t.filter(function(s){return /\d/.test(s)&&s.length>1}),w=(d.length?d:t.filter(function(s){return s.length>2})).slice(0,3).join(' ');location.replace('/catalog.html'+(w?'?q='+encodeURIComponent(w):''));return}
+  if((m=p.match(/^\/c\/([^\/]+?)--[^\/]+\.html$/))){location.replace('/c/'+m[1]+'.html');return}
   if(/^\/c\//.test(p)){location.replace('/catalog.html');return}
   setTimeout(function(){location.replace('/')},4000)})();
 </script>
