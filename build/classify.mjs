@@ -9,7 +9,7 @@ import path from 'path';
 import { ROOT, loadData, photoKey, doc as loadDoc } from './lib.mjs';
 
 const GEMINI = process.env.GEMINI_API_KEY;
-const MODELS = (process.env.GEMINI_MODEL || 'gemini-flash-lite-latest,gemini-flash-latest').split(',');
+const MODELS = (process.env.GEMINI_MODEL || 'gemini-flash-lite-latest,gemini-2.5-flash-lite,gemini-flash-latest,gemini-2.5-flash').split(',');
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
 const LIMIT = +arg('--limit', process.env.CLASSIFY_LIMIT || 3000);
 const DRY = process.argv.includes('--dry');
@@ -55,30 +55,30 @@ ${TREE}
 - Если товар явно не подходит ни к чему — misc.oth.
 Верни JSON-массив [{"i": номер, "k": "код", "q": уверенность 0..1}] — по одному элементу на каждый товар, в том же порядке.`;
 
-let calls = 0, stop = '';
+let calls = 0, stop = '', fails = 0; const DEAD = new Set();
 async function ask(batch) {
   const list = batch.map((x, i) => `${i}. ${x.n.slice(0, 220)}  [сейчас: ${x.cat}]`).join('\n');
-  for (const model of MODELS) {
-    for (let t = 0; t < 4; t++) {
-      calls++;
-      const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI}`, {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ contents: [{ parts: [{ text: PROMPT + '\n\nТовары:\n' + list }] }],
-          generationConfig: { temperature: 0, responseMimeType: 'application/json' } }) }).catch(e => ({ status: 0, text: async () => String(e) }));
-      if (r.status === 404) { console.log(`Модель ${model} недоступна, пробую следующую`); break; }
-      if (r.status === 429) {
-        const tx = await r.text();
-        if (/per.?day|daily|PerDay/i.test(tx)) { stop = 'дневной лимит бесплатного Gemini исчерпан'; return null; }
-        console.log('Gemini 429, жду минуту'); await sleep(61000); continue;
-      }
-      if (!r.status || r.status >= 500) { console.log(`Gemini ${r.status} (${model}): ${String(await r.text()).slice(0, 200)}`); await sleep(20000 * (t + 1)); continue; }
-      if (!r.ok) { stop = `Gemini ${r.status}: ${(await r.text()).slice(0, 300)}`; return null; }
-      const j = await r.json(); const tx = j.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '[]';
-      try { const a = JSON.parse(tx.replace(/^```json|```$/g, '')); if (Array.isArray(a)) return a; } catch (e) {}
-      console.log('Не разобрал ответ, повторяю'); await sleep(3000);
+  // бесплатный Gemini часто отвечает 503 «перегружен» — перебираем модели по кругу и терпеливо ждём
+  for (let t = 0; t < 14; t++) {
+    const model = MODELS[t % MODELS.length]; if (DEAD.has(model)) { if (DEAD.size >= MODELS.length) break; continue; }
+    calls++;
+    const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${GEMINI}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ contents: [{ parts: [{ text: PROMPT + '\n\nТовары:\n' + list }] }],
+        generationConfig: { temperature: 0, responseMimeType: 'application/json' } }) }).catch(e => ({ status: 0, text: async () => String(e) }));
+    if (r.status === 404) { console.log(`Модель ${model} недоступна`); DEAD.add(model); continue; }
+    if (r.status === 429) {
+      const tx = await r.text();
+      if (/per.?day|daily|PerDay/i.test(tx)) { console.log(`Дневной лимит ${model}`); DEAD.add(model); if (DEAD.size >= MODELS.length) { stop = 'дневной лимит бесплатного Gemini исчерпан'; return null; } continue; }
+      await sleep(61000); continue;
     }
+    if (!r.status || r.status >= 500) { fails++; await sleep(Math.min(90000, 15000 * (1 + (t >> 1)))); continue; }
+    if (!r.ok) { stop = `Gemini ${r.status}: ${(await r.text()).slice(0, 300)}`; return null; }
+    const j = await r.json(); const tx = j.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '[]';
+    try { const a = JSON.parse(tx.replace(/^```json|```$/g, '')); if (Array.isArray(a)) return a; } catch (e) {}
+    await sleep(3000);
   }
-  stop = 'Gemini не отвечает'; return null;
+  return []; // эту пачку пропускаем — её разложим в следующий раз
 }
 
 const now = () => new Date().toISOString().slice(0, 10);
@@ -102,4 +102,4 @@ save();
 const moved = {}; for (const x of all) { const v = db.items[x.k]; if (!v) continue; const [cn] = CODES.get(v[0]) || []; if (cn && cn !== x.cat) { const key = `${x.cat} → ${cn}`; moved[key] = (moved[key] || 0) + 1; } }
 console.log('Переезды между категориями:'); for (const [k, v] of Object.entries(moved).sort((a, b) => b[1] - a[1]).slice(0, 40)) console.log(`  ${k}: ${v}`);
 if (process.argv.includes('--show') || process.env.CLASSIFY_SHOW) { console.log('Примеры переездов:'); let n = 0; for (const x of all) { const v = db.items[x.k]; if (!v || v[3] !== now()) continue; const [cn, sn] = CODES.get(v[0]) || []; if (cn !== x.cat || v[1] < 0.7) { console.log(`  ${x.cat} → ${cn} / ${sn} (${v[1]}) | ${x.n.slice(0, 100)}`); if (++n >= 120) break; } } }
-console.log(`Готово: разложено ${done}, неуверенно ${low}, неверный код ${bad}, запросов ${calls}${stop ? ', остановка: ' + stop : ''}. Всего с разметкой: ${Object.keys(db.items).length} из ${seen.size}`);
+console.log(`Готово: разложено ${done}, неуверенно ${low}, неверный код ${bad}, запросов ${calls}, отказов «перегружен» ${fails}${stop ? ', остановка: ' + stop : ''}. Всего с разметкой: ${Object.keys(db.items).length} из ${seen.size}`);
