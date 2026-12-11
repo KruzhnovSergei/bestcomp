@@ -8,7 +8,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
-import { ROOT, loadData, clean, h6, short, used, brandOf, strongOf, markTwins, shortName, photoKey } from './lib.mjs';
+import { ROOT, loadData, doc as loadDoc, clean, h6, short, used, brandOf, strongOf, markTwins, shortName, photoKey } from './lib.mjs';
 
 const OUT = path.join(ROOT, '_site');
 const SITE = 'https://bestcomp.kg';
@@ -83,6 +83,8 @@ const CODES = new Map(), TAX_ORD = {};
 for (const [ck, cn, subs] of TAX) { TAX_ORD[cn] = subs.map(x => x[1]); for (const [sk, sn] of subs) CODES.set(ck + '.' + sk, [cn, sn]); }
 const CLSF = path.join(ROOT, 'data', 'classes.json');
 const CLS = fs.existsSync(CLSF) ? JSON.parse(fs.readFileSync(CLSF, 'utf8')).items || {} : {};
+// ручные правки из программы «Склад и касса» (Настройки → Разделы товаров на сайте) — главнее разметки бота
+if (!process.argv.includes('--data')) try { const fx = (await loadDoc('sitecat/clsfix'))?.f || {}; for (const [k, code] of Object.entries(fx)) if (CODES.has(code)) CLS[k] = [code, 1, 'hand']; } catch (e) { console.log('Ручные правки разделов не прочитаны:', e.message); }
 const AT = data.meta?.at || new Date().toISOString();
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });
@@ -116,7 +118,8 @@ for (const x of items) if (!x.img && x.twins) { const t = x.twins.find(y => y.im
 const imgN = items.filter(x => x.img).length;
 // для живого каталога (catalog.html): ключ товара → фото
 // для каталога и конфигуратора в браузере: дерево категорий и код каждого товара (ключ — как у фото)
-write('data/cls.json', JSON.stringify({ c: Object.fromEntries(CODES), o: TAX_ORD, i: Object.fromEntries(items.filter(x => x.code).map(x => [photoKey(x.raw), x.code])) }));
+write('data/cls.json', JSON.stringify({ c: Object.fromEntries(CODES), o: TAX_ORD, i: Object.fromEntries(items.filter(x => x.code).map(x => [photoKey(x.raw), x.code])),
+  l: items.filter(x => x.code && CLS[h6(String(x.raw))][1] < 0.8).map(x => photoKey(x.raw)), h: items.filter(x => x.code && CLS[h6(String(x.raw))][2] === 'hand').map(x => photoKey(x.raw)) }));
 write('img/catalog.json', JSON.stringify(Object.fromEntries(items.filter(x => x.img).map(x => [photoKey(x.raw), x.img]))));
 // Одна категория, один бренд, общий редкий код модели (i5-14400f, ds-2cd1023g2-liu…), тот же объём памяти и цвет,
 // цены отличаются не больше чем на 25%. Главной страницей группы считается товар в наличии, иначе самый дешёвый;

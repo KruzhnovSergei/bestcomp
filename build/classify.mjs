@@ -6,7 +6,7 @@
 // Запуск: GEMINI_API_KEY=… node build/classify.mjs [--limit 3000] [--data файл.json] [--dry]
 import fs from 'fs';
 import path from 'path';
-import { ROOT, loadData, photoKey } from './lib.mjs';
+import { ROOT, loadData, photoKey, doc as loadDoc } from './lib.mjs';
 
 const GEMINI = process.env.GEMINI_API_KEY;
 const MODELS = (process.env.GEMINI_MODEL || 'gemini-flash-lite-latest,gemini-flash-latest').split(',');
@@ -28,6 +28,8 @@ const save = () => { fs.mkdirSync(path.dirname(F), { recursive: true }); fs.writ
 const data = await loadData();
 const CATS = data.meta?.cats || [];
 const all = (data.rows || []).filter(r => r && r.n && r.p > 0).map(r => ({ n: String(r.n).replace(/\s+/g, ' ').trim(), k: photoKey(r.n), cat: CATS[r.c] || '', st: !!r.st }));
+// ручные правки из программы «Склад и касса» — запоминаем как «hand», ИИ их больше не трогает
+if (!process.argv.includes('--data')) try { const fx = (await loadDoc('sitecat/clsfix'))?.f || {}; let n = 0; for (const [k, code] of Object.entries(fx)) if (CODES.has(code) && (db.items[k]?.[0] !== code || db.items[k]?.[2] !== 'hand')) { db.items[k] = [code, 1, 'hand', new Date().toISOString().slice(0, 10)]; n++; } if (n) console.log(`Ручных правок учтено: ${n}`); } catch (e) { console.log('Ручные правки не прочитаны:', e.message); }
 // разметка с кодом, которого больше нет в дереве, — устарела
 for (const [k, v] of Object.entries(db.items)) if (!CODES.has(v[0]) && v[2] !== 'hand') delete db.items[k];
 const seen = new Set(); const queue = [];

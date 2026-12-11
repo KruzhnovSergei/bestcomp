@@ -12,7 +12,7 @@ const val = v => v == null ? null : 'stringValue' in v ? v.stringValue : 'intege
   : 'booleanValue' in v ? v.booleanValue : 'nullValue' in v ? null : 'timestampValue' in v ? v.timestampValue
   : 'arrayValue' in v ? (v.arrayValue.values || []).map(val) : 'mapValue' in v ? obj(v.mapValue.fields || {}) : null;
 const obj = f => Object.fromEntries(Object.entries(f).map(([k, v]) => [k, val(v)]));
-async function doc(p) {
+export async function doc(p) {
   let why = '';
   for (let i = 0; i < 7; i++) {   // Firestore иногда коротко отказывает запросам из GitHub — пробуем ~2 минуты
     try {
