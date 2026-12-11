@@ -50,6 +50,7 @@
   // нужна ли отдельная видеокарта (нет встроенной графики)
   function cpuIGPU(l, md) {
     if (/no[\s-]?graphics|без (встроенной )?графики|w\/o graphics|no ?igpu|discrete graphics required/.test(l)) return false;
+    const xe = l.match(/xeon\s?e3-?\s?12\d(\d)/); if (xe) return xe[1] === '5'; // E3-12x5 — с графикой, 12x0 — без
     if (!md) return /graphics|uhd|radeon/.test(l) ? true : null;
     if (md.brand === 'intel') return !/f/.test(md.sfx);
     if (md.line === 'athlon') return true;
@@ -138,6 +139,8 @@
   // слот M.2 на плате: 'yes' | 'no' | '?' (поставщики пишут не всегда) + число слотов, если указано
   const M2_NO_CH = /^(h61|h81|b85|h87|z87|h110)$/, M2_UNK_CH = /^(h97|z97|b150|h170|z170|b250|h270|z270|h310|h410|b460|a320|x99|c612|x79|c602|c23[26]|c24[26])$/;
   const M2_NO_MODEL = /ex-?b150m-?v3/;
+  // платы с модифицированным BIOS (Xeon E3 v5/v6 на обычном чипсете) — со слов магазина
+  const XEON_MOD = /ex-?b150m-?v3/;
   function m2Of(l, ch) {
     if (/без\s?m\.?2|no\s?m\.?2|w\/o\s?m\.?2/.test(l)) return { m2: 'no', m2n: 0 };
     let m, n = 0;
@@ -277,7 +280,7 @@
       const slots = /(^|[^0-9])2\s?[x×х]\s?ddr|2\s?dimm|2xdimm/.test(l) ? 2 : /4\s?[x×х]\s?ddr|4\s?dimm|4xdimm/.test(l) ? 4 : 0;
       const ff = ffOf(l, 'mb');
       const chs = ch ? ch.chipset : '';
-      return { slot: 'mb', socket: s, chipset: chs, ddr, ff, ramSlots: slots || (ff === 'ITX' ? 2 : 0), ...m2Of(l, chs), g1151: s === 'LGA1151' ? mbGen1151(l, chs) : '', xeonOK: /xeon/.test(l) || /^c23[26]$/.test(chs) }; }
+      return { slot: 'mb', socket: s, chipset: chs, ddr, ff, ramSlots: slots || (ff === 'ITX' ? 2 : 0), ...m2Of(l, chs), g1151: s === 'LGA1151' ? mbGen1151(l, chs) : '', xeonOK: /xeon/.test(l) || /^c23[26]$/.test(chs) || XEON_MOD.test(l) }; }
     if (c === 'Оперативная память') { const r = ramInfo(l); if (r.so || !r.ddr || !r.gb) return null; return { slot: 'ram', ...r }; }
     if (c === 'Видеокарты') { const g = gpuInfo(l); if (!g) return null; return { slot: 'gpu', ...g }; }
     if (c === 'Накопители') { const d = diskInfo(l); if (!d) return null; return { slot: 'disk', ...d }; }
@@ -299,12 +302,10 @@
     switch (slot) {
       case 'cpu': if (mb && mb.socket !== f.socket) return `сокет ${f.socket}, а у платы ${mb.socket}`;
         if (mb && f.g1151 && mb.g1151 && f.g1151 !== mb.g1151) return `процессор ${GEN1151[f.g1151]}, а плата под ${GEN1151[mb.g1151]}`;
-        if (mb && f.xeonE3 && mb.socket === 'LGA1151' && mb.chipset && !mb.xeonOK) return `Xeon E3 v5/v6 не запускается на плате ${mb.chipset.toUpperCase()} — нужна C232/C236`;
         break;
       case 'mb':
         if (cpu && cpu.socket !== f.socket) return `сокет ${f.socket}, а у процессора ${cpu.socket}`;
         if (cpu && cpu.g1151 && f.g1151 && cpu.g1151 !== f.g1151) return `плата под ${GEN1151[f.g1151]}, а процессор ${GEN1151[cpu.g1151]}`;
-        if (cpu && cpu.xeonE3 && f.socket === 'LGA1151' && f.chipset && !f.xeonOK) return `Xeon E3 v5/v6 не запускается на ${f.chipset.toUpperCase()} — нужна плата C232/C236`;
         if (f.m2 === 'no' && [b.ssd, b.hdd].some(d => d && isM2(d.f))) return 'на плате нет слота M.2 под выбранный накопитель';
         if (ram && f.ddr && ram.ddr !== f.ddr) return `плата под ${f.ddr}, а память ${ram.ddr}`;
         if (cs && !FF_OK(cs.ff, f.ff)) return `плата ${f.ff} не влезет в корпус ${cs.ff}`;
@@ -348,6 +349,8 @@
       if (m2d >= 2 && mb.m2 === 'yes' && (mb.m2n || 1) < 2) add(mb.m2n === 1 ? 'err' : 'warn', mb.m2n === 1 ? 'На плате один слот M.2, а выбрано два M.2-накопителя.' : 'Выбрано два M.2-накопителя — проверьте, что на плате два слота M.2.');
     }
     // BIOS и чипсеты
+    if (cpu && mb && cpu.xeonE3 && mb.socket === 'LGA1151' && mb.chipset && !mb.xeonOK && mb.g1151 !== 'v2') add('warn', `Xeon E3 ${cpu.xeonE3} на плате ${mb.chipset.toUpperCase()} работает только с модифицированным BIOS — уточните у продавца.`);
+    // BIOS и чипсеты
     if (cpu && mb && cpu.socket === mb.socket && cpu.md) {
       const n = cpu.md.num, ch = mb.chipset;
       if (mb.socket === 'AM4' && /^(a320|b350|x370|b450|x470)$/.test(ch) && n >= 5000) add('warn', `Ryzen ${n} на плате ${ch.toUpperCase()} может потребовать обновления BIOS — уточните у продавца.`);
@@ -355,7 +358,7 @@
       if (mb.socket === 'AM4' && /^(a520|b550)$/.test(ch) && n < 3000) add('err', `Платы ${ch.toUpperCase()} не поддерживают Ryzen ${n}.`);
       if (mb.socket === 'AM5' && /^(a620|b650|b650e|x670|x670e)$/.test(ch) && n >= 9000) add('warn', `Ryzen ${n} на плате ${ch.toUpperCase()} может потребовать обновления BIOS.`);
       if (mb.socket === 'LGA1700' && /^(h610|b660|h670|z690)$/.test(ch) && cpu.md.line.startsWith('i') && n >= 13000) add('warn', `Процессор ${n}-й серии на плате ${ch.toUpperCase()} может потребовать обновления BIOS.`);
-      if (mb.socket === 'LGA1151' && /^(h110|b150|h170|z170)$/.test(ch) && cpu.g1151 === 'v1' && (n >= 7000 && n < 8000 || cpu.xeonE3 === 'v6')) add('warn', `Процессор 7-го поколения на плате ${ch.toUpperCase()} может потребовать обновления BIOS.`);
+      if (mb.socket === 'LGA1151' && /^(h110|b150|h170|z170)$/.test(ch) && cpu.g1151 === 'v1' && !(cpu.xeonE3 && mb.xeonOK) && (n >= 7000 && n < 8000 || cpu.xeonE3 === 'v6')) add('warn', `Процессор 7-го поколения на плате ${ch.toUpperCase()} может потребовать обновления BIOS.`);
       if (mb.socket === 'LGA1700' && ch === 'h610' && /[79]/.test(cpu.md.line.slice(-1))) add('warn', `На плате H610 процессор ${cpu.md.line.toUpperCase()} будет работать с урезанной мощностью — лучше B760/Z790.`);
       if (mb.socket === 'LGA1200' && /^(h410|b460|h470|z490)$/.test(ch) && cpu.md.num >= 11000) add('err', 'Процессоры 11-го поколения не работают на платах 400-й серии (H410/B460/H470/Z490) — нужна 500-я.');
       if (/k$/.test(cpu.md.sfx) && mb.chipset && /^(h|b)/.test(ch) && cpu.md.brand === 'intel') add('info', 'Разгон K-процессора доступен только на платах Z-серии; на этой плате он будет работать без разгона.');
