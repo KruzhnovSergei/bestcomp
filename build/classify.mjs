@@ -13,7 +13,7 @@ const MODELS = (process.env.GEMINI_MODEL || 'gemini-flash-lite-latest,gemini-fla
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
 const LIMIT = +arg('--limit', process.env.CLASSIFY_LIMIT || 3000);
 const DRY = process.argv.includes('--dry');
-const BATCH = 50;
+const BATCH = 40;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
 const TAX = JSON.parse(fs.readFileSync(path.join(ROOT, 'build', 'taxonomy.json'), 'utf8')).cats;
@@ -71,7 +71,7 @@ async function ask(batch) {
         if (/per.?day|daily|PerDay/i.test(tx)) { stop = 'дневной лимит бесплатного Gemini исчерпан'; return null; }
         console.log('Gemini 429, жду минуту'); await sleep(61000); continue;
       }
-      if (!r.status || r.status >= 500) { await sleep(10000); continue; }
+      if (!r.status || r.status >= 500) { console.log(`Gemini ${r.status} (${model}): ${String(await r.text()).slice(0, 200)}`); await sleep(20000 * (t + 1)); continue; }
       if (!r.ok) { stop = `Gemini ${r.status}: ${(await r.text()).slice(0, 300)}`; return null; }
       const j = await r.json(); const tx = j.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || '[]';
       try { const a = JSON.parse(tx.replace(/^```json|```$/g, '')); if (Array.isArray(a)) return a; } catch (e) {}
