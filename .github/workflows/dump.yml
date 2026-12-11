@@ -1,0 +1,20 @@
+name: Выгрузка каталога (для разработки)
+# Запускается только вручную: сохраняет текущий каталог (названия, категории, цены) как файл-артефакт на 3 дня.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  dump:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: node -e "import('./build/lib.mjs').then(async m=>{const d=await m.loadData();require('fs').writeFileSync('catalog.json',JSON.stringify(d));console.log((d.rows||[]).length)})"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: catalog
+          path: catalog.json
+          retention-days: 3
