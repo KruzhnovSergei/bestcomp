@@ -75,7 +75,7 @@
   }
   // нужен ли отдельный кулер (процессор без кулера в коробке)
   function cpuNeedsCooler(l, md) {
-    if (/tray|oem|без кулера|w\/o cooler|no cooler|без вентил/.test(l)) return true;
+    if (/tray|oem|без кулера|w\/o cooler|no cooler|без вентил|,\s?tr$/.test(l)) return true;
     if (/(box|бокс).*(cooler|кулер|wraith)|with cooler|с кулером|wraith/.test(l)) return false;
     if (!md) return null;
     if (md.brand === 'intel') return /k|x/.test(md.sfx);
@@ -231,7 +231,11 @@
 
   // ---------- разбор одного товара под шаг ----------
   // item: {n: название, cat: категория, p: цена}
+  const USED = /б\s?\/\s?у|б\.у\.?(\s|$)|(^|\s)бу(\s|$)|pulled|\bused\b|уценк|refurb/;
   function parse(item) {
+    const f = parse0(item); if (f) f.used = USED.test(low(item.n)); return f;
+  }
+  function parse0(item) {
     const l = low(item.n), c = item.cat;
     if (c === 'Процессоры') { const md = cpuModel(l); const s = cpuSocket(l); if (!s || /кулер|cooler|термопаст/.test(l) && !md) return null;
       return { slot: 'cpu', socket: s, md, igpu: cpuIGPU(l, md), w: cpuPower(l, md), needCooler: cpuNeedsCooler(l, md) }; }
@@ -330,7 +334,8 @@
     if (/x3d/.test(m.sfx)) t += 1.5; return Math.max(1, Math.min(10, t)); }
 
   // ---------- подписи характеристик для списка ----------
-  function tags(f) {
+  function tags(f) { const t = tags0(f); if (f.used) t.unshift('Б/У'); return t; }
+  function tags0(f) {
     switch (f.slot) {
       case 'cpu': return [f.socket, f.igpu === false ? 'без графики' : f.igpu ? 'есть графика' : '', f.needCooler === true ? 'без кулера' : ''];
       case 'mb': return [f.socket, f.chipset.toUpperCase(), f.ddr, f.ff];

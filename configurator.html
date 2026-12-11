@@ -39,7 +39,7 @@
 .sl-n a:hover{text-decoration:underline}
 .tg{display:flex;flex-wrap:wrap;gap:4px 6px;margin-top:4px}
 .tg span{font-size:12.5px;padding:1px 8px;border-radius:999px;background:var(--paper2);color:var(--ink2)}
-.tg .ok{background:#DDF5E8;color:#0F5132}.tg .wt{background:#FFF1C2;color:#5C4500}
+.tg .ok{background:#DDF5E8;color:#0F5132}.tg .u{background:#FDECEC;color:#7A1C1F}.tg .wt{background:#FFF1C2;color:#5C4500}
 .sl-p{font-weight:700;white-space:nowrap}
 .sl-a{display:flex;gap:8px;align-items:center}
 .sl-a select{min-height:44px;border:1.5px solid var(--line);border-radius:10px;padding:0 8px;font:600 15px var(--f-body);background:var(--card)}
@@ -173,7 +173,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
-<script src="cfg-lib.js?v=1"></script>
+<script src="cfg-lib.js?v=2"></script>
 <script>
 (function(){
   const C=window.CFG, WA='996707198806', PAGE=40;
@@ -224,7 +224,7 @@
       let body;
       if(v){const x=v.x,tags=C.tags(x.f).filter(Boolean);
         const qty=s.qty?`<select data-q="${s.id}" aria-label="Количество">${[1,2,3,4].map(n=>`<option ${n===(v.q||1)?'selected':''}>${n}</option>`).join('')}</select>`:'';
-        body=`<div class="sl-x">${thumb(x)}<div class="sl-n">${nameLink(x)}<div class="tg">${tags.map(t=>`<span>${esc(t)}</span>`).join('')}${stockTxt(x)}</div></div><div class="sl-p">${money(x.p*(v.q||1))}</div><div class="sl-a">${qty}<button class="btn btn-line" style="color:var(--ink);border-color:var(--line)" data-pick="${s.id}" type="button">Заменить</button><button class="ic" data-del="${s.id}" type="button" aria-label="Убрать">×</button></div></div>`;
+        body=`<div class="sl-x">${thumb(x)}<div class="sl-n">${nameLink(x)}<div class="tg">${tags.map(t=>`<span${t==='Б/У'?' class="u"':''}>${esc(t)}</span>`).join('')}${stockTxt(x)}</div></div><div class="sl-p">${money(x.p*(v.q||1))}</div><div class="sl-a">${qty}<button class="btn btn-line" style="color:var(--ink);border-color:var(--line)" data-pick="${s.id}" type="button">Заменить</button><button class="ic" data-del="${s.id}" type="button" aria-label="Убрать">×</button></div></div>`;
       }else{
         const n=(BY[s.id]||[]).filter(x=>!whyNot(s.id,x)).length;
         body=`<div class="sl-x"><button class="btn btn-dark" data-pick="${s.id}" type="button" ${n?'':'disabled'}>Выбрать</button><span style="color:#6B717A;font-size:14px">${n?`подходит: ${NF.format(n)}`:ITEMS.length?'нет подходящих к выбранным деталям':''}</span></div>`;
@@ -280,8 +280,8 @@
     if(pkOpen&&!fromPop){pkOpen=false;backing=true;try{history.back()}catch(e){backing=false}}pkOpen=false}
   addEventListener('popstate',()=>{if(pkOpen){pkOpen=false;closePick(true)}if(backing){backing=false}save()});
   function renderPick(){
-    const id=pk.id,all=BY[id]||[];const words=pk.q.toLowerCase().split(/\s+/).filter(Boolean);
-    let L=all.filter(x=>(!pk.st||x.st)&&words.every(w=>x.l.includes(w)));
+    const id=pk.id,all=BY[id]||[];const words=pk.q.toLowerCase().split(/\s+/).filter(Boolean).map(w=>w.length<=3?new RegExp('(^|[^a-zа-я0-9])'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?![a-zа-я])'):w);
+    let L=all.filter(x=>(!pk.st||x.st)&&words.every(w=>typeof w==='string'?x.l.includes(w):w.test(x.l)));
     const chipsAll={};for(const x of L){const c=CHIP[id](x.f)||'Другие';chipsAll[c]=(chipsAll[c]||0)+1}
     if(pk.chip)L=L.filter(x=>(CHIP[id](x.f)||'Другие')===pk.chip);
     const ok=[],bad=[];for(const x of L){const w=whyNot(id,x);(w?bad:ok).push([x,w])}
@@ -290,7 +290,7 @@
     $('pkC').innerHTML=chipKeys.length>1?[`<button type="button" data-chip="" aria-pressed="${!pk.chip}">Все</button>`].concat(chipKeys.map(c=>`<button type="button" data-chip="${esc(c)}" aria-pressed="${pk.chip===c}">${esc(c)} <span style="opacity:.6">${chipsAll[c]}</span></button>`)).join(''):'';
     const show=(pk.bad?ok.concat(bad):ok).slice(0,pk.shown);
     let h=show.map(([x,w])=>{const tags=C.tags(x.f).filter(Boolean),sn=w?null:softNote(id,x);
-      return `<div class="pi ${w?'bad':''}">${thumb(x)}<div class="pi-n"><b>${esc(x.n)}</b><div class="tg">${tags.map(t=>`<span>${esc(t)}</span>`).join('')}${sn?`<span class="${sn.c}">${sn.t}</span>`:''}</div>${w?`<em>Не подходит: ${esc(w)}</em>`:''}</div><div class="pi-p">${money(x.p)}<span class="${x.st?'st':''}">${x.st?'В наличии':'Под заказ, 3–4 ч'}</span></div>${w?'':`<button class="btn btn-dark" type="button" data-sel="${x.i}">Выбрать</button>`}</div>`}).join('');
+      return `<div class="pi ${w?'bad':''}">${thumb(x)}<div class="pi-n"><b>${esc(x.n)}</b><div class="tg">${tags.map(t=>`<span${t==='Б/У'?' class="u"':''}>${esc(t)}</span>`).join('')}${sn?`<span class="${sn.c}">${sn.t}</span>`:''}</div>${w?`<em>Не подходит: ${esc(w)}</em>`:''}</div><div class="pi-p">${money(x.p)}<span class="${x.st?'st':''}">${x.st?'В наличии':'Под заказ, 3–4 ч'}</span></div>${w?'':`<button class="btn btn-dark" type="button" data-sel="${x.i}">Выбрать</button>`}</div>`}).join('');
     const rest=(pk.bad?ok.length+bad.length:ok.length)-show.length;
     if(rest>0)h+=`<button class="btn btn-line more" style="color:var(--ink);border-color:var(--ink)" type="button" data-more>Показать ещё (${NF.format(rest)})</button>`;
     if(!ok.length&&!pk.bad)h+=`<div class="empty">${L.length?'Ничего не подходит к уже выбранным деталям.':'Ничего не найдено.'}</div>`;
