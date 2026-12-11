@@ -1,0 +1,15 @@
+name: Проверка конфигуратора
+# Только вручную: печатает в журнал, сколько товаров распознано по каждому шагу конфигуратора.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - run: node build/cfgcheck.mjs

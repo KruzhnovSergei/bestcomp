@@ -1,0 +1,346 @@
+/* Bestcomp — конфигуратор ПК: разбор характеристик из названий товаров и правила совместимости.
+   Один файл для сайта (configurator.html) и для проверок/ИИ-консультанта (node).
+   Характеристики берутся из названия товара (как в прайсах поставщиков), поэтому всё, что не распознано,
+   помечается как «неизвестно», и такой товар либо не показывается в шаге, либо идёт с предупреждением. */
+(function (G) {
+  'use strict';
+
+  // ---------- шаги конфигуратора ----------
+  const SLOTS = [
+    { id: 'cpu', name: 'Процессор', cat: 'Процессоры', need: true },
+    { id: 'mb', name: 'Материнская плата', cat: 'Материнские платы', need: true },
+    { id: 'ram', name: 'Оперативная память', cat: 'Оперативная память', need: true, qty: true },
+    { id: 'gpu', name: 'Видеокарта', cat: 'Видеокарты' },
+    { id: 'ssd', name: 'Накопитель (SSD)', cat: 'Накопители', need: true },
+    { id: 'hdd', name: 'Второй диск (HDD/SSD)', cat: 'Накопители' },
+    { id: 'cooler', name: 'Охлаждение процессора', cat: 'Охлаждение' },
+    { id: 'psu', name: 'Блок питания', cat: 'Блоки питания', need: true },
+    { id: 'case', name: 'Корпус', cat: 'Корпуса', need: true },
+    { id: 'mon', name: 'Монитор', cat: 'Мониторы' },
+  ];
+
+  const low = s => String(s || '').toLowerCase().replace(/[®™©]/g, ' ').replace(/\s+/g, ' ');
+  const num = s => parseFloat(String(s).replace(',', '.'));
+
+  // ---------- процессоры ----------
+  function cpuSocket(l) {
+    if (/lga\s?2066|i[79][\s-]*[79]\d{3}x/.test(l)) return 'LGA2066';
+    if (/lga\s?2011-?(3|v3)|e5-?\d{4}\s?v[34]|i7[\s-]*[56]8\d{2}k/.test(l)) return 'LGA2011-3';
+    if (/lga\s?2011|e5-?\d{4}(\s?v2)?(?!\s?v[34])/.test(l)) return 'LGA2011';
+    if (/lga\s?1851|core\s?ultra|ultra\s?[3579]\s?-?\s?2\d{2}/.test(l)) return 'LGA1851';
+    if (/lga\s?1700|i[3579][\s-]*1[234]\d{3}|(^|\s)(core\s?)?[357][\s-]+(1[0-9]0|2[0-9]0)[a-z]?\b|\b(intel\s)?(pentium|celeron)\s?(gold\s)?(g7\d{3}|g6900|g7400)/.test(l)) return 'LGA1700';
+    if (/lga\s?1200|i[3579][\s-]*1[01]\d{3}|(pentium|celeron)\s?(gold\s)?g6[45]\d{2}|g59\d{2}/.test(l)) return 'LGA1200';
+    if (/lga\s?1151|i[3579][\s-]*[6-9]\d{3}|g[45]\d{3}|g39\d{2}/.test(l)) return 'LGA1151';
+    if (/lga\s?1150|i[357][\s-]*4\d{3}|g3[2-4]\d{2}|g1[89]\d{2}|e3-?12\d{2}\s?v[34]/.test(l)) return 'LGA1150';
+    if (/\bam5\b|ryzen\s?(ai\s?)?[3579]\s?[789]\d{3}|ryzen\s?[3579]\s?pro\s?[789]\d{3}/.test(l)) return 'AM5';
+    if (/\bam4\b|ryzen\s?[3579]\s?(pro\s?)?[1-5]\d{3}|athlon\s?(\d{3}ge|3000g|silver|gold)/.test(l)) return 'AM4';
+    if (/\bam3\+?\b|fx-?\d{4}|\bfm2\+?\b|a[468]-\d{4}|a10-|a12-/.test(l)) return 'Старый AMD';
+    return '';
+  }
+  function cpuModel(l) {
+    let m;
+    if ((m = l.match(/ultra\s?([3579])\s?-?\s?(2\d{2})([a-z]*)/))) return { brand: 'intel', line: 'u' + m[1], num: +m[2], sfx: m[3] };
+    if ((m = l.match(/i([3579])[\s-]*(\d{4,5})([a-z]*)/))) return { brand: 'intel', line: 'i' + m[1], num: +m[2], sfx: m[3] };
+    if ((m = l.match(/(?:core\s?)([357])[\s-]+(\d{3})([a-z]?)/))) return { brand: 'intel', line: 'c' + m[1], num: +m[2], sfx: m[3] };
+    if ((m = l.match(/(pentium|celeron)\s?(?:gold\s)?g?(\d{4})([a-z]*)/))) return { brand: 'intel', line: m[1], num: +m[2], sfx: m[3] };
+    if ((m = l.match(/ryzen\s?([3579])\s?(?:pro\s?)?(\d{4})(x3d|xt|x|gt|ge|g|f)?/))) return { brand: 'amd', line: 'r' + m[1], num: +m[2], sfx: m[3] || '' };
+    if ((m = l.match(/athlon\s?(\w+)/))) return { brand: 'amd', line: 'athlon', num: 0, sfx: m[1] };
+    return null;
+  }
+  // нужна ли отдельная видеокарта (нет встроенной графики)
+  function cpuIGPU(l, md) {
+    if (/no[\s-]?graphics|без (встроенной )?графики|w\/o graphics|no ?igpu|discrete graphics required/.test(l)) return false;
+    if (!md) return /graphics|uhd|radeon/.test(l) ? true : null;
+    if (md.brand === 'intel') return !/f/.test(md.sfx);
+    if (md.line === 'athlon') return true;
+    if (md.num >= 7000 && md.num < 10000) return !/f/.test(md.sfx); // AM5: встроенная графика у всех, кроме F
+    return /g/.test(md.sfx); // AM4: только G/GE
+  }
+  // примерное пиковое потребление процессора в играх/нагрузке, Вт (для расчёта блока питания)
+  function cpuPower(l, md) {
+    const t = l.match(/(?:tdp|pbp|ppt)?\s?(\d{2,3})\s?w\b/);
+    if (!md) return t ? +t[1] * 1.4 : 120;
+    if (md.brand === 'intel') {
+      const k = /k/.test(md.sfx), hi = /[79]/.test(md.line.slice(-1));
+      if (md.line.startsWith('u')) return hi ? 250 : 160;
+      if (md.line === 'pentium' || md.line === 'celeron') return 60;
+      if (md.line === 'i3' || md.line === 'c3') return 90;
+      if (md.line === 'i5' || md.line === 'c5') return k ? 180 : 120;
+      return k ? 250 : 180;
+    }
+    if (/x3d/.test(md.sfx)) return md.line === 'r9' ? 200 : 140;
+    if (md.line === 'r9') return 230;
+    if (/x/.test(md.sfx)) return md.num >= 7000 ? 150 : 140;
+    return 90;
+  }
+  // нужен ли отдельный кулер (процессор без кулера в коробке)
+  function cpuNeedsCooler(l, md) {
+    if (/tray|oem|без кулера|w\/o cooler|no cooler|без вентил/.test(l)) return true;
+    if (/(box|бокс).*(cooler|кулер|wraith)|with cooler|с кулером|wraith/.test(l)) return false;
+    if (!md) return null;
+    if (md.brand === 'intel') return /k|x/.test(md.sfx);
+    if (/x3d|x/.test(md.sfx) && md.num >= 5000) return true;
+    return null; // неизвестно — подскажем «уточните»
+  }
+
+  // ---------- материнские платы ----------
+  const CHIPSETS = {
+    LGA1851: ['z890', 'b860', 'h810', 'w880', 'q870'],
+    LGA1700: ['z790', 'h770', 'b760', 'z690', 'h670', 'b660', 'h610', 'q670', 'w680'],
+    LGA1200: ['z590', 'h570', 'b560', 'h510', 'z490', 'h470', 'b460', 'h410', 'w480'],
+    LGA1151: ['z390', 'h370', 'b365', 'b360', 'h310', 'z370', 'z270', 'h270', 'b250', 'h110', 'b150', 'h170', 'z170'],
+    AM5: ['x870e', 'x870', 'b850', 'b840', 'x670e', 'x670', 'b650e', 'b650', 'a620'],
+    AM4: ['x570', 'b550', 'a520', 'x470', 'b450', 'x370', 'b350', 'a320'],
+    'LGA2011-3': ['x99', 'c612'], LGA2011: ['x79', 'c602'], LGA2066: ['x299'], LGA1150: ['z97', 'h97', 'z87', 'h87', 'b85', 'h81'],
+  };
+  function mbChipset(l) {
+    for (const [s, list] of Object.entries(CHIPSETS)) for (const c of list) {
+      const re = new RegExp('(^|[^a-z0-9])' + c + '(m|e|i|a|-|\\s|[^a-z0-9]|$)');
+      if (re.test(l)) return { socket: s, chipset: c };
+    }
+    return null;
+  }
+  function mbSocket(l, ch) {
+    if (/lga\s?1851/.test(l)) return 'LGA1851';
+    if (/lga\s?1700/.test(l)) return 'LGA1700';
+    if (/lga\s?1200/.test(l)) return 'LGA1200';
+    if (/lga\s?115[01]/.test(l)) return /1150/.test(l) ? 'LGA1150' : 'LGA1151';
+    if (/lga\s?2066/.test(l)) return 'LGA2066';
+    if (/lga\s?2011-?(3|v3)/.test(l)) return 'LGA2011-3';
+    if (/lga\s?2011/.test(l)) return ch && ch.socket === 'LGA2011-3' ? 'LGA2011-3' : 'LGA2011';
+    if (/\bam5\b/.test(l)) return 'AM5';
+    if (/\bam4\b/.test(l)) return 'AM4';
+    return ch ? ch.socket : '';
+  }
+  function ddrOf(l) {
+    if (/ddr5|(^|[^a-z])d5([^a-z0-9]|$)|pc5-/.test(l)) return 'DDR5';
+    if (/ddr4|(^|[^a-z])d4([^a-z0-9]|$)|pc4-/.test(l)) return 'DDR4';
+    if (/ddr3|pc3l?-/.test(l)) return 'DDR3';
+    return '';
+  }
+  function ffOf(l, kind) {
+    if (/e-?atx|eatx|ssi-?eeb/.test(l)) return 'E-ATX';
+    if (/mini-?itx|(^|[^a-z])itx/.test(l)) return 'ITX';
+    if (/m-?atx|matx|micro[\s-]?atx|μatx|uatx/.test(l)) return 'mATX';
+    if (/(^|[^a-z-])atx/.test(l)) return 'ATX';
+    if (kind === 'mb') { // по названию модели: B760M, A520M, H610M, B650M → mATX; «-I» → ITX
+      if (/(^|[^a-z0-9])[abhxzwq]\d{3}e?-?i([^a-z0-9]|$)|\bitx\b|-i\s?(gaming|wifi)/.test(l)) return 'ITX';
+      if (/(^|[^a-z0-9])[abhxzwq]\d{3}e?m([^a-z]|$)|(^|[^a-z0-9])[abhxzwq]\d{3}e?\s?m-|\bm-?plus|\bmortar\b|\bpro\s?m/.test(l)) return 'mATX';
+    }
+    return '';
+  }
+  const FF_RANK = { ITX: 1, mATX: 2, ATX: 3, 'E-ATX': 4 };
+
+  // ---------- память ----------
+  function ramInfo(l) {
+    const so = /so-?dimm|sodimm|ноутбук|notebook|laptop/.test(l);
+    let gb = 0, n = 1, m;
+    if ((m = l.match(/(\d)\s?[x×х\*]\s?(\d{1,3})\s?gb/))) { n = +m[1]; gb = n * +m[2]; }
+    else if ((m = l.match(/(\d{1,3})\s?gb\s?\(?\s?(\d)\s?[x×х\*]\s?(\d{1,3})/))) { gb = +m[1]; n = +m[2]; }
+    else if ((m = l.match(/(\d{1,3})\s?gb/))) gb = +m[1];
+    const f = (l.match(/(\d{4})\s?(mhz|mt\/s|мгц)/) || [])[1];
+    let ddr = ddrOf(l);
+    if (!ddr && f) ddr = +f >= 4800 ? 'DDR5' : +f >= 2133 ? 'DDR4' : 'DDR3';
+    return { so, gb, sticks: n, mhz: f ? +f : 0, ddr };
+  }
+
+  // ---------- видеокарты: чип → потребление (Вт) и класс ----------
+  const GPU = [
+    // [шаблон, название, Вт, класс 1..10]
+    [/rtx\s?5090/, 'RTX 5090', 575, 10], [/rtx\s?5080/, 'RTX 5080', 360, 9], [/rtx\s?5070\s?ti/, 'RTX 5070 Ti', 300, 8.5], [/rtx\s?5070/, 'RTX 5070', 250, 7.5],
+    [/rtx\s?5060\s?ti/, 'RTX 5060 Ti', 180, 6.5], [/rtx\s?5060/, 'RTX 5060', 145, 5.8], [/rtx\s?5050/, 'RTX 5050', 130, 4.8],
+    [/rtx\s?4090/, 'RTX 4090', 450, 9.5], [/rtx\s?4080/, 'RTX 4080', 320, 8.5], [/rtx\s?4070\s?ti/, 'RTX 4070 Ti', 285, 7.8], [/rtx\s?4070\s?super/, 'RTX 4070 Super', 220, 7.3], [/rtx\s?4070/, 'RTX 4070', 200, 6.8],
+    [/rtx\s?4060\s?ti/, 'RTX 4060 Ti', 165, 6], [/rtx\s?4060/, 'RTX 4060', 115, 5.3],
+    [/rtx\s?3090/, 'RTX 3090', 350, 7.5], [/rtx\s?3080\s?ti/, 'RTX 3080 Ti', 350, 7.3], [/rtx\s?3080/, 'RTX 3080', 320, 7], [/rtx\s?3070\s?ti/, 'RTX 3070 Ti', 290, 6.2], [/rtx\s?3070/, 'RTX 3070', 220, 6],
+    [/rtx\s?3060\s?ti/, 'RTX 3060 Ti', 200, 5.5], [/rtx\s?3060/, 'RTX 3060', 170, 4.8], [/rtx\s?3050/, 'RTX 3050', 130, 3.6],
+    [/rtx\s?2080\s?ti/, 'RTX 2080 Ti', 260, 5.5], [/rtx\s?2080/, 'RTX 2080', 225, 4.9], [/rtx\s?2070/, 'RTX 2070', 185, 4.4], [/rtx\s?2060/, 'RTX 2060', 160, 3.9],
+    [/gtx\s?1660/, 'GTX 1660', 125, 3.2], [/gtx\s?1650/, 'GTX 1650', 75, 2.5], [/gtx\s?1080/, 'GTX 1080', 180, 3.8], [/gtx\s?1070/, 'GTX 1070', 150, 3.3], [/gtx\s?1060/, 'GTX 1060', 120, 2.7], [/gtx\s?1050/, 'GTX 1050', 75, 1.8],
+    [/gt\s?1030/, 'GT 1030', 30, 0.8], [/gt\s?730/, 'GT 730', 38, 0.4], [/gt\s?710/, 'GT 710', 19, 0.3], [/gt\s?610|gt\s?210|gt\s?220/, 'Старая GeForce', 30, 0.2],
+    [/rx\s?9070\s?xt/, 'RX 9070 XT', 304, 8], [/rx\s?9070/, 'RX 9070', 220, 7.5], [/rx\s?9060\s?xt/, 'RX 9060 XT', 180, 6], [/rx\s?9060/, 'RX 9060', 150, 5.3],
+    [/rx\s?7900\s?xtx/, 'RX 7900 XTX', 355, 8.5], [/rx\s?7900\s?xt/, 'RX 7900 XT', 315, 8], [/rx\s?7900\s?gre/, 'RX 7900 GRE', 260, 7.2], [/rx\s?7800\s?xt/, 'RX 7800 XT', 263, 7], [/rx\s?7700\s?xt/, 'RX 7700 XT', 245, 6.3],
+    [/rx\s?7600\s?xt/, 'RX 7600 XT', 190, 5.2], [/rx\s?7600/, 'RX 7600', 165, 5],
+    [/rx\s?6950/, 'RX 6950 XT', 335, 7.2], [/rx\s?6900/, 'RX 6900 XT', 300, 7], [/rx\s?6800/, 'RX 6800', 250, 6.4], [/rx\s?6750/, 'RX 6750 XT', 250, 5.6], [/rx\s?6700/, 'RX 6700 XT', 230, 5.4],
+    [/rx\s?6650/, 'RX 6650 XT', 180, 4.8], [/rx\s?6600/, 'RX 6600', 132, 4.3], [/rx\s?6500/, 'RX 6500 XT', 107, 2.4], [/rx\s?6400/, 'RX 6400', 53, 1.8],
+    [/rx\s?5[67]00/, 'RX 5600/5700', 180, 3.8], [/rx\s?5[5]00/, 'RX 5500', 130, 2.8], [/rx\s?5[89]0/, 'RX 580/590', 185, 2.6], [/rx\s?5[67]0/, 'RX 560/570', 120, 1.8], [/rx\s?550/, 'RX 550', 50, 0.9],
+    [/arc\s?b580/, 'Arc B580', 190, 5.5], [/arc\s?b570/, 'Arc B570', 150, 4.8], [/arc\s?a770/, 'Arc A770', 225, 5], [/arc\s?a750/, 'Arc A750', 225, 4.6], [/arc\s?a380/, 'Arc A380', 75, 1.8], [/arc\s?a310/, 'Arc A310', 75, 1.2],
+  ];
+  function gpuInfo(l) { for (const [re, name, w, tier] of GPU) if (re.test(l)) return { chip: name, w, tier }; return null; }
+
+  // ---------- накопители ----------
+  function diskInfo(l) {
+    if (/enclosure|бокс|корпус для|кейс для|карман|docking|док-станц|caddy|салазк|креплен|переходник|адаптер|кард-?ридер|card ?reader|флеш|flash ?drive|usb\s?(drive|stick|флеш)|microsd|sd card|карта памяти|внешн|external|portable|ssd kit/.test(l)) return null;
+    let gb = 0, m;
+    if ((m = l.match(/(\d+(?:[.,]\d+)?)\s?tb/))) gb = num(m[1]) * 1000;
+    else if ((m = l.match(/(\d{3,4})\s?gb/))) gb = +m[1];
+    let type = '';
+    if (/nvme|m\.?2|pcie|pci-e|2280|gen\s?[345]/.test(l) && !/sata.*m\.?2\s?sata|m\.?2\s?sata/.test(l)) type = 'NVMe';
+    else if (/m\.?2.*sata|m\.?2\s?sata/.test(l)) type = 'M.2 SATA';
+    else if (/ssd|твердотель/.test(l)) type = 'SATA SSD';
+    else if (/hdd|жестк|жёстк|hard (disk|drive)|7200|5400|rpm|barracuda|wd (blue|purple|red)|skyhawk|ironwolf|toshiba/.test(l)) type = 'HDD';
+    if (!type || !gb) return null;
+    if (/purple|skyhawk|surveillance|видеонаблюд/.test(l)) type += ' (для видеонаблюдения)';
+    return { type, gb };
+  }
+
+  // ---------- блоки питания ----------
+  function psuInfo(l) {
+    if (/ноутбук|notebook|laptop|адаптер|adapter|для камер|видеонаблюд|cctv|hikvision|dahua|led driver|для светодиод|type-?c|зарядн|charger|\bpoe\b|\bdc\s?\d|тестер|tester|кабель|cable|переходник|удлинит/.test(l)) return null;
+    let m, w = 0; const re = /(\d{3,4})\s?(w|вт|watt)\b/g; while ((m = re.exec(l))) w = Math.max(w, +m[1]);
+    if (!w && (m = l.match(/(?:^|[^\d])(\d{3,4})(?:[^\d]|$)/)) && /блок питания|power supply|psu|80\s?\+|80plus/.test(l)) w = +m[1];
+    if (w < 250 || w > 2500) return null;
+    const cert = (l.match(/80\s?\+?\s?(plus\s?)?(bronze|silver|gold|platinum|titanium|white|standard)/) || [])[2] || '';
+    const sfx = /sfx/.test(l);
+    return { w, cert, sfx, modular: /modular|модульн/.test(l) && !/non[-\s]?modular|немодульн/.test(l) };
+  }
+
+  // ---------- корпуса ----------
+  function caseInfo(l) {
+    if (/декоратив|led strip|коробк|подсветк|экран для|вентилятор(?!.*корпус)|fan kit|кабель|riser|держатель|кронштейн/.test(l) && !/(^|[^a-z])(e-?atx|m-?atx|matx|atx|itx)([^a-z]|$)/.test(l)) return null;
+    const ff = ffOf(l, 'case');
+    const psuW = (() => { if (/w\/o psu|без (б\/п|бп|блока)|no psu|without psu/.test(l)) return 0; const m = l.match(/(?:psu|бп|б\/п|блок питания)[^0-9]{0,15}(\d{3})\s?w|(\d{3})\s?w[^,;]{0,15}(psu|бп|б\/п)/); return m ? +(m[1] || m[2]) : 0; })();
+    return { ff, psuW };
+  }
+
+  // ---------- охлаждение процессора ----------
+  function coolerInfo(l) {
+    if (/термопаст|thermal (paste|grease|pad)|термопрокладк|контроллер|controller|хаб|hub|разветвит|splitter|для ноутбук|подставк|видеокарт|\bvga\b|памят|\bram\b|\bssd\b|радиатор для|кабель|для корпуса|case fan/.test(l)) return null;
+    if (/креплен|рамк|bracket|mounting kit/.test(l) && !/кулер|cooler|tower|aio|liquid|водян/.test(l)) return null;
+    const aio = /водян|liquid|(^|[^a-z])aio([^a-z]|$)|жидкост|сво(\s|$)|водоблок|(240|280|360|420)\s?mm/.test(l);
+    const air = /кулер|cooler|tower|башн/.test(l);
+    if (!aio && !air) return null;
+    const tdp = +((l.match(/tdp[^0-9]{0,6}(\d{2,3})/) || l.match(/(\d{3})\s?w\b/) || [])[1] || 0);
+    const rad = +((l.match(/(120|240|280|360|420)\s?mm/) || [])[1] || 0);
+    const socks = [];
+    if (/1851/.test(l)) socks.push('LGA1851'); if (/1700/.test(l)) socks.push('LGA1700'); if (/1200|115[01x]/.test(l)) socks.push('LGA1200', 'LGA1151', 'LGA1150');
+    if (/am5/.test(l)) socks.push('AM5'); if (/am4/.test(l)) socks.push('AM4');
+    if (/intel/.test(l) && !socks.length) socks.push('Intel');
+    return { aio, rad, tdp, socks };
+  }
+
+  // ---------- мониторы ----------
+  function monInfo(l) {
+    if (/кронштейн|держател|подставк|стойк|\bstand\b|\barm\b|mount|креплен|north bayou|кабель/.test(l) && !/^\.?(монитор|monitor\s(?!arm))/.test(l)) return null;
+    const d = (l.match(/(\d{2}(?:[.,]\d)?)\s?("|”|''|inch|дюйм)/) || [])[1];
+    const hz = +((l.match(/(\d{2,3})\s?hz/) || [])[1] || 0);
+    const res = /3840|4k|uhd/.test(l) ? '4K' : /2560|2k|qhd|1440/.test(l) ? '2K' : /1920|fhd|1080/.test(l) ? 'Full HD' : '';
+    return { inch: d ? num(d) : 0, hz, res };
+  }
+
+  // ---------- разбор одного товара под шаг ----------
+  // item: {n: название, cat: категория, p: цена}
+  function parse(item) {
+    const l = low(item.n), c = item.cat;
+    if (c === 'Процессоры') { const md = cpuModel(l); const s = cpuSocket(l); if (!s || /кулер|cooler|термопаст/.test(l) && !md) return null;
+      return { slot: 'cpu', socket: s, md, igpu: cpuIGPU(l, md), w: cpuPower(l, md), needCooler: cpuNeedsCooler(l, md) }; }
+    if (c === 'Материнские платы') { const ch = mbChipset(l); const s = mbSocket(l, ch); if (!s) return null;
+      let ddr = ddrOf(l); if (!ddr) ddr = s === 'AM5' || s === 'LGA1851' ? 'DDR5' : /AM4|LGA1200|LGA1151|LGA1150/.test(s) ? 'DDR4' : /LGA2011-3|LGA2066/.test(s) ? 'DDR4' : /LGA2011$|LGA1150/.test(s) ? 'DDR3' : '';
+      const slots = /(^|[^0-9])2\s?[x×х]\s?ddr|2\s?dimm|2xdimm/.test(l) ? 2 : /4\s?[x×х]\s?ddr|4\s?dimm|4xdimm/.test(l) ? 4 : 0;
+      const ff = ffOf(l, 'mb');
+      return { slot: 'mb', socket: s, chipset: ch ? ch.chipset : '', ddr, ff, ramSlots: slots || (ff === 'ITX' ? 2 : 0) }; }
+    if (c === 'Оперативная память') { const r = ramInfo(l); if (r.so || !r.ddr || !r.gb) return null; return { slot: 'ram', ...r }; }
+    if (c === 'Видеокарты') { const g = gpuInfo(l); if (!g) return null; return { slot: 'gpu', ...g }; }
+    if (c === 'Накопители') { const d = diskInfo(l); if (!d) return null; return { slot: 'disk', ...d }; }
+    if (c === 'Блоки питания') { const p = psuInfo(l); if (!p) return null; return { slot: 'psu', ...p }; }
+    if (c === 'Корпуса') { const k = caseInfo(l); if (!k || !k.ff) return null; return { slot: 'case', ...k }; }
+    if (c === 'Охлаждение') { const k = coolerInfo(l); if (!k) return null; return { slot: 'cooler', ...k }; }
+    if (c === 'Мониторы') { const k = monInfo(l); if (!k || !k.inch) return null; return { slot: 'mon', ...k }; }
+    return null;
+  }
+  const slotOfKind = { cpu: ['cpu'], mb: ['mb'], ram: ['ram'], gpu: ['gpu'], disk: ['ssd', 'hdd'], psu: ['psu'], case: ['case'], cooler: ['cooler'], mon: ['mon'] };
+
+  // ---------- правила совместимости ----------
+  // build: {cpu:{x,f}, mb:{...}, ram:{x,f,q}, ...} где x — товар, f — разобранные характеристики
+  const FF_OK = (caseFF, mbFF) => !caseFF || !mbFF || (FF_RANK[caseFF] || 3) >= (FF_RANK[mbFF] || 3);
+
+  // можно ли поставить кандидата в слот при уже выбранных деталях: возвращает '' (можно) или причину запрета
+  function blocks(slot, f, b) {
+    const cpu = b.cpu && b.cpu.f, mb = b.mb && b.mb.f, ram = b.ram && b.ram.f, cs = b.case && b.case.f;
+    switch (slot) {
+      case 'cpu': if (mb && mb.socket !== f.socket) return `сокет ${f.socket}, а у платы ${mb.socket}`; break;
+      case 'mb':
+        if (cpu && cpu.socket !== f.socket) return `сокет ${f.socket}, а у процессора ${cpu.socket}`;
+        if (ram && f.ddr && ram.ddr !== f.ddr) return `плата под ${f.ddr}, а память ${ram.ddr}`;
+        if (cs && !FF_OK(cs.ff, f.ff)) return `плата ${f.ff} не влезет в корпус ${cs.ff}`;
+        break;
+      case 'ram': if (mb && mb.ddr && mb.ddr !== f.ddr) return `память ${f.ddr}, а плата под ${mb.ddr}`; break;
+      case 'case': if (mb && !FF_OK(f.ff, mb.ff)) return `в корпус ${f.ff} не влезет плата ${mb.ff}`; break;
+      case 'cooler': if (cpu && f.socks.length && !f.socks.includes(cpu.socket) && !(f.socks.includes('Intel') && /^LGA/.test(cpu.socket))) return `нет крепления под ${cpu.socket}`; break;
+      case 'ssd': if (f.type === 'HDD') return 'для системы нужен SSD'; break;
+    }
+    return '';
+  }
+
+  // мощность, которую нужно закладывать на блок питания
+  function powerNeed(b) {
+    const cpu = b.cpu ? b.cpu.f.w : 120, gpu = b.gpu ? b.gpu.f.w : 0;
+    const load = cpu + gpu + 60 + (b.hdd ? 10 : 0); // плата, память, диски, вентиляторы
+    const rec = Math.ceil(load * 1.35 / 50) * 50; // запас ~35%, округление до 50 Вт
+    return { load, rec: Math.max(rec, 400) };
+  }
+
+  // проверка всей сборки: список {lvl:'err'|'warn'|'info', t:'текст'}
+  function check(b) {
+    const out = [], add = (lvl, t) => out.push({ lvl, t });
+    const cpu = b.cpu && b.cpu.f, mb = b.mb && b.mb.f, ram = b.ram && b.ram.f, gpu = b.gpu && b.gpu.f, cs = b.case && b.case.f, psu = b.psu && b.psu.f, cool = b.cooler && b.cooler.f;
+    const seen = new Set();
+    for (const s of SLOTS) if (b[s.id] && s.id !== 'cpu') { const why = blocks(s.id, b[s.id].f, { ...b, [s.id]: null }); if (why && !seen.has(why)) { seen.add(why); add('err', `${s.name}: ${why}`); } }
+    if (cpu && cpu.igpu === false && !gpu) add('err', 'У этого процессора нет встроенной графики — нужна видеокарта.');
+    if (cpu && cpu.igpu == null && !gpu) add('warn', 'Уточните, есть ли у процессора встроенная графика — иначе понадобится видеокарта.');
+    if (cpu && !cool) {
+      if (cpu.needCooler === true) add('err', 'Процессор продаётся без кулера — добавьте охлаждение.');
+      else if (cpu.needCooler == null) add('warn', 'Если процессор без кулера в комплекте (Tray/OEM), добавьте охлаждение.');
+    }
+    if (cpu && cool && cool.tdp && cool.tdp < cpu.w * 0.75) add('warn', `Кулер рассчитан на ${cool.tdp} Вт — для этого процессора лучше помощнее.`);
+    // BIOS и чипсеты
+    if (cpu && mb && cpu.socket === mb.socket && cpu.md) {
+      const n = cpu.md.num, ch = mb.chipset;
+      if (mb.socket === 'AM4' && /^(a320|b350|x370|b450|x470)$/.test(ch) && n >= 5000) add('warn', `Ryzen ${n} на плате ${ch.toUpperCase()} может потребовать обновления BIOS — уточните у продавца.`);
+      if (mb.socket === 'AM4' && ch === 'a320' && n >= 5000) add('warn', 'На части плат A320 процессоры Ryzen 5000 не поддерживаются вовсе — проверьте список поддержки платы.');
+      if (mb.socket === 'AM4' && /^(a520|b550)$/.test(ch) && n < 3000) add('err', `Платы ${ch.toUpperCase()} не поддерживают Ryzen ${n}.`);
+      if (mb.socket === 'AM5' && /^(a620|b650|b650e|x670|x670e)$/.test(ch) && n >= 9000) add('warn', `Ryzen ${n} на плате ${ch.toUpperCase()} может потребовать обновления BIOS.`);
+      if (mb.socket === 'LGA1700' && /^(h610|b660|h670|z690)$/.test(ch) && cpu.md.line.startsWith('i') && n >= 13000) add('warn', `Процессор ${n}-й серии на плате ${ch.toUpperCase()} может потребовать обновления BIOS.`);
+      if (mb.socket === 'LGA1700' && ch === 'h610' && /[79]/.test(cpu.md.line.slice(-1))) add('warn', `На плате H610 процессор ${cpu.md.line.toUpperCase()} будет работать с урезанной мощностью — лучше B760/Z790.`);
+      if (mb.socket === 'LGA1200' && /^(h410|b460|h470|z490)$/.test(ch) && cpu.md.num >= 11000) add('err', 'Процессоры 11-го поколения не работают на платах 400-й серии (H410/B460/H470/Z490) — нужна 500-я.');
+      if (/k$/.test(cpu.md.sfx) && mb.chipset && /^(h|b)/.test(ch) && cpu.md.brand === 'intel') add('info', 'Разгон K-процессора доступен только на платах Z-серии; на этой плате он будет работать без разгона.');
+    }
+    if (cpu && mb && ram && mb.ddr === ram.ddr && b.ram) {
+      const q = b.ram.q || 1, sticks = ram.sticks * q, slots = mb.ramSlots || 4;
+      if (sticks > slots) add('err', `Планок памяти ${sticks}, а слотов на плате ${slots}.`);
+      if (sticks === 1) add('info', 'Одна планка работает в одноканальном режиме — две планки дадут +10–20% в играх.');
+    }
+    if (psu) {
+      const need = powerNeed(b);
+      if (psu.w < need.load) add('err', `Блок питания ${psu.w} Вт слабее нагрузки сборки (~${need.load} Вт).`);
+      else if (psu.w < need.rec) add('warn', `Блок питания ${psu.w} Вт впритык — рекомендуем от ${need.rec} Вт.`);
+    }
+    if (cs && cs.psuW && psu) add('info', `В корпусе уже есть блок питания ${cs.psuW} Вт — отдельный не нужен, если его мощности хватает.`);
+    if (cs && psu && psu.sfx === false && cs.ff === 'ITX') add('warn', 'В компактный корпус может понадобиться блок питания SFX — уточните.');
+    if (gpu && cpu && cpu.md) { // явный дисбаланс
+      const ct = cpuTier(cpu);
+      if (gpu.tier >= 7.5 && ct < 5) add('warn', 'Процессор слабоват для такой видеокарты — она не раскроется в играх.');
+    }
+    return out;
+  }
+  function cpuTier(f) { const m = f.md; if (!m) return 5; const L = m.line; let t = L === 'pentium' || L === 'celeron' || L === 'athlon' ? 1 : /3$/.test(L) ? 3 : /5$/.test(L) ? 5 : /7$/.test(L) ? 7 : 8.5;
+    const gen = m.brand === 'amd' ? Math.floor(m.num / 1000) : m.line.startsWith('u') ? 15 : Math.floor(m.num / 1000) || 0;
+    if (m.brand === 'amd') t += gen >= 9 ? 1.5 : gen >= 7 ? 1 : gen >= 5 ? 0 : -1.5; else t += gen >= 14 ? 1 : gen >= 12 ? 0.5 : gen >= 10 ? -1 : -2;
+    if (/x3d/.test(m.sfx)) t += 1.5; return Math.max(1, Math.min(10, t)); }
+
+  // ---------- подписи характеристик для списка ----------
+  function tags(f) {
+    switch (f.slot) {
+      case 'cpu': return [f.socket, f.igpu === false ? 'без графики' : f.igpu ? 'есть графика' : '', f.needCooler === true ? 'без кулера' : ''];
+      case 'mb': return [f.socket, f.chipset.toUpperCase(), f.ddr, f.ff];
+      case 'ram': return [f.ddr, f.gb + ' ГБ', f.sticks > 1 ? f.sticks + ' шт.' : '', f.mhz ? f.mhz + ' МГц' : ''];
+      case 'gpu': return [f.chip, '~' + f.w + ' Вт'];
+      case 'disk': return [f.type, f.gb >= 1000 ? (f.gb / 1000) + ' ТБ' : f.gb + ' ГБ'];
+      case 'psu': return [f.w + ' Вт', f.cert ? '80+ ' + f.cert[0].toUpperCase() + f.cert.slice(1) : '', f.modular ? 'модульный' : ''];
+      case 'case': return [f.ff, f.psuW ? 'с БП ' + f.psuW + ' Вт' : ''];
+      case 'cooler': return [f.aio ? 'водяное' + (f.rad ? ' ' + f.rad + ' мм' : '') : 'башенный', f.tdp ? 'до ' + f.tdp + ' Вт' : ''];
+      case 'mon': return [f.inch + '"', f.res, f.hz ? f.hz + ' Гц' : ''];
+    }
+    return [];
+  }
+
+  G.CFG = { SLOTS, parse, slotOfKind, blocks, check, powerNeed, tags, cpuTier, low };
+})(typeof window !== 'undefined' ? window : globalThis);
