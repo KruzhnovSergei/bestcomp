@@ -190,7 +190,11 @@
   const SL=Object.fromEntries(C.SLOTS.map(s=>[s.id,s]));
 
   // ---------- что подходит в слот ----------
+  // если бот-сортировщик уже определил, что это за товар, в шаг попадают только подходящие разделы
+  let CLS=null;
+  const ALLOW={cpu:/^cpu\./,mb:/^mb\./,ram:/^ram\.ddr/,gpu:/^gpu\.(nv|amd|arc)$/,ssd:/^disk\.(nvme|sata)$/,hdd:/^disk\.(nvme|sata|hdd|cctv)$/,cooler:/^cool\.(cpu|aio)$/,psu:/^psu\.pc$/,case:/^case\.(atx|matx|itx|eatx)$/,mon:/^mon\.(22|24|27|32)$/};
   const inSlot=(id,x)=>{const f=x.f;if(!f)return false;
+    const code=CLS&&x.k&&CLS[x.k];if(code&&ALLOW[id]&&!ALLOW[id].test(code))return false;
     if(id==='ssd')return f.slot==='disk'&&!/HDD/.test(f.type)&&!/видеонаблюд/.test(f.type);
     if(id==='hdd')return f.slot==='disk';
     return (C.slotOfKind[f.slot]||[]).includes(id)};
@@ -334,7 +338,10 @@
       $('upd').textContent=`${NF.format(ITEMS.length)} комплектующих · цены обновлены ${new Date(meta.at).toLocaleString('ru-RU',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}`;
       render();
       fetch('img/catalog.json',{cache:'no-cache'}).then(r=>r.ok?r.json():{}).then(j=>{PHOTO=j||{};if(KEYS)render()}).catch(()=>{});
-      if(window.crypto&&crypto.subtle){for(const x of ITEMS){x.k=await keyOf(x.n);x.href='p/'+slugN(cleanN(x.n))+'-'+x.k+'.html'}KEYS=true;restore();render()}
+      const clsP=fetch('data/cls.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null);
+      if(window.crypto&&crypto.subtle){for(const x of ITEMS){x.k=await keyOf(x.n);x.href='p/'+slugN(cleanN(x.n))+'-'+x.k+'.html'}
+        const cls=await clsP;if(cls&&cls.i){CLS=cls.i;for(const s of C.SLOTS)BY[s.id]=ITEMS.filter(x=>inSlot(s.id,x))}
+        KEYS=true;restore();render()}
     }catch(e){
       $('upd').textContent='Не удалось загрузить цены. Обновите страницу или позвоните нам: +996 707 198 806';
     }

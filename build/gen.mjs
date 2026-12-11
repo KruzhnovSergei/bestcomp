@@ -77,6 +77,12 @@ const STOCK = '<span class="instock">В наличии</span>';
 // ---------- сборка ----------
 const data = await loadData();
 const CATS = data.meta?.cats || [];
+// категории сайта после сортировки ботом (build/classify.mjs): дерево build/taxonomy.json + разметка data/classes.json
+const TAX = JSON.parse(fs.readFileSync(path.join(ROOT, 'build', 'taxonomy.json'), 'utf8')).cats;
+const CODES = new Map(), TAX_ORD = {};
+for (const [ck, cn, subs] of TAX) { TAX_ORD[cn] = subs.map(x => x[1]); for (const [sk, sn] of subs) CODES.set(ck + '.' + sk, [cn, sn]); }
+const CLSF = path.join(ROOT, 'data', 'classes.json');
+const CLS = fs.existsSync(CLSF) ? JSON.parse(fs.readFileSync(CLSF, 'utf8')).items || {} : {};
 const AT = data.meta?.at || new Date().toISOString();
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });
@@ -88,10 +94,12 @@ const urls = [['', 1.0], ['catalog.html', 0.9], ['configurator.html', 0.9], ['bu
 // товары
 const seen = new Set();
 const items = (data.rows || []).filter(r => r && r.n && r.p > 0 && CATS[r.c]).map(r => {
-  const n = clean(r.n), l = String(r.n).toLowerCase(), cat = CATS[r.c];
+  const n = clean(r.n), l = String(r.n).toLowerCase(); let cat = CATS[r.c], c = r.c;
   let sub = ''; const R = SB.SUB[cat]; if (R) { for (const f of R) { const v = f(l); if (v) { sub = v; break } } if (!sub) sub = 'Другие'; }
+  const v = CLS[h6(String(r.n))];
+  if (v && CODES.has(v[0])) { [cat, sub] = CODES.get(v[0]); c = CATS.indexOf(cat); if (c < 0) { CATS.push(cat); c = CATS.length - 1; } }
   let s = slug(n) + '-' + h6(String(r.n)); while (seen.has(s)) s += 'x'; seen.add(s);
-  return { n, raw: r.n, p: r.p, c: r.c, cat, sub, st: !!r.st, s };
+  return { n, raw: r.n, p: r.p, c, cat, sub, st: !!r.st, s, code: v && CODES.has(v[0]) ? v[0] : '' };
 });
 const catSlug = c => slug(CATS[c], 40);
 const subSlug = (c, sub) => catSlug(c) + '--' + slug(sub, 40);
@@ -107,6 +115,8 @@ for (const x of items) { const own = PHOTOS[photoKey(x.raw)]; if (own) x.img = o
 for (const x of items) if (!x.img && x.twins) { const t = x.twins.find(y => y.img); if (t) x.img = t.img; }
 const imgN = items.filter(x => x.img).length;
 // для живого каталога (catalog.html): ключ товара → фото
+// для каталога и конфигуратора в браузере: дерево категорий и код каждого товара (ключ — как у фото)
+write('data/cls.json', JSON.stringify({ c: Object.fromEntries(CODES), o: TAX_ORD, i: Object.fromEntries(items.filter(x => x.code).map(x => [photoKey(x.raw), x.code])) }));
 write('img/catalog.json', JSON.stringify(Object.fromEntries(items.filter(x => x.img).map(x => [photoKey(x.raw), x.img]))));
 // Одна категория, один бренд, общий редкий код модели (i5-14400f, ds-2cd1023g2-liu…), тот же объём памяти и цвет,
 // цены отличаются не больше чем на 25%. Главной страницей группы считается товар в наличии, иначе самый дешёвый;
@@ -223,7 +233,7 @@ CATS.forEach((cat, c) => {
   if (!list.length) return;
   catLinks.push(`<a href="${catUrl(c)}">${esc(cat)} <span>${NF.format(list.length)}</span></a>`);
   const subsM = new Map(); for (const x of list) if (x.sub) subsM.set(x.sub, (subsM.get(x.sub) || 0) + 1);
-  const ORD = SB.SUB_ORD[cat] || []; const rk = s => ORD.includes(s) ? ORD.indexOf(s) : 99;
+  const ORD = TAX_ORD[cat] || SB.SUB_ORD[cat] || []; const rk = s => ORD.includes(s) ? ORD.indexOf(s) : 99;
   const subs = [...subsM].sort((a, b) => (a[0] === 'Другие') - (b[0] === 'Другие') || rk(a[0]) - rk(b[0]) || a[0].localeCompare(b[0], 'ru', { numeric: true }));
   const chips = cur => subs.length > 1 ? `<nav class="subs g-subs" aria-label="Подгруппы"><a href="${catUrl(c)}"${!cur ? ' aria-current="page"' : ''}>Все <span>${NF.format(list.length)}</span></a>${subs.map(([s, k]) => `<a href="${subUrl(c, s)}"${s === cur ? ' aria-current="page"' : ''}>${esc(s)} <span>${NF.format(k)}</span></a>`).join('')}</nav>` : '';
   const C = [['Главная', ''], ['Каталог', 'catalog.html'], [cat, catUrl(c)]];

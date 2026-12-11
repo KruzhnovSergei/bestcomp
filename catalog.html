@@ -238,7 +238,7 @@
   const SUB_ORD={'Блоки питания':['200–500 Вт','550–700 Вт','750–850 Вт','1000 Вт и выше','Для ноутбуков','Адаптеры питания','Для видеонаблюдения'],'Охлаждение':['Кулеры для процессора','Водяное охлаждение','Вентиляторы для корпуса','Термопаста и термопрокладки','Контроллеры и разветвители','Радиаторы для памяти','Крепления и рамки','Охлаждение видеокарт','Подставки для ноутбуков'],'Корпуса':['ATX','Micro-ATX','Mini-ITX','E-ATX (большие)','Аксессуары для корпусов'],'Мониторы':['до 22"','23–24"','27"','32" и больше','Кронштейны и подставки'],'Оперативная память':['DDR5','DDR4','DDR3','Для ноутбука']};
   const subOf=(c,l)=>{const R=SUB[CATS[c]];if(!R)return '';for(const f of R){const v=f(l);if(v)return v}return 'Другие'};
   function renderSubs(){
-    const box=$('subs');if(cat<0||!SUB[CATS[cat]]){box.hidden=true;box.innerHTML='';return}
+    const box=$('subs');if(cat<0||(!SUB[CATS[cat]]&&!SUB_ORD[CATS[cat]])){box.hidden=true;box.innerHTML='';return}
     const words=q.toLowerCase().split(/\s+/).filter(Boolean);const M=new Map();
     for(const x of ITEMS)if(x.c===cat&&words.every(w=>x.l.includes(w)))M.set(x.s,(M.get(x.s)||0)+1);
     const ORD=SUB_ORD[CATS[cat]];
@@ -336,7 +336,19 @@
     try{
       fetch('img/catalog.json',{cache:'no-cache'}).then(r=>r.ok?r.json():{}).then(j=>{PHOTO=j||{};if(Object.keys(PHOTO).length)rerender()}).catch(()=>{});
       if(!(window.crypto&&crypto.subtle))return;
+      const clsP=fetch('data/cls.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null);
       for(const x of ITEMS){x.k=await keyOf(x.n);if(x.p>0)x.href='p/'+slugN(cleanN(x.n))+'-'+x.k+'.html'}
+      // категории после сортировки ботом: товар переезжает в правильный раздел и подгруппу
+      const cls=await clsP;
+      if(cls&&cls.i){
+        const curName=cat>=0?CATS[cat]:'';
+        for(const [cn,ord] of Object.entries(cls.o||{}))SUB_ORD[cn]=ord;
+        for(const x of ITEMS){const code=cls.i[x.k];const v=code&&cls.c[code];if(!v)continue;let ci=CATS.indexOf(v[0]);if(ci<0){CATS.push(v[0]);ci=CATS.length-1}x.c=ci;x.s=v[1]}
+        CNT=CATS.map((_,i)=>ITEMS.filter(x=>x.c===i).length);
+        const hc=hashCat()||curName;cat=hc?CATS.indexOf(hc):-1;
+        if(sub&&!ITEMS.some(x=>x.c===cat&&x.s===sub))sub='';
+        renderCats();
+      }
       rerender();
     }catch(e){}
   }
