@@ -12,7 +12,7 @@ const money = v => NF.format(Math.round(v)) + ' сом';
 const SLOT_IDS = C.SLOTS.map(s => s.id);
 const SLOT_NAME = Object.fromEntries(C.SLOTS.map(s => [s.id, s.name]));
 const MAX_TURNS = 7;           // запросов к модели на один ответ клиенту
-const PER_SLOT = 28;           // позиций каждого шага в «витрине» для модели
+const PER_SLOT = 20;           // позиций каждого шага в «витрине» для модели
 
 // ---------- каталог ----------
 export function indexParts(json) {
@@ -50,7 +50,7 @@ function shortlist(cat, id, n = PER_SLOT, filter) {
   const out = []; for (let i = 0; i < n; i++) out.push(list[Math.round(i * (list.length - 1) / (n - 1))]);
   return [...new Set(out)];
 }
-const line = x => `${x.k} | ${x.n.slice(0, 95)} | ${money(x.p)} | ${x.st ? 'в наличии' : 'под заказ'} | ${C.tags(x.f).filter(Boolean).join(', ')}`;
+const line = x => `${x.k} | ${x.n.slice(0, 75)} | ${money(x.p)} | ${x.st ? 'в наличии' : 'под заказ'} | ${C.tags(x.f).filter(Boolean).join(', ')}`;
 
 function catalogText(cat) {
   const parts = [];
@@ -74,9 +74,10 @@ function toBuild(cat, a) {
   }
   return { b, bad };
 }
-export function validate(cat, a) {
+export function validate(cat, a, opt = {}) {
   const { b, bad } = toBuild(cat, a);
   const errs = [...bad], warns = [];
+  if (!opt.allowUsed) for (const id of SLOT_IDS) if (b[id] && b[id].f.used) errs.push(`${SLOT_NAME[id]}: «${b[id].x.n}» — б/у, а клиент не просил б/у. Возьми новую.`);
   for (const c of C.check(b)) (c.lvl === 'err' ? errs : c.lvl === 'warn' ? warns : []).push(c.t);
   for (const id of C.required(b)) if (!b[id]) errs.push(`Не выбрано: ${SLOT_NAME[id]}`);
   const total = Object.values(b).reduce((s, v) => s + v.x.p * v.q, 0);
@@ -121,7 +122,7 @@ function search(cat, a) {
 }
 
 // ---------- подсказка модели ----------
-function systemText(cat, cur) {
+function systemText(cat) {
   return `Ты — консультант компьютерного магазина Bestcomp в Бишкеке (ул. Сыдыкова 178, тел./WhatsApp +996 707 198 806). Подбираешь клиентам компьютеры из комплектующих магазина. Цены в сомах (KGS).
 
 Правила:
@@ -133,9 +134,17 @@ function systemText(cat, cur) {
 6. Предпочитай товары «в наличии»; «под заказ» можно, их привозят в магазин за 3–4 часа — упомяни об этом.
 7. Память — двумя планками (двухканальный режим): комплект 2×, или одиночная планка с ram_qty: 2. Блок питания — с запасом по мощности. Если процессор без кулера в комплекте — обязательно кулер. Монитор и второй диск — только если клиент просил. Б/У детали — только если клиент согласен на б/у.
 8. Если бюджет нереален для задачи — честно скажи, что получится за эти деньги, и сколько нужно для цели; всё равно предложи лучшую сборку в бюджете. Если бюджет не назван — уточни одним коротким вопросом или, если задача понятна, предложи разумный вариант среднего уровня.
-9. Говори по-русски, коротко и по-человечески, без таблиц и разметки. Только про подбор компьютера: на посторонние темы вежливо возвращай к подбору. Сборка в магазине бесплатная.
+9. Говори по-русски, коротко и по-человечески, без таблиц, звёздочек и другой разметки. Только про подбор компьютера: на посторонние темы вежливо возвращай к подбору. Сборка в магазине бесплатная.
+10. Каждый раз, когда предлагаешь или меняешь сборку (дешевле, дороже, другой корпус и т.п.), ОБЯЗАТЕЛЬНО вызывай propose_build — иначе клиент не увидит изменения. Не пиши о сборке без propose_build.
+11. В reply описывай итоговую сборку для клиента (не рассказывай, что исправлял по замечаниям проверки). Для игр обязательно назови ориентировочный FPS в играх клиента.
 
-Сейчас в конфигураторе у клиента: ${cur ? '\n' + cur : 'пусто'}
+Ориентиры (FHD, примерно):
+- CS2, Valorant, Dota 2 на 300+ fps: процессор уровня Ryzen 5 7500F/7600, Core i5-12400F/13400F/14400F и выше (лучше всего Ryzen 7 7800X3D/9800X3D); видеокарты уровня RTX 3060/4060/5060 или RX 6600/7600 хватает. Core i3-12100F — примерно 200–300 fps.
+- Тяжёлые игры (Cyberpunk 2077, GTA 5, Warzone) на высоких 60+ fps: видеокарта от RTX 3060 Ti/4060/5060; для 1440p — от RTX 4070/5070; процессор от Core i5-12400F / Ryzen 5 5600.
+- Офис, 1С, учёба: Core i3/i5 12-го поколения и новее со встроенной графикой (модель без F) или Ryzen с G, 16 ГБ, SSD; видеокарта не нужна.
+- Монтаж и 3D: 8+ ядер (Core i5-13600K/14600K и выше, Ryzen 7), 32 ГБ и больше, видеокарта NVIDIA.
+- В игровом ПК на видеокарту обычно 35–45% бюджета, на процессор 15–25%. Процессор и видеокарта должны быть сбалансированы. Не трать на дорогой корпус или водянку в ущерб процессору и видеокарте.
+- Современные платформы (LGA1700, LGA1851, AM4, AM5) лучше старых (LGA1151 и старше), если укладывается в бюджет.
 
 Каталог (ключ | название | цена | наличие | характеристики), обновлён ${cat.at || ''}:
 ${catalogText(cat)}`;
@@ -190,36 +199,43 @@ async function callOpenAI(env, system, hist) {
 // messages: [{role:'user'|'assistant', text}], build: {slot: key, ram_qty}
 export async function consult(env, cat, messages, build) {
   const cur = build ? (() => { const v = validate(cat, { ...build, budget: 0 }); return Object.keys(v.b).length ? buildLines(v.b) + `\nИтого: ${money(v.total)}` : ''; })() : '';
-  const system = systemText(cat, cur);
-  const hist = messages.slice(-14).map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: String(m.text || '').slice(0, 1500) }] }));
+  const system = systemText(cat); // без меняющихся данных — так Google кэширует его, и запросы дешевле
+  const hist = messages.slice(-14).map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: String(m.text || '').replace(/\*\*/g, '').slice(0, 1500) }] }));
+  hist[hist.length - 1].parts[0].text += `\n\n[Сейчас в конфигураторе у клиента: ${cur ? '\n' + cur : 'пусто'}]`;
+  const allowUsed = messages.some(m => m.role !== 'assistant' && /б\s?\/\s?у|\bбу\b|б\.у|used|подерж|не нов/i.test(m.text));
+  let warned = false, fallback = null;
   const call = (env.AI_PROVIDER || 'gemini') === 'openai' ? callOpenAI : callGemini;
-  const log = []; let tokens = 0, last = null;
+  const log = []; let tokens = 0, cached = 0, last = null;
   for (let turn = 0; turn < MAX_TURNS; turn++) {
     const { parts, usage } = await call(env, system, hist);
-    tokens += usage?.totalTokenCount || usage?.total_tokens || 0;
+    tokens += usage?.totalTokenCount || usage?.total_tokens || 0; cached += usage?.cachedContentTokenCount || 0;
     hist.push({ role: 'model', parts });
     const calls = parts.filter(p => p.call);
     if (!calls.length) { // просто ответ (например, уточняющий вопрос)
       const text = parts.map(p => p.text || '').join('').trim();
-      return { reply: text || 'Напишите, пожалуйста, для каких задач компьютер и какой бюджет.', build: null, tokens, log };
+      if (fallback) return { ...fallback, tokens, cached, log };
+      return { reply: text.replace(/\*\*/g, '') || 'Напишите, пожалуйста, для каких задач компьютер и какой бюджет.', build: null, tokens, cached, log };
     }
     const results = [];
     for (const p of calls) {
       const { name, args } = p.call; let text;
       if (name === 'search_parts') { text = search(cat, args); log.push(`поиск ${args.slot} «${args.query || ''}»`); }
       else if (name === 'propose_build') {
-        const v = validate(cat, args); last = { args, v };
-        log.push(`сборка ${money(v.total)}: ${v.ok ? 'ок' : v.errs.join('; ')}`);
+        const v = validate(cat, args, { allowUsed }); last = { args, v };
+        log.push(`сборка ${money(v.total)}: ${v.ok ? (v.warns.length ? 'ок, но: ' + v.warns.join('; ') : 'ок') : v.errs.join('; ')}`);
         if (v.ok) {
           const out = {}; for (const id of SLOT_IDS) if (v.b[id]) out[id] = v.b[id].x.k;
           if (v.b.ram) out.ram_qty = v.b.ram.q;
-          return { reply: String(args.reply || '').trim(), build: out, total: v.total, warns: v.warns, tokens, log };
-        }
-        text = 'Сборка НЕ прошла проверку:\n- ' + v.errs.join('\n- ') + '\nИсправь и вызови propose_build снова.';
+          const res = { reply: String(args.reply || '').replace(/\*\*/g, '').trim(), build: out, total: v.total, warns: v.warns, tokens, cached, log };
+          if (!v.warns.length || warned) return res;
+          warned = true; fallback = res; // один раз даём модели шанс убрать предупреждения
+          text = 'Сборка совместима и в бюджете, но есть предупреждения:\n- ' + v.warns.join('\n- ') + '\nЕсли можешь устранить их в рамках бюджета — предложи исправленную сборку через propose_build. Если нет — вызови propose_build с той же сборкой ещё раз (в reply можно упомянуть предупреждение).';
+        } else text = 'Сборка НЕ прошла проверку:\n- ' + v.errs.join('\n- ') + '\nИсправь и вызови propose_build снова.';
       } else text = 'Нет такого инструмента.';
       results.push({ result: { name, id: p.call.id, text } });
     }
     hist.push({ role: 'user', parts: results });
   }
-  return { reply: 'Не получилось быстро подобрать сборку под эти условия. Попробуйте уточнить задачу или бюджет — или напишите нам в WhatsApp, подберём вручную.', build: null, tokens, log, last: last && last.v.errs };
+  if (fallback) return { ...fallback, tokens, cached, log };
+  return { reply: 'Не получилось быстро подобрать сборку под эти условия. Попробуйте уточнить задачу или бюджет — или напишите нам в WhatsApp, подберём вручную.', build: null, tokens, cached, log, last: last && last.v.errs };
 }

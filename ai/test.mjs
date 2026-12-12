@@ -22,13 +22,13 @@ for (const d of DIALOGS) {
     console.log('\nКЛИЕНТ:', q);
     const t0 = Date.now();
     let out; try { out = await consult(env, cat, msgs, build); } catch (e) { console.log('ОШИБКА:', e.message); break; }
-    console.log(`ИИ (${((Date.now() - t0) / 1000).toFixed(1)} с, ${out.tokens} токенов): ${out.reply}`);
+    console.log(`ИИ (${((Date.now() - t0) / 1000).toFixed(1)} с, ${out.tokens} токенов, из кэша ${out.cached || 0}): ${out.reply}`);
     console.log('  ход:', out.log.join(' → '));
     if (out.build) {
       build = out.build;
       for (const [id, k] of Object.entries(out.build)) if (id !== 'ram_qty') { const x = cat.byK.get(k); console.log(`  ${id}: ${x.n.slice(0, 80)} — ${NF.format(x.p)}${id === 'ram' && out.build.ram_qty > 1 ? ' ×' + out.build.ram_qty : ''}${x.st ? '' : ' (под заказ)'}`); }
       console.log('  ИТОГО:', NF.format(out.total), 'сом', out.warns.length ? '| ' + out.warns.join(' / ') : '');
     }
-    msgs.push({ role: 'assistant', text: out.reply + (out.build ? '\n[Сборка: ' + NF.format(out.total) + ' сом]' : '') });
+    msgs.push({ role: 'assistant', text: out.reply });
   }
 }

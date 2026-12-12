@@ -232,7 +232,9 @@
   // ---------- корпуса ----------
   function caseInfo(l) {
     if (/декоратив|led strip|коробк|подсветк|экран для|вентилятор(?!.*корпус)|fan kit|кабель|riser|держатель|кронштейн/.test(l) && !/(^|[^a-z])(e-?atx|m-?atx|matx|atx|itx)([^a-z]|$)/.test(l)) return null;
-    const ff = ffOf(l, 'case');
+    // корпус часто поддерживает несколько форматов («ITX, MicroATX, ATX») — берём самый большой
+    let ff = ffOf(l, 'case');
+    if (/e-?atx|eatx/.test(l)) ff = 'E-ATX'; else if (/(^|[^a-z-])atx/.test(l.replace(/m(icro)?[\s-]?atx|matx|mini-?itx/g, ' '))) ff = 'ATX'; else if (ff === 'ITX' && /m-?atx|matx|micro[\s-]?atx/.test(l)) ff = 'mATX';
     const psuW = (() => { if (/w\/o psu|без (б\/п|бп|блока)|no psu|without psu/.test(l)) return 0; const m = l.match(/(?:psu|бп|б\/п|блок питания)[^0-9]{0,15}(\d{3})\s?w|(\d{3})\s?w[^,;]{0,15}(psu|бп|б\/п)/); return m ? +(m[1] || m[2]) : 0; })();
     return { ff, psuW };
   }
