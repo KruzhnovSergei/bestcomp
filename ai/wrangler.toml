@@ -8,7 +8,7 @@ workers_dev = true
 # Какая нейросеть отвечает клиентам. Чтобы перейти на свой сервер:
 #   AI_PROVIDER = "openai", AI_BASE_URL = "https://ваш-сервер/v1", AI_MODEL = "имя модели на сервере"
 AI_PROVIDER = "gemini"
-AI_MODEL = "gemini-3.1-flash-lite"
+AI_MODEL = "gemini-3.5-flash-lite"
 AI_THINKING = "low"
 AI_BASE_URL = ""
 PARTS_URL = "https://bestcomp.kg/data/parts.json"

@@ -163,7 +163,7 @@ function systemText(cat) {
 // ---------- обращение к модели ----------
 // внутренний формат истории: {role:'user'|'model', parts:[{text}|{call:{name,args,raw}}|{result:{name,text}}]}
 async function callGemini(env, system, hist, noTools) {
-  const model = env.AI_MODEL || 'gemini-3.1-flash-lite';
+  const model = env.AI_MODEL || 'gemini-3.5-flash-lite';
   const contents = hist.map(m => ({ role: m.role, parts: m.parts.map(p => p.text != null ? { text: p.text } : p.call ? (p.call.raw || { functionCall: { name: p.call.name, args: p.call.args } }) : { functionResponse: { name: p.result.name, response: { result: p.result.text } } }) }));
   const body = { systemInstruction: { parts: [{ text: system }] }, contents,
     ...(noTools ? {} : { tools: [{ functionDeclarations: TOOLS }] }), generationConfig: { thinkingConfig: { thinkingLevel: env.AI_THINKING || 'low' } } };
