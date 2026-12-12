@@ -6,6 +6,7 @@
 // например свой: vLLM / llama.cpp / Ollama), AI_MODEL, AI_BASE_URL.
 import '../cfg-lib.js';
 import { autoBuild, cpuGame } from './optimizer.mjs';
+import { nbFpsE, nbFpsA } from './laptop.mjs';
 const C = globalThis.CFG;
 
 const NF = new Intl.NumberFormat('ru-RU');
@@ -16,6 +17,10 @@ const MAX_TURNS = 8;           // запросов к модели на один
 const PER_SLOT = { cpu: 36, gpu: 36, mb: 22, ram: 18, ssd: 14, cooler: 14, psu: 16, case: 18, mon: 16 };           // позиций каждого шага в «витрине» для модели
 
 // ---------- каталог ----------
+export function indexLaptops(json) {
+  const items = (json && json.items || []).filter(x => x && x.k && x.f && x.p > 0);
+  return { items, byK: new Map(items.map(x => [x.k, x])) };
+}
 export function indexParts(json) {
   const items = (json.items || []).filter(x => x && x.k && x.f && x.p > 0);
   const byK = new Map(items.map(x => [x.k, x]));
@@ -90,7 +95,44 @@ export function validate(cat, a, opt = {}) {
 const buildLines = b => SLOT_IDS.filter(id => b[id]).map(id => `${SLOT_NAME[id]}: ${b[id].x.n} — ${money(b[id].x.p)}${b[id].q > 1 ? ' × ' + b[id].q : ''}${b[id].x.st ? '' : ' (под заказ, 3–4 часа)'} [${b[id].x.k}]`).join('\n');
 
 // ---------- инструменты для модели ----------
+const nbSpec = f => [f.cpu, f.gpu || 'встроенная графика', f.ram ? f.ram + ' ГБ' : '', f.ssd ? (f.ssd >= 1000 ? f.ssd / 1000 + ' ТБ' : f.ssd + ' ГБ') + ' SSD' : 'без SSD', f.inch ? f.inch + '"' : '', f.hz > 60 ? f.hz + ' Гц' : '', f.oled ? 'OLED' : ''].filter(Boolean).join(' · ');
+function findLaptops(nb, a, allowUsed) {
+  if (!nb || !nb.items.length) return 'Список ноутбуков сейчас недоступен — предложи посмотреть раздел «Ноутбуки» в каталоге: https://bestcomp.kg/c/noutbuki.html';
+  const B = +a.budget || 0, purpose = a.purpose || 'study', words = String(a.query || '').toLowerCase().split(/\s+/).filter(Boolean);
+  const inch = { '13': [11, 13.9], '14': [13.9, 14.9], '15': [15, 15.9], '16': [15.9, 16.9], '17': [16.9, 19] }[a.screen] || null;
+  let list = nb.items.filter(x => (!x.f.used || allowUsed) && (!B || x.p <= B) && (!a.min_ram || x.f.ram >= a.min_ram) && (!inch || (x.f.inch >= inch[0] && x.f.inch < inch[1]))
+    && words.every(w => x.n.toLowerCase().includes(w)) && (purpose !== 'gaming' || x.f.gt >= 1.8));
+  if (!list.length) {
+    const any = nb.items.filter(x => (!x.f.used || allowUsed) && (purpose !== 'gaming' || x.f.gt >= 1.8)).sort((p, q) => p.p - q.p)[0];
+    return 'Под эти условия ноутбуков нет.' + (any ? ` Самый дешёвый подходящий для задачи — ${money(any.p)}.` : '');
+  }
+  const sc = x => { const f = x.f, r = (f.ram >= 16 ? 0.6 : f.ram >= 8 ? 0.2 : -1) + (f.ssd >= 512 ? 0.3 : f.ssd > 0 ? 0 : -2);
+    if (purpose === 'gaming') return nbFpsA(f) * 4 + nbFpsE(f) / 2 + r * 10;
+    if (purpose === 'work' || purpose === 'design') return (0.6 * f.cs + 0.4 * Math.min(f.gt, 5)) * 40 + r * 15;
+    return Math.min(f.cs, 5.5) * 40 + r * 25 - 60 * x.p / (B || x.p); };
+  const seen = new Set(), out = [];
+  for (const x of list.map(x => [x, sc(x) * (x.st ? 1 : 0.97)]).sort((p, q) => q[1] - p[1] || p[0].p - q[0].p).map(v => v[0])) {
+    const sig = [x.f.cpu, x.f.gpu, x.f.ram, x.f.ssd, x.f.inch, x.n.split(/[ ,]/).slice(0, 3).join(' ')].join('|');
+    if (seen.has(sig)) continue; seen.add(sig); out.push(x); if (out.length >= 6) break;
+  }
+  return out.map(x => `${x.k} | ${x.n.slice(0, 90)} | ${money(x.p)} | ${x.st ? 'в наличии' : 'под заказ'} | ${nbSpec(x.f)}${x.f.gt >= 1.8 ? ` | FHD: CS2 ~${nbFpsE(x.f)} fps, тяжёлые игры ~${nbFpsA(x.f)} fps` : ''}`).join('\n')
+    + '\nЛучшие сверху. Покажи клиенту 2–3 подходящих через show_laptops.';
+}
+
 const TOOLS = [
+  { name: 'find_laptops', description: 'Подобрать ноутбуки из каталога магазина под задачу и бюджет. Вызывай, когда клиент хочет ноутбук.',
+    parameters: { type: 'object', properties: {
+      purpose: { type: 'string', enum: ['gaming', 'office', 'study', 'work', 'design'], description: 'gaming — игры; office — офис, 1С, интернет; study — учёба; work — монтаж, программирование, тяжёлые программы; design — графика, 3D' },
+      budget: { type: 'number', description: 'бюджет в сомах (0 — не назван)' },
+      min_ram: { type: 'number', description: 'минимум памяти, ГБ (0 — неважно)' },
+      screen: { type: 'string', enum: ['any', '13', '14', '15', '16', '17'], description: 'диагональ экрана' },
+      query: { type: 'string', description: 'слова из названия: бренд или серия (asus, lenovo, macbook, tuf, legion), можно пусто' } },
+    required: ['purpose', 'budget'] } },
+  { name: 'show_laptops', description: 'Показать клиенту выбранные ноутбуки карточками (2–3 штуки) с ответом.',
+    parameters: { type: 'object', properties: {
+      keys: { type: 'array', items: { type: 'string' }, description: 'ключи ноутбуков из find_laptops, от 1 до 3' },
+      reply: { type: 'string', description: 'ответ клиенту по-русски: чем каждый вариант хорош, для чего подойдёт, ориентировочный FPS для игр; 3–6 предложений, без таблиц' } },
+    required: ['keys', 'reply'] } },
   { name: 'auto_build', description: 'Подобрать лучшую по производительности совместимую сборку из каталога под задачу и бюджет (считает программа магазина). Вызывай первым при любом подборе, в том числе «подешевле»/«подороже» — с новым бюджетом.',
     parameters: { type: 'object', properties: {
       profile: { type: 'string', enum: ['esports', 'aaa', 'gaming', 'work', 'office'], description: 'esports — CS2, Valorant, Dota 2, Fortnite, PUBG на высокий FPS; aaa — тяжёлые игры на высоких (Cyberpunk, GTA 5, Warzone, RDR2); gaming — игры вообще/разные; work — монтаж, 3D, стримы, программирование тяжёлое; office — офис, 1С, учёба, интернет' },
@@ -136,10 +178,11 @@ function search(cat, a) {
 
 // ---------- подсказка модели ----------
 function systemText(cat) {
-  return `Ты — консультант компьютерного магазина Bestcomp в Бишкеке (ул. Сыдыкова 178, тел./WhatsApp +996 707 198 806). Подбираешь клиентам компьютеры из комплектующих магазина. Цены в сомах (KGS).
+  return `Ты — консультант компьютерного магазина Bestcomp в Бишкеке (ул. Сыдыкова 178, тел./WhatsApp +996 707 198 806). Подбираешь клиентам компьютеры из комплектующих магазина и ноутбуки. Цены в сомах (KGS). В магазине также есть мониторы, периферия, оргтехника, сетевое оборудование, видеонаблюдение — всё в каталоге https://bestcomp.kg/catalog.html. Никогда не говори, что магазин чем-то не занимается: если не можешь подобрать сам — дай ссылку на каталог или предложи написать в WhatsApp.
 
 Правила:
-1. Для подбора сначала вызывай auto_build: программа магазина сама найдёт лучшую по производительности совместимую сборку под задачу и бюджет. Детали бери ТОЛЬКО из результатов auto_build и search_parts — по ключу (первое поле строки или в квадратных скобках). Ничего не выдумывай.
+0. Ноутбук: вызови find_laptops (задача, бюджет, пожелания), затем show_laptops с 2–3 лучшими вариантами (можно разной цены) и объясни разницу. Если клиент колеблется между ноутбуком и системным блоком — честно скажи: за те же деньги системный блок мощнее, ноутбук удобен в дороге.
+1. Для подбора ПК сначала вызывай auto_build: программа магазина сама найдёт лучшую по производительности совместимую сборку под задачу и бюджет. Детали бери ТОЛЬКО из результатов auto_build и search_parts — по ключу (первое поле строки или в квадратных скобках). Ничего не выдумывай.
 2. Готовую сборку отдавай только через propose_build — с теми же ключами, что вернул auto_build. Программа уже оптимально распределила бюджет, поэтому НЕ ищи и не меняй детали сам, если клиент не попросил конкретную замену (цвет, бренд, модель). Монитор — только если клиент сам его попросил. Конфигуратор проверит совместимость и бюджет; если вернёт ошибки — исправь и предложи заново. Текст ответа клиенту пиши в поле reply.
 3. Бюджет — потолок: сумма не должна его превышать. Для игровых и рабочих ПК старайся использовать 85–100% бюджета там, где это даёт пользу для задачи клиента. Если клиент просит «подешевле» — снизь сумму заметно (обычно на 10–25%) и скажи, на чём сэкономлено и что он потеряет.
 4. Задача важнее всего: CS2, Valorant, Dota 2, Fortnite в соревновательном режиме упираются в процессор (нужен быстрый современный CPU, видеокарта среднего уровня); тяжёлые игры AAA и высокие разрешения — в видеокарту; офис и учёба — хватит процессора со встроенной графикой без видеокарты; монтаж, 3D, стримы — больше ядер и памяти (32 ГБ+).
@@ -241,7 +284,16 @@ async function consult1(env, cat, messages, build) {
     const results = [];
     for (const p of calls) {
       const { name, args } = p.call; let text;
-      if (name === 'auto_build') {
+      if (name === 'find_laptops') { text = findLaptops(cat.nb, args, allowUsed); log.push(`ноутбуки ${args.purpose} ${money(+args.budget || 0)}`); }
+      else if (name === 'show_laptops') {
+        const ks = (Array.isArray(args.keys) ? args.keys : []).map(k => String(k).trim()).filter(k => cat.nb && cat.nb.byK.has(k)).slice(0, 3);
+        if (ks.length) {
+          log.push('показаны ноутбуки: ' + ks.length);
+          return { reply: String(args.reply || '').replace(/\*\*/g, '').trim(), build: null, laptops: ks.map(k => { const x = cat.nb.byK.get(k); return { k, n: x.n, p: x.p, st: x.st, u: x.u, spec: nbSpec(x.f) }; }), tokens, cached, log };
+        }
+        text = 'Таких ключей нет. Возьми ключи из результата find_laptops.';
+      }
+      else if (name === 'auto_build') {
         const r = autoBuild(cat, { ...args, used_ok: allowUsed && !!args.used_ok, monitor: wantMon ? args.monitor : 'none' });
         if (r.ok) {
           const v = validate(cat, { ...r.build, budget: 0 }, { allowUsed: true }); auto = { r, v };

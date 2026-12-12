@@ -96,6 +96,12 @@
 .ai-m .ai-b{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:10px;padding-top:10px;border-top:1px solid var(--dline)}
 .ai-m .ai-b b{font-family:var(--f-display);font-size:17px}
 .ai-m .ai-b button{min-height:36px;padding:0 12px;border-radius:999px;border:1.5px solid var(--dline);background:transparent;color:var(--paper);font:600 14px var(--f-body);cursor:pointer}
+.ai-nb{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px;margin-top:10px;white-space:normal}
+.ai-card{display:flex;flex-direction:column;gap:4px;background:#16191D;border:1px solid var(--dline);border-radius:12px;padding:10px;color:var(--paper);text-decoration:none;font-size:13.5px;line-height:1.35}
+.ai-card:hover{border-color:var(--accent)}
+.ai-card img{width:100%;aspect-ratio:4/3;object-fit:contain;background:#fff;border-radius:8px}
+.ai-card .s{color:var(--dmuted);font-size:12.5px}
+.ai-card b{font-family:var(--f-display);font-size:16px;margin-top:auto}
 .ai-dots span{display:inline-block;width:7px;height:7px;margin-right:4px;border-radius:50%;background:var(--dmuted);animation:aid 1s infinite}
 .ai-dots span:nth-child(2){animation-delay:.15s}.ai-dots span:nth-child(3){animation-delay:.3s}
 @keyframes aid{0%,100%{opacity:.25}50%{opacity:1}}
@@ -169,6 +175,7 @@
       <button type="button">Офисный компьютер для 1С и интернета до 30 000 сом</button>
       <button type="button">Cyberpunk и GTA 5 на высоких, до 100 000 сом вместе с монитором</button>
       <button type="button">Для монтажа видео, бюджет 150 000 сом</button>
+      <button type="button">Ноутбук для учёбы до 45 000 сом</button>
     </div>
     <form class="ai-f" id="aiF"><textarea id="aiQ" rows="1" maxlength="600" placeholder="Например: для Valorant и учёбы, до 60 000 сом" aria-label="Ваша задача и бюджет"></textarea><button class="btn btn-accent" type="submit" id="aiSend">Подобрать</button></form>
     <div class="ai-foot"><small>Подбор ориентировочный: цены и наличие уточним при заказе.</small><button class="lnk" id="aiNew" type="button" hidden>Начать заново</button></div>
@@ -368,7 +375,7 @@
   function aiSave(){try{sessionStorage.setItem('bc_ai',JSON.stringify(AIC.slice(-20)))}catch(e){}}
   function aiRender(){
     $('aiLog').innerHTML=AIC.map((m,i)=>m.role==='user'?`<div class="ai-m u">${esc(m.text)}</div>`:
-      `<div class="ai-m ${m.role==='err'?'e':'a'}">${esc(m.text)}${m.total?`<div class="ai-b"><span>Сборка</span><b>${money(m.total)}</b><button type="button" data-aiview>Посмотреть сборку</button></div>`:''}</div>`).join('')+
+      `<div class="ai-m ${m.role==='err'?'e':'a'}">${esc(m.text)}${m.laptops&&m.laptops.length?`<div class="ai-nb">${m.laptops.map(x=>`<a class="ai-card" href="${esc(x.u)}" target="_blank" rel="noopener">${x.k&&PHOTO[x.k]?`<img src="${esc(PHOTO[x.k])}" alt="" loading="lazy">`:''}<span>${esc(x.n.slice(0,90))}</span><span class="s">${esc(x.spec||'')}</span><b>${money(x.p)}</b><span class="s">${x.st?'в наличии':'под заказ, 3–4 часа'}</span></a>`).join('')}</div>`:''}${m.total?`<div class="ai-b"><span>Сборка</span><b>${money(m.total)}</b><button type="button" data-aiview>Посмотреть сборку</button></div>`:''}</div>`).join('')+
       (aiBusy?'<div class="ai-m a"><span class="ai-dots" aria-label="Подбираю"><span></span><span></span><span></span></span> Подбираю…</div>':'');
     $('aiEx').hidden=AIC.length>0;$('aiNew').hidden=!AIC.length;$('aiSend').disabled=aiBusy;
     const L=$('aiLog');L.scrollTop=L.scrollHeight;
@@ -389,7 +396,7 @@
       if(!r.ok||!j.reply)throw new Error(j.error||'Консультант не ответил — попробуйте ещё раз.');
       let note='';if(j.build){const miss=applyBuild(j.build);if(miss)note='\n\n(Часть позиций только что обновилась в каталоге — проверьте сборку ниже.)'}
       const tot=j.build?Object.values(build).reduce((a,v)=>a+v.x.p*(v.q||1),0):0;
-      AIC.push({role:'assistant',text:j.reply+note,total:tot});
+      AIC.push({role:'assistant',text:j.reply+note,total:tot,laptops:Array.isArray(j.laptops)?j.laptops.filter(x=>x&&/^p\/[\w.-]+$/.test(x.u)).slice(0,3):null});
     }catch(e){AIC.push({role:'err',text:e.name==='AbortError'?'Консультант думает слишком долго — попробуйте ещё раз.':String(e.message||e)})}
     clearTimeout(tm);aiBusy=false;aiRender();aiSave();
   }

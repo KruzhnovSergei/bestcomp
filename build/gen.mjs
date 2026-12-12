@@ -8,6 +8,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
+import { nbParse, isLaptop } from '../ai/laptop.mjs';
 import { ROOT, loadData, doc as loadDoc, clean, h6, short, used, brandOf, strongOf, markTwins, shortName, photoKey } from './lib.mjs';
 
 const OUT = path.join(ROOT, '_site');
@@ -133,6 +134,17 @@ write('data/cls.json', JSON.stringify({ c: Object.fromEntries(CODES), o: TAX_ORD
   }
   write('data/parts.json', JSON.stringify({ at: data.meta?.at || '', items: parts }));
   console.log('Комплектующих для ИИ-консультанта:', parts.length);
+}
+// для ИИ-консультанта: ноутбуки с разобранными характеристиками
+{
+  const nbs = [];
+  for (const x of items) {
+    if (x.cat !== 'Ноутбуки') continue;
+    const f = nbParse(x.raw); if (!isLaptop(x.raw, f)) continue;
+    nbs.push({ k: photoKey(x.raw), n: x.n, p: x.p, st: x.st ? 1 : 0, u: pUrl(x), f });
+  }
+  write('data/laptops.json', JSON.stringify({ at: data.meta?.at || '', items: nbs }));
+  console.log('Ноутбуков для ИИ-консультанта:', nbs.length);
 }
 write('img/catalog.json', JSON.stringify(Object.fromEntries(items.filter(x => x.img).map(x => [photoKey(x.raw), x.img]))));
 // Одна категория, один бренд, общий редкий код модели (i5-14400f, ds-2cd1023g2-liu…), тот же объём памяти и цвет,
