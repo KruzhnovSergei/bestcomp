@@ -1,0 +1,24 @@
+# Cloudflare Worker ИИ-консультанта. Выкладывается из GitHub (.github/workflows/ai.yml).
+name = "bestcomp-ai"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[vars]
+# Какая нейросеть отвечает клиентам. Чтобы перейти на свой сервер:
+#   AI_PROVIDER = "openai", AI_BASE_URL = "https://ваш-сервер/v1", AI_MODEL = "имя модели на сервере"
+AI_PROVIDER = "gemini"
+AI_MODEL = "gemini-3.1-flash-lite"
+AI_THINKING = "low"
+AI_BASE_URL = ""
+PARTS_URL = "https://bestcomp.kg/data/parts.json"
+DAILY_LIMIT = "3000"
+
+# не больше 12 сообщений в минуту с одного IP
+[[ratelimits]]
+name = "RL"
+namespace_id = "1001"
+simple = { limit = 12, period = 60 }
+
+[observability]
+enabled = true

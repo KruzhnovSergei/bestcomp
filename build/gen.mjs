@@ -120,6 +120,20 @@ const imgN = items.filter(x => x.img).length;
 // для каталога и конфигуратора в браузере: дерево категорий и код каждого товара (ключ — как у фото)
 write('data/cls.json', JSON.stringify({ c: Object.fromEntries(CODES), o: TAX_ORD, i: Object.fromEntries(items.filter(x => x.code).map(x => [photoKey(x.raw), x.code])),
   l: items.filter(x => x.code && CLS[h6(String(x.raw))][1] < 0.8).map(x => photoKey(x.raw)), h: items.filter(x => x.code && CLS[h6(String(x.raw))][2] === 'hand').map(x => photoKey(x.raw)) }));
+// для ИИ-консультанта конфигуратора: все комплектующие, которые видит конфигуратор (те же правила разбора и шагов)
+{
+  const ctx = { console }; vm.createContext(ctx); vm.runInContext(fs.readFileSync(path.join(ROOT, 'cfg-lib.js'), 'utf8'), ctx);
+  const CF = ctx.CFG, want = new Set(CF.SLOTS.map(s => s.cat)), parts = [];
+  for (const r of data.rows || []) {
+    const cat = (data.meta?.cats || [])[r.c]; if (!r || !r.n || !(r.p > 0) || !want.has(cat)) continue;
+    const f = CF.parse({ n: r.n, cat }); if (!f) continue;
+    const k = photoKey(r.n), v = CLS[h6(String(r.n))], code = v && CODES.has(v[0]) ? v[0] : '';
+    const sl = CF.SLOTS.map(s => s.id).filter(id => CF.inSlot(id, f, code)); if (!sl.length) continue;
+    parts.push({ k, n: clean(r.n), p: r.p, st: r.st ? 1 : 0, s: sl, f });
+  }
+  write('data/parts.json', JSON.stringify({ at: data.meta?.at || '', items: parts }));
+  console.log('Комплектующих для ИИ-консультанта:', parts.length);
+}
 write('img/catalog.json', JSON.stringify(Object.fromEntries(items.filter(x => x.img).map(x => [photoKey(x.raw), x.img]))));
 // Одна категория, один бренд, общий редкий код модели (i5-14400f, ds-2cd1023g2-liu…), тот же объём памяти и цвет,
 // цены отличаются не больше чем на 25%. Главной страницей группы считается товар в наличии, иначе самый дешёвый;

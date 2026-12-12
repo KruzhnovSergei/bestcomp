@@ -403,5 +403,22 @@
     return [];
   }
 
-  G.CFG = { SLOTS, parse, slotOfKind, blocks, check, powerNeed, tags, cpuTier, low };
+  // какие подразделы сайта (data/classes.json) годятся для каждого шага; товар без раздела — по названию
+  const ALLOW = { cpu: /^cpu\./, mb: /^mb\./, ram: /^ram\.ddr/, gpu: /^gpu\.(nv|amd|arc)$/, ssd: /^disk\.(nvme|sata)$/, hdd: /^disk\.(nvme|sata|hdd|cctv)$/, cooler: /^cool\.(cpu|aio)$/, psu: /^psu\.pc$/, case: /^case\.(atx|matx|itx|eatx)$/, mon: /^mon\.(22|24|27|32)$/ };
+  function inSlot(id, f, code) {
+    if (!f) return false;
+    if (code && ALLOW[id] && !ALLOW[id].test(code)) return false;
+    if (id === 'ssd') return f.slot === 'disk' && !/HDD/.test(f.type) && !/видеонаблюд/.test(f.type);
+    if (id === 'hdd') return f.slot === 'disk';
+    return (slotOfKind[f.slot] || []).includes(id);
+  }
+  // обязательные шаги для этой сборки (видеокарта — если нет встроенной графики, кулер — если не в комплекте)
+  function required(b) {
+    const r = SLOTS.filter(s => s.need).map(s => s.id), cpu = b.cpu && b.cpu.f;
+    if (cpu && cpu.igpu === false) r.push('gpu');
+    if (cpu && cpu.needCooler === true) r.push('cooler');
+    return r;
+  }
+
+  G.CFG = { SLOTS, parse, slotOfKind, blocks, check, powerNeed, tags, cpuTier, low, ALLOW, inSlot, required };
 })(typeof window !== 'undefined' ? window : globalThis);
