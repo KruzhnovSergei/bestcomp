@@ -200,7 +200,7 @@
     [/rx\s?5[67]00/, 'RX 5600/5700', 180, 3.8], [/rx\s?5[5]00/, 'RX 5500', 130, 2.8], [/rx\s?5[89]0/, 'RX 580/590', 185, 2.6], [/rx\s?5[67]0/, 'RX 560/570', 120, 1.8], [/rx\s?550/, 'RX 550', 50, 0.9],
     [/arc\s?b580/, 'Arc B580', 190, 5.5], [/arc\s?b570/, 'Arc B570', 150, 4.8], [/arc\s?a770/, 'Arc A770', 225, 5], [/arc\s?a750/, 'Arc A750', 225, 4.6], [/arc\s?a380/, 'Arc A380', 75, 1.8], [/arc\s?a310/, 'Arc A310', 75, 1.2],
   ];
-  function gpuInfo(l) { for (const [re, name, w, tier] of GPU) if (re.test(l)) return { chip: name, w, tier }; return null; }
+  function gpuInfo(l) { for (const [re, name, w, tier] of GPU) if (re.test(l)) return { chip: name, w, tier: name === 'RTX 3050' && /6\s?gb/.test(l) ? 3.0 : name === 'GTX 1660' && /ti|super/.test(l) ? 3.5 : tier }; return null; }
 
   // ---------- накопители ----------
   function diskInfo(l) {
