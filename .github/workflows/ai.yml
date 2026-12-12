@@ -35,3 +35,10 @@ jobs:
           npx --yes wrangler@4 deploy 2>&1 | tee deploy.log
           printf '%s' "$GEMINI_API_KEY" | npx --yes wrangler@4 secret put GEMINI_API_KEY
           grep -o 'https://[a-z0-9.-]*workers.dev' deploy.log | head -1
+      - name: Проверить
+        if: ${{ always() }}
+        run: |
+          U=https://bestcomp-ai.bestcomp.workers.dev
+          for i in 1 2 3 4 5 6; do curl -s -m 20 $U/health && break; sleep 20; done; echo
+          curl -s -m 90 -X POST $U/chat -H 'origin: https://bestcomp.kg' -H 'content-type: application/json' -D - \
+            --data '{"messages":[{"role":"user","text":"нужен компьютер для CS2 под 300fps на fhd за 70000 сом"}]}' | head -c 1500; echo

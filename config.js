@@ -1,5 +1,7 @@
 // Настройки подключения. Эти данные не секретные: защиту базы дают правила firestore.rules.
 window.SK_CONFIG={
+  // ИИ-консультант конфигуратора (Cloudflare Worker, папка ai/). Пусто — окно подбора не показывается.
+  ai:'https://bestcomp-ai.bestcomp.workers.dev',
   // Google-почта владельца: он видит всё и управляет сотрудниками
   owner:'kruznovsergej0@gmail.com',
   // Блок firebaseConfig из консоли Firebase (Project settings → Your apps → Web)
