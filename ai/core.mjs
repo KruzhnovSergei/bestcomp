@@ -21,6 +21,22 @@ export function indexLaptops(json) {
   const items = (json && json.items || []).filter(x => x && x.k && x.f && x.p > 0);
   return { items, byK: new Map(items.map(x => [x.k, x])) };
 }
+export function indexExtras(json) {
+  const items = (json && json.items || []).filter(x => x && x.k && x.p > 0);
+  return { items, byK: new Map(items.map(x => [x.k, x])) };
+}
+function searchCatalog(ex, a) {
+  if (!ex || !ex.items.length) return 'Каталог сейчас недоступен — предложи посмотреть https://bestcomp.kg/catalog.html';
+  const KIND = { ups: /^ups\.ups/, stab: /^ups\.stab/, monitor: /^mon\./, keyboard: /^per\.(kb|set)/, mouse: /^per\.(mouse|set)/, headset: /^per\.head/, speakers: /^per\.spk/, webcam: /^per\.cam/, mic: /^per\.mic/, gamepad: /^per\.game/, pad: /^per\.pad/,
+    router: /^net\.(rtr|ap)/, wifi: /^net\.nic/, chair: /^chair\./, windows: /^soft\.os/, antivirus: /^soft\.av/, filter: /^acc\.pwr/, cable: /^acc\.(vid|hub)/, flash: /^disk\.(usb|ext)/, printer: /^off\.(prn|scan)/, projector: /^off\.proj/ };
+  const re = KIND[a.kind] || null, words = String(a.query || '').toLowerCase().split(/\s+/).filter(Boolean);
+  const list = ex.items.filter(x => (!re || re.test(x.c)) && (!a.max_price || x.p <= a.max_price) && (!a.min_price || x.p >= a.min_price) && words.every(w => x.n.toLowerCase().includes(w)));
+  if (!list.length) return 'Ничего не найдено — попробуй другой вид товара или другие слова.';
+  // разброс по цене: дешёвые, средние, дорогие; в наличии — выше
+  list.sort((p, q) => p.p - q.p);
+  const pick = list.length <= 12 ? list : Array.from({ length: 12 }, (_, i) => list[Math.round(i * (list.length - 1) / 11)]);
+  return [...new Set(pick)].map(x => `${x.k} | ${x.n.slice(0, 90)} | ${money(x.p)} | ${x.st ? 'в наличии' : 'под заказ'} | ${x.g}`).join('\n') + `\nВсего подходящих: ${list.length}. Покажи клиенту 1–3 подходящих через show_items.`;
+}
 export function indexParts(json) {
   const items = (json.items || []).filter(x => x && x.k && x.f && x.p > 0);
   const byK = new Map(items.map(x => [x.k, x]));
@@ -120,6 +136,17 @@ function findLaptops(nb, a, allowUsed) {
 }
 
 const TOOLS = [
+  { name: 'search_catalog', description: 'Найти в каталоге магазина то, что докупают к компьютеру: ИБП, стабилизатор, монитор, клавиатуру, мышь, наушники, колонки, веб-камеру, роутер, Wi-Fi адаптер, кресло, Windows, сетевой фильтр, кабели, флешки, принтер.',
+    parameters: { type: 'object', properties: {
+      kind: { type: 'string', enum: ['ups', 'stab', 'monitor', 'keyboard', 'mouse', 'headset', 'speakers', 'webcam', 'mic', 'gamepad', 'pad', 'router', 'wifi', 'chair', 'windows', 'antivirus', 'filter', 'cable', 'flash', 'printer', 'projector'], description: 'вид товара' },
+      query: { type: 'string', description: 'слова из названия (бренд, мощность, «rgb», «беспровод»…), можно пусто' },
+      max_price: { type: 'number', description: 'максимальная цена, сом' }, min_price: { type: 'number', description: 'минимальная цена, сом' } },
+    required: ['kind'] } },
+  { name: 'show_items', description: 'Показать клиенту выбранные товары из search_catalog карточками (1–3) с ответом. Сборка ПК при этом остаётся как была.',
+    parameters: { type: 'object', properties: {
+      keys: { type: 'array', items: { type: 'string' }, description: 'ключи товаров из search_catalog' },
+      reply: { type: 'string', description: 'ответ клиенту по-русски: почему эти товары подходят к его компьютеру/задаче; 2–5 предложений' } },
+    required: ['keys', 'reply'] } },
   { name: 'find_laptops', description: 'Подобрать ноутбуки из каталога магазина под задачу и бюджет. Вызывай, когда клиент хочет ноутбук.',
     parameters: { type: 'object', properties: {
       purpose: { type: 'string', enum: ['gaming', 'office', 'study', 'work', 'design'], description: 'gaming — игры; office — офис, 1С, интернет; study — учёба; work — монтаж, программирование, тяжёлые программы; design — графика, 3D' },
@@ -182,7 +209,7 @@ function systemText(cat) {
 
 Правила:
 0. Ноутбук: если клиент не назвал ни задачу, ни бюджет — сначала коротко спроси о них (например: «Для чего ноутбук и какой бюджет?»). Иначе вызови find_laptops (задача, бюджет, пожелания), затем show_laptops с 2–3 лучшими вариантами (можно разной цены) и объясни разницу. Если клиент колеблется между ноутбуком и системным блоком — честно скажи: за те же деньги системный блок мощнее, ноутбук удобен в дороге; в таком случае вызови и find_laptops, и auto_build с этим бюджетом и сравни конкретные варианты.
-Никогда не пиши клиенту ключи товаров (вроде «tddgzu») — называй модели по имени.
+Дополнительные товары к компьютеру (ИБП, монитор, клавиатура, мышь, наушники, роутер, кресло, Windows и т.п.) ищи через search_catalog и показывай через show_items — сборка у клиента при этом сохраняется. Если пообещал что-то подобрать или добавить — сразу вызови инструмент, не переспрашивай второй раз. Сайт не оформляет заказы: никогда не пиши «добавили в заказ» или «оформили» — клиент сам отправляет сборку и товары нам в WhatsApp кнопкой под ответом.\nНикогда не пиши клиенту ключи товаров (вроде «tddgzu») — называй модели по имени.
 1. Для подбора ПК сначала вызывай auto_build: программа магазина сама найдёт лучшую по производительности совместимую сборку под задачу и бюджет. Детали бери ТОЛЬКО из результатов auto_build и search_parts — по ключу (первое поле строки или в квадратных скобках). Ничего не выдумывай.
 2. Готовую сборку отдавай только через propose_build — с теми же ключами, что вернул auto_build. Программа уже оптимально распределила бюджет, поэтому НЕ ищи и не меняй детали сам, если клиент не попросил конкретную замену (цвет, бренд, модель). Монитор — только если клиент сам его попросил. Конфигуратор проверит совместимость и бюджет; если вернёт ошибки — исправь и предложи заново. Текст ответа клиенту пиши в поле reply.
 3. Бюджет — потолок: сумма не должна его превышать. Для игровых и рабочих ПК старайся использовать 85–100% бюджета там, где это даёт пользу для задачи клиента. Если клиент просит «подешевле» — снизь сумму заметно (обычно на 10–25%) и скажи, на чём сэкономлено и что он потеряет.
@@ -285,7 +312,16 @@ async function consult1(env, cat, messages, build) {
     const results = [];
     for (const p of calls) {
       const { name, args } = p.call; let text;
-      if (name === 'find_laptops') { text = findLaptops(cat.nb, args, allowUsed); log.push(`ноутбуки ${args.purpose} ${money(+args.budget || 0)}`); }
+      if (name === 'search_catalog') { text = searchCatalog(cat.ex, args); log.push(`каталог ${args.kind || ''} «${args.query || ''}»`); }
+      else if (name === 'show_items') {
+        const ks = (Array.isArray(args.keys) ? args.keys : []).map(k => String(k).trim()).filter(k => cat.ex && cat.ex.byK.has(k)).slice(0, 3);
+        if (ks.length) {
+          log.push('показаны товары: ' + ks.length);
+          return { reply: String(args.reply || '').replace(/\*\*/g, '').trim(), build: null, items: ks.map(k => { const x = cat.ex.byK.get(k); return { k, n: x.n, p: x.p, st: x.st, u: x.u, spec: x.g }; }), tokens, cached, log };
+        }
+        text = 'Таких ключей нет. Возьми ключи из результата search_catalog.';
+      }
+      else if (name === 'find_laptops') { text = findLaptops(cat.nb, args, allowUsed); log.push(`ноутбуки ${args.purpose} ${money(+args.budget || 0)}`); }
       else if (name === 'show_laptops') {
         const ks = (Array.isArray(args.keys) ? args.keys : []).map(k => String(k).trim()).filter(k => cat.nb && cat.nb.byK.has(k)).slice(0, 3);
         if (ks.length) {

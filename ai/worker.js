@@ -1,6 +1,6 @@
 // Cloudflare Worker: посредник между сайтом и нейросетью. Ключ API хранится здесь (секрет), а не на сайте.
 // POST /chat  {messages:[{role,text}], build:{slot:key}}  →  {reply, build, total, warns}
-import { indexParts, indexLaptops, consult } from './core.mjs';
+import { indexParts, indexLaptops, indexExtras, consult } from './core.mjs';
 
 let CAT = null, CAT_AT = 0;
 async function catalog(env) {
@@ -9,6 +9,7 @@ async function catalog(env) {
   if (!r.ok) { if (CAT) return CAT; throw new Error('parts ' + r.status); }
   const cat = indexParts(await r.json());
   try { const n = await fetch(env.LAPTOPS_URL || 'https://bestcomp.kg/data/laptops.json', { cf: { cacheTtl: 300 } }); cat.nb = n.ok ? indexLaptops(await n.json()) : (CAT && CAT.nb); } catch (e) { cat.nb = CAT && CAT.nb; }
+  try { const n = await fetch(env.EXTRAS_URL || 'https://bestcomp.kg/data/extras.json', { cf: { cacheTtl: 300 } }); cat.ex = n.ok ? indexExtras(await n.json()) : (CAT && CAT.ex); } catch (e) { cat.ex = CAT && CAT.ex; }
   CAT = cat; CAT_AT = Date.now(); return CAT;
 }
 
@@ -45,7 +46,7 @@ export default {
       const cat = await catalog(env);
       const out = await consult(env, cat, messages, body.build && typeof body.build === 'object' ? body.build : null);
       console.log(JSON.stringify({ q: messages[messages.length - 1].text.slice(0, 200), log: out.log, tokens: out.tokens }));
-      return json({ reply: out.reply, build: out.build, total: out.total || 0, warns: out.warns || [], laptops: out.laptops || null }, 200, h);
+      return json({ reply: out.reply, build: out.build, total: out.total || 0, warns: out.warns || [], laptops: out.laptops || null, items: out.items || null }, 200, h);
     } catch (e) {
       console.log('error', String(e && e.message || e));
       return json({ error: 'Консультант сейчас недоступен — попробуйте через минуту или напишите нам в WhatsApp.' }, 502, h);

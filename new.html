@@ -419,7 +419,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 36px;justify-content:space-bet
       if(j.build){last=j.build;const P=await parts().catch(()=>new Map());
         m.lines=Object.keys(SN).filter(id=>j.build[id]).map(id=>{const x=P.get(j.build[id]);const q=id==='ram'&&j.build.ram_qty>1?' ×'+j.build.ram_qty:'';return [SN[id],(x?x.n:'—')+q,x?money(x.p*(id==='ram'?(j.build.ram_qty||1):1)):'']});
         m.total=j.total;m.url=cfgUrl(j.build);$('plB').textContent=money(j.total);$('plS').textContent='последний подбор';}
-      if(Array.isArray(j.laptops))m.laptops=j.laptops.filter(x=>x&&/^p\/[\w.-]+$/.test(x.u)).slice(0,3);
+      const cards=[].concat(j.laptops||[],j.items||[]).filter(x=>x&&/^p\/[\w.-]+$/.test(x.u)).slice(0,3);if(cards.length)m.laptops=cards;
       hist.push(m);
     }catch(e){hist.push({role:'err',text:String(e.message||e)})}
     busy=false;render();

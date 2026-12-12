@@ -146,6 +146,18 @@ write('data/cls.json', JSON.stringify({ c: Object.fromEntries(CODES), o: TAX_ORD
   write('data/laptops.json', JSON.stringify({ at: data.meta?.at || '', items: nbs }));
   console.log('Ноутбуков для ИИ-консультанта:', nbs.length);
 }
+// для ИИ-консультанта: всё, что докупают к компьютеру (ИБП, мониторы, периферия, сеть, кресла, Windows…)
+{
+  const EX = /^(ups\.(ups|stab)|mon\.|per\.|chair\.|soft\.|net\.(rtr|nic|ap)|acc\.(pwr|vid|hub)|disk\.(ext|usb)|off\.(prn|proj|scan))/;
+  const ex = [];
+  for (const x of items) {
+    if (!x.code || !EX.test(x.code)) continue;
+    const [c, sub] = CODES.get(x.code) || [x.cat, x.sub];
+    ex.push({ k: photoKey(x.raw), n: x.n, p: x.p, st: x.st ? 1 : 0, u: pUrl(x), c: x.code, g: sub || c });
+  }
+  write('data/extras.json', JSON.stringify({ at: data.meta?.at || '', items: ex }));
+  console.log('Прочих товаров для ИИ-консультанта:', ex.length);
+}
 write('img/catalog.json', JSON.stringify(Object.fromEntries(items.filter(x => x.img).map(x => [photoKey(x.raw), x.img]))));
 // Одна категория, один бренд, общий редкий код модели (i5-14400f, ds-2cd1023g2-liu…), тот же объём памяти и цвет,
 // цены отличаются не больше чем на 25%. Главной страницей группы считается товар в наличии, иначе самый дешёвый;

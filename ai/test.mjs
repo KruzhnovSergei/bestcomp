@@ -1,11 +1,11 @@
 // Проверка консультанта на живом каталоге: node ai/test.mjs  (нужен GEMINI_API_KEY)
-import { indexParts, indexLaptops, consult } from './core.mjs';
+import { indexParts, indexLaptops, indexExtras, consult } from './core.mjs';
 
 const env = { ...process.env, AI_MODEL: process.env.AI_MODEL || 'gemini-3.1-flash-lite' };
 const NF = new Intl.NumberFormat('ru-RU');
 const r = await fetch(process.env.PARTS_URL || 'https://bestcomp.kg/data/parts.json');
 const cat = indexParts(await r.json());
-try { cat.nb = indexLaptops(await (await fetch(process.env.LAPTOPS_URL || 'https://bestcomp.kg/data/laptops.json')).json()); console.log('Ноутбуков:', cat.nb.items.length); } catch (e) { console.log('ноутбуки не загружены', e.message); }
+try { cat.nb = indexLaptops(await (await fetch(process.env.LAPTOPS_URL || 'https://bestcomp.kg/data/laptops.json')).json()); console.log('Ноутбуков:', cat.nb.items.length); cat.ex = indexExtras(await (await fetch('https://bestcomp.kg/data/extras.json')).json()); console.log('Прочих:', cat.ex.items.length); } catch (e) { console.log('ноутбуки не загружены', e.message); }
 console.log('Каталог:', cat.items.length, 'комплектующих, модель', env.AI_MODEL);
 
 const DIALOGS = (process.env.DIALOGS ? JSON.parse(process.env.DIALOGS) : [
@@ -27,6 +27,7 @@ for (const d of DIALOGS) {
     let out; try { out = await consult(env, cat, msgs, build); } catch (e) { console.log('ОШИБКА:', e.message); break; }
     console.log(`ИИ (${((Date.now() - t0) / 1000).toFixed(1)} с, ${out.tokens} токенов, из кэша ${out.cached || 0}): ${out.reply}`);
     console.log('  ход:', out.log.join(' → '));
+    if (out.items) for (const x of out.items) console.log(`  товар: ${x.n.slice(0, 80)} — ${NF.format(x.p)} | ${x.spec}`);
     if (out.laptops) for (const x of out.laptops) console.log(`  ноутбук: ${x.n.slice(0, 80)} — ${NF.format(x.p)} | ${x.spec}`);
     if (out.build) {
       build = out.build;

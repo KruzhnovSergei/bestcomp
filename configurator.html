@@ -396,7 +396,7 @@
       if(!r.ok||!j.reply)throw new Error(j.error||'Консультант не ответил — попробуйте ещё раз.');
       let note='';if(j.build){const miss=applyBuild(j.build);if(miss)note='\n\n(Часть позиций только что обновилась в каталоге — проверьте сборку ниже.)'}
       const tot=j.build?Object.values(build).reduce((a,v)=>a+v.x.p*(v.q||1),0):0;
-      AIC.push({role:'assistant',text:j.reply+note,total:tot,laptops:Array.isArray(j.laptops)?j.laptops.filter(x=>x&&/^p\/[\w.-]+$/.test(x.u)).slice(0,3):null});
+      AIC.push({role:'assistant',text:j.reply+note,total:tot,laptops:[].concat(j.laptops||[],j.items||[]).filter(x=>x&&/^p\/[\w.-]+$/.test(x.u)).slice(0,3)});
     }catch(e){AIC.push({role:'err',text:e.name==='AbortError'?'Консультант думает слишком долго — попробуйте ещё раз.':String(e.message||e)})}
     clearTimeout(tm);aiBusy=false;aiRender();aiSave();
   }
