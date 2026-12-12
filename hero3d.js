@@ -16,7 +16,9 @@ function start() {
   let renderer;
   try { renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); } catch (e) { return; }
   if (!renderer.getContext()) return;
-  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
+  // телефон или слабый компьютер — проще картинка и не чаще 40 кадров в секунду
+  const weak = matchMedia('(max-width: 700px)').matches || (navigator.hardwareConcurrency || 8) <= 4 || (navigator.deviceMemory || 8) <= 4;
+  renderer.setPixelRatio(weak ? 1 : Math.min(devicePixelRatio || 1, 1.5));
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.05;
   const cv = renderer.domElement;
@@ -139,7 +141,7 @@ function start() {
   // ---------- эффект свечения ----------
   const composer = new EffectComposer(renderer);
   composer.addPass(new RenderPass(scene, camera));
-  const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.6, 0.4, 0.75); composer.addPass(bloom);
+  const bloom = new UnrealBloomPass(new THREE.Vector2(weak ? 128 : 256, weak ? 128 : 256), 0.6, 0.4, 0.75); composer.addPass(bloom);
   composer.addPass(new OutputPass());
 
   // ---------- цвета из стиля сайта ----------
@@ -159,14 +161,23 @@ function start() {
   resize(); addEventListener('resize', resize);
 
   const LOOP = 12, ease = t => 1 - Math.pow(1 - t, 3), clamp = t => Math.max(0, Math.min(1, t));
-  let visible = true, last = performance.now(), T = 0;
+  let visible = true, last = performance.now(), T = 0, useBloom = true, stopped = false;
+  // самопроверка скорости: медленно — выключаем свечение, совсем медленно — возвращаем плоскую анимацию
+  let fpsN = 0, fpsT = 0, checks = 0, lastDraw = 0;
+  function fallback() { stopped = true; cv.remove(); if (svg) svg.style.visibility = ''; }
   new IntersectionObserver(e => { visible = e[0].isIntersecting; }).observe(host);
   const target = new THREE.Vector3(0, 2.35, 0);
 
   function frame(now) {
+    if (stopped) return;
     requestAnimationFrame(frame);
+    if (!visible || document.hidden) { last = now; return; }
+    if (weak && now - lastDraw < 24) return; lastDraw = now;
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
-    if (!visible || document.hidden) return;
+    fpsN++; fpsT += dt;
+    if (fpsT >= 3) { const fps = fpsN / fpsT; fpsN = 0; fpsT = 0; checks++;
+      if (fps < 26 && useBloom) useBloom = false;
+      else if (fps < 18 && !useBloom && checks >= 2) return fallback(); }
     T += dt; const t = T % LOOP;
     // сборка: каждая деталь подлетает в своё время; в конце цикла всё разлетается
     const out = clamp((t - 11.2) / 0.8);
@@ -184,7 +195,7 @@ function start() {
     const a = 0.5 + Math.sin(T * 0.25) * 0.32;
     camera.position.set(Math.sin(a) * 14.5, 4.6 + Math.sin(T * 0.18) * 0.6, Math.cos(a) * 14.5);
     camera.lookAt(target);
-    composer.render();
+    if (useBloom) composer.render(); else renderer.render(scene, camera);
   }
   requestAnimationFrame(frame);
 }
