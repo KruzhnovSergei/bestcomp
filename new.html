@@ -51,7 +51,7 @@ nav.nav{flex:1 1 auto;display:flex;flex-wrap:wrap;gap:6px 22px;font:500 14px 'Je
 nav.nav a{text-decoration:none}
 nav.nav a:hover{color:var(--a2)}
 .phone{border-color:var(--a2);color:var(--a2);font-family:'JetBrains Mono',monospace;background:var(--bar)}
-.hero{position:relative;display:flex;flex-wrap:wrap;gap:40px;align-items:center;padding-top:40px;padding-bottom:110px}
+.hero{position:relative;display:flex;flex-wrap:wrap;gap:40px;align-items:flex-start;padding-top:40px;padding-bottom:110px}
 .hero-l{flex:1 1 560px;min-width:0;display:flex;flex-direction:column;gap:20px}
 .hero h1{font-size:clamp(44px,7vw,76px)}
 .hero h1 em{font-style:normal;color:var(--a1)}
@@ -64,12 +64,18 @@ nav.nav a:hover{color:var(--a2)}
 .ask input{flex:1 1 240px;min-width:0;min-height:52px;border:0;background:transparent;color:var(--text);font:500 17px 'Exo 2',sans-serif;padding:0 12px}
 .ask input:focus{outline:2px solid var(--a2);outline-offset:2px;border-radius:var(--r)}
 .ask .btn{min-height:52px;text-transform:uppercase;letter-spacing:1px}
-.hero-r{flex:1 1 400px;min-width:0;position:relative}
+.hero-r{flex:1 1 400px;min-width:0;position:relative;margin-top:40px}
+@media (min-width:900px){.hero-r{position:sticky;top:24px}}
 .shot{position:relative;width:100%;aspect-ratio:1/1;border-radius:var(--rb);background:var(--slot);border:1.5px solid var(--line);overflow:hidden;display:grid;place-items:center;color:var(--dim)}
 .shot img{width:100%;height:100%;object-fit:cover}
 .plate{position:absolute;left:-14px;bottom:24px;background:var(--bg);border:1.5px solid var(--a2);border-radius:var(--r);padding:12px 16px;display:flex;flex-direction:column;gap:2px;font-family:'JetBrains Mono',monospace;max-width:80%}
 .plate b{font-size:22px;color:var(--a2)}
-.ai{margin-top:4px;display:none;flex-direction:column;gap:10px;padding:14px}
+.ai{margin-top:4px;display:none;flex-direction:column;gap:10px;padding:14px;max-height:min(72vh,680px)}
+#log{overflow-y:auto;min-height:0;flex:1 1 auto;padding-right:4px;scroll-behavior:smooth}
+.old summary{cursor:pointer;list-style:none;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;color:var(--muted);font-size:14px;margin-top:8px}
+.old summary::-webkit-details-marker{display:none}
+.old summary b{color:var(--text);font-family:var(--display);font-weight:var(--dw)}
+.old summary span{color:var(--a2);text-decoration:underline}
 .ai.on{display:flex}
 .msg{max-width:100%;padding:10px 14px;border-radius:var(--r);white-space:pre-wrap;word-break:break-word;font-size:15.5px}
 .msg.u{align-self:flex-end;background:var(--a2);color:var(--onA);max-width:85%}
@@ -397,14 +403,19 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 36px;justify-content:space-bet
   const cfgUrl=b=>'configurator.html#'+Object.keys(SN).filter(id=>b[id]).map(id=>id+'.'+b[id]+(id==='ram'&&b.ram_qty>1?'.'+b.ram_qty:'')).join('~');
   function render(){
     $('ai').classList.add('on');
-    $('log').innerHTML=hist.slice(-8).map(m=>{
+    const lastA=[...hist].reverse().find(m=>m.role==='assistant'&&m.lines);
+    $('log').innerHTML=hist.slice(-10).map(m=>{
       if(m.role==='user')return `<div class="msg u">${esc(m.text)}</div>`;
       if(m.role==='err')return `<div class="msg e">${esc(m.text)}</div>`;
       let h=`<div class="msg a">${esc(m.text)}`;
-      if(m.lines)h+=`<ul class="blist">${m.lines.map(l=>`<li><span>${esc(l[0])}</span><span>${esc(l[1])}</span><span>${l[2]}</span></li>`).join('')}</ul>
+      const isLast=m===lastA;
+      if(m.lines&&!isLast)h+=`<details class="old"><summary><b>${money(m.total)}</b> сборка · <span>показать состав</span></summary><ul class="blist">${m.lines.map(l=>`<li><span>${esc(l[0])}</span><span>${esc(l[1])}</span><span>${l[2]}</span></li>`).join('')}</ul><div class="btot"><a class="btn btn-line" href="${esc(m.url)}">Открыть в конфигураторе</a></div></details>`;
+      if(m.lines&&isLast)h+=`<ul class="blist">${m.lines.map(l=>`<li><span>${esc(l[0])}</span><span>${esc(l[1])}</span><span>${l[2]}</span></li>`).join('')}</ul>
         <div class="btot"><b>${money(m.total)}</b><a class="btn btn-a" href="${esc(m.url)}">Открыть в конфигураторе</a><a class="btn btn-line" target="_blank" rel="noopener" href="https://wa.me/996707198806?text=${encodeURIComponent('Здравствуйте! Хочу такую сборку с сайта ('+money(m.total)+'): https://bestcomp.kg/'+m.url)}">В WhatsApp</a></div>`;
       if(m.laptops)h+=`<div class="nbs">${m.laptops.map(x=>`<a class="nb" href="${esc(x.u)}" target="_blank" rel="noopener">${PHOTO[x.k]?`<img src="${esc(PHOTO[x.k])}" alt="" loading="lazy">`:''}<span>${esc(x.n.slice(0,90))}</span><span class="muted" style="font-size:12.5px">${esc(x.spec||'')}</span><b>${money(x.p)}</b></a>`).join('')}</div>`;
       return h+'</div>'}).join('')+(busy?'<div class="msg a"><span class="dots" aria-label="Подбираю"><i></i><i></i><i></i></span> Подбираю…</div>':'');
+    const L=$('log'),ms=L.querySelectorAll('.msg'),lm=ms[ms.length-1],pu=ms[ms.length-2];
+    if(lm)L.scrollTop=Math.max(0,(busy||!pu?lm:pu).offsetTop-L.offsetTop-6);
   }
   async function ask(text){
     if(!text||busy)return;
