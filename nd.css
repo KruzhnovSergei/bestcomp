@@ -1,0 +1,89 @@
+/* Новый дизайн (тест): включается классом html.nd поверх site.css */
+@import url('https://fonts.googleapis.com/css2?family=Russo+One&family=Exo+2:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Unbounded:wght@600;800&family=Manrope:wght@400;600;700&display=swap');
+html.nd,html.nd[data-theme=neon]{--bg:#07060D;--panel:#110E1F;--slot:#1A1630;--line:#2A2547;--track:#241F3D;--text:#ECEAF6;--muted:#A9A4C4;--dim:#7A7596;--a1:#FF2E88;--a2:#2CF5E8;--a3:#FFC83D;--ok:#6FF5A4;--onA:#07060D;--glow1:rgba(255,46,136,.30);--glow2:rgba(44,245,232,.20);--grid:rgba(255,46,136,.55);--dot:rgba(255,255,255,.05);--bar:rgba(7,6,13,.6);--display:'Russo One',sans-serif;--body:'Exo 2',system-ui,sans-serif;--dw:400;--r:4px;--rb:6px}
+html.nd[data-theme=lava]{--bg:#0F0805;--panel:#1B100B;--slot:#26160F;--line:#3D2419;--track:#33201A;--text:#F7EEE9;--muted:#CDB2A5;--dim:#97786A;--a1:#FF5A1F;--a2:#FFC23D;--a3:#FF2E55;--ok:#9BE38A;--onA:#140904;--glow1:rgba(255,90,31,.32);--glow2:rgba(255,46,85,.20);--grid:rgba(255,140,40,.5);--dot:rgba(255,200,150,.05);--bar:rgba(15,8,5,.6)}
+html.nd[data-theme=toxic]{--bg:#050A06;--panel:#0C160F;--slot:#122017;--line:#1E3625;--track:#17291C;--text:#E7F6EA;--muted:#A3C2AA;--dim:#6C8C73;--a1:#9BFF2E;--a2:#2EFFB0;--a3:#F5FF5C;--ok:#2EFFB0;--onA:#061006;--glow1:rgba(155,255,46,.22);--glow2:rgba(46,255,176,.16);--grid:rgba(155,255,46,.45);--dot:rgba(155,255,46,.06);--bar:rgba(5,10,6,.6);--r:2px;--rb:2px}
+html.nd[data-theme=classic]{--bg:#14161A;--panel:#1D2026;--slot:#262A31;--line:#343943;--track:#2C3038;--text:#F3F2EE;--muted:#C9CCD1;--dim:#8E949D;--a1:#F5B700;--a2:#FFD95C;--a3:#7FD1FF;--ok:#7EE2A8;--onA:#14161A;--glow1:rgba(245,183,0,.20);--glow2:rgba(127,209,255,.12);--grid:rgba(245,183,0,.35);--dot:rgba(255,255,255,.04);--bar:rgba(20,22,26,.6);--display:Unbounded,sans-serif;--body:Manrope,system-ui,sans-serif;--dw:800;--r:12px;--rb:20px}
+html.nd{--paper:var(--bg);--paper2:var(--bg);--card:var(--panel);--ink:var(--text);--ink2:var(--muted);--accent:var(--a1);--dmuted:var(--muted);--dline:var(--line);--dark2:var(--slot);--f-display:var(--display);--f-body:var(--body)}
+/* блоки, которые в старом дизайне были тёмными: внутри них --paper = цвет текста */
+html.nd :is(.dark,.top,.hero,.cat-head,.pk-head,.bar,.buybar,.ai,.tier.inv,.foot,.lb){--paper:var(--text);--dark:var(--panel)}
+html.nd body{background-color:var(--bg);background-image:radial-gradient(var(--dot) 1px,transparent 1.5px);background-size:26px 26px;color:var(--text)}
+html.nd a{color:inherit}
+html.nd :is(.h2,.cat-head h1,.g-info h1,.pcd-info h1,.hero h1){font-family:var(--display);font-weight:var(--dw);text-transform:uppercase;letter-spacing:.5px}
+html.nd :is(.btn,.g-pages a,.g-pages span,.sl-a select,.ic,.pk-tools input,.pk-tools select,.ai-f textarea,.chk li,.pw,.th,.g-img,.g-th,.pcd-thumbs button){border-radius:var(--r)}
+html.nd :is(.card,.slot,.sum,.pi,.g-prod,.g-list,.g-about,.pc-card,.spec,.pcd-parts,.pcd-main,.faq details,.steps-big li,.g-catlinks a,.trust li,.pk-box,.ai,.hero-card,.map){border-radius:var(--rb);border:1.5px solid var(--line)}
+html.nd :is(.btn-accent,.btn-accent:hover){background:var(--a1);color:var(--onA)}
+html.nd .btn-dark{background:var(--a2);color:var(--onA)}
+html.nd .btn-line{border-color:var(--line);color:var(--text);background:var(--bar)}
+/* шапка */
+html.nd .top{background:var(--bar);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1.5px solid var(--line)}
+html.nd .logo b{font-family:var(--display);font-weight:var(--dw);letter-spacing:2px}
+html.nd .logo i{background:var(--a1);border-radius:var(--r)}
+html.nd .logo i svg{stroke:var(--onA)}
+html.nd .nav{font:500 14px 'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:1px}
+html.nd .nav a:hover,html.nd .nav a[aria-current]{color:var(--a2)}
+html.nd .top .btn-accent{background:var(--bar);border-color:var(--a2);color:var(--a2);font-family:'JetBrains Mono',monospace}
+html.nd .notice-bar{background:var(--a3);color:#111}
+/* шапки разделов */
+html.nd .cat-head{background:transparent;position:relative;overflow:hidden;border-bottom:1.5px solid var(--line)}
+html.nd .cat-head::before{content:"";position:absolute;width:700px;height:700px;left:-240px;top:-420px;border-radius:50%;background:radial-gradient(circle,var(--glow1) 0,transparent 65%);pointer-events:none}
+html.nd .cat-head::after{content:"";position:absolute;width:800px;height:800px;right:-300px;top:-380px;border-radius:50%;background:radial-gradient(circle,var(--glow2) 0,transparent 62%);pointer-events:none}
+html.nd .cat-head .wrap{position:relative;z-index:1}
+html.nd .cat-head .free{color:var(--a2)}
+html.nd :is(.hero,.dark){background:transparent}
+html.nd :is(.alt,.pcs-sec){background:rgba(255,255,255,.02);border-top:1.5px solid var(--line);border-bottom:1.5px solid var(--line)}
+/* мелкие подписи и метки */
+html.nd :is(.sl-h i,.tg span,.qty-b,.g-used){background:var(--slot);color:var(--muted)}
+html.nd :is(.sl-h .hint,.sum small,.pi-p span,.g-subs a span,.g-catlinks a span,.spec-t,.kv span,.pc-ph,.tier .kick){color:var(--dim)}
+html.nd .sl-h b,html.nd .spec-v{font-family:var(--body);font-weight:700}
+html.nd .tg .ok,html.nd .chk .good{background:rgba(111,245,164,.12);color:var(--ok)}
+html.nd .tg .u,html.nd .chk .err{background:rgba(255,80,90,.14);color:#FF9DA3}
+html.nd .tg .wt,html.nd .chk .warn,html.nd .g-order{background:rgba(255,200,61,.13);color:var(--a3)}
+html.nd .chk .info,html.nd .pw{background:var(--slot);color:var(--muted)}
+html.nd .slot.err{border-color:#FF5A64}
+html.nd .pi-n em{color:#FF9DA3}
+html.nd .pi-p span.st,html.nd .instock{color:var(--ok)}
+html.nd .instock{background:rgba(111,245,164,.12)}
+html.nd .note{background:rgba(255,200,61,.1);border-color:rgba(255,200,61,.35);color:var(--text)}
+html.nd .trust svg{color:var(--ok)}
+html.nd .spec-i{background:var(--slot);color:var(--a2)}
+html.nd .pc-kind{background:var(--a1);color:var(--onA);border-radius:var(--r)}
+html.nd .pc-img{background:var(--slot)}
+html.nd :is(.pc-card:hover,a.card:hover,.g-catlinks a:hover,.ic:hover){border-color:var(--a1)}
+html.nd .g-item:hover{background:var(--slot)}
+html.nd :is(.g-p,.pc-price,.pcd-price,.tot b){font-family:var(--display);font-weight:var(--dw)}
+html.nd .g-pages span{background:var(--a1);border-color:var(--a1);color:var(--onA)}
+html.nd .g-subs a{background:var(--panel);border-radius:var(--r)}
+html.nd .g-subs a[aria-current],html.nd .g-subs a[aria-current] span{background:var(--a2);border-color:var(--a2);color:var(--onA)}
+html.nd .chips button{background:var(--panel);border-radius:var(--r)}
+html.nd .chips button[aria-pressed=true]{background:var(--a2);border-color:var(--a2);color:var(--onA)}
+html.nd .steps-big li::before{color:var(--ok);font-family:'JetBrains Mono',monospace}
+html.nd .lnk{color:var(--a2)}
+/* поля ввода */
+html.nd :is(input,select,textarea){color:var(--text);background:var(--bg);border-color:var(--line)}
+html.nd :is(input,select,textarea):focus{outline:2px solid var(--a2);outline-offset:1px}
+/* окно выбора детали */
+html.nd .pk{background:rgba(0,0,0,.7)}
+html.nd .pk-box{background:var(--bg)}
+html.nd .pk-head{background:var(--panel);border-bottom:1.5px solid var(--line)}
+/* ИИ-помощник в конфигураторе */
+html.nd .ai{background:var(--panel)}
+html.nd .ai-badge{background:var(--a1);color:var(--onA);border-radius:var(--r)}
+html.nd .ai-m{border-radius:var(--r)}
+html.nd .ai-m.u{background:var(--a2);color:var(--onA)}
+html.nd .ai-m.a{background:var(--slot);color:var(--text)}
+html.nd .ai-card{background:var(--bg);border-color:var(--line);color:var(--text);border-radius:var(--r)}
+html.nd .ai-card:hover,html.nd .ai-ex button:hover{border-color:var(--a1)}
+html.nd .ai-f textarea{background:var(--bg)}
+html.nd .ai-ex button,html.nd .ai-m .ai-b button{border-radius:var(--r)}
+/* нижние панели */
+html.nd :is(.bar,.buybar){background:var(--panel);border-top:1.5px solid var(--a1)}
+html.nd .foot{background:transparent;border-top:1.5px solid var(--line);color:var(--muted);font-family:'JetBrains Mono',monospace}
+html.nd .stats{border-top-color:var(--line)}
+html.nd .stats b{color:var(--text)}
+/* каталог */
+html.nd .side button{color:var(--text);border-radius:var(--r)}
+html.nd .side button[aria-pressed="true"],html.nd .subs button[aria-pressed="true"],html.nd .subs button[aria-pressed="true"] span{background:var(--a2);border-color:var(--a2);color:var(--onA)}
+html.nd .side button[aria-pressed="true"] span{color:var(--onA)}
+html.nd .subs button{background:var(--panel);color:var(--text);border-radius:var(--r)}
+html.nd .ook{background:rgba(111,245,164,.1);border-color:rgba(111,245,164,.35);color:var(--text)}
