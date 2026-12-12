@@ -1,6 +1,6 @@
 // Проверка подбора без нейросети: node ai/opt-test.mjs
 import { indexParts } from './core.mjs';
-import { autoBuild } from './optimizer.mjs';
+import { autoBuild, cpuGame } from './optimizer.mjs';
 const NF = new Intl.NumberFormat('ru-RU');
 const cat = indexParts(await (await fetch(process.env.PARTS_URL || 'https://bestcomp.kg/data/parts.json')).json());
 const CASES = [
@@ -11,6 +11,6 @@ const CASES = [
 ];
 for (const o of CASES) {
   const t0 = performance.now(); const r = autoBuild(cat, o); const ms = (performance.now() - t0).toFixed(1);
-  console.log(`\n=== ${JSON.stringify(o)} → ${r.ok ? NF.format(r.total) + ' сом' : 'не влезает, минимум ' + NF.format(r.min)} (${ms} мс)`);
-  if (r.ok) for (const [id, k] of Object.entries(r.build)) if (id !== 'ram_qty') { const x = cat.byK.get(k); console.log(`  ${id}: ${x.n.slice(0, 85)} — ${NF.format(x.p)}${id === 'ram' && r.build.ram_qty > 1 ? ' ×' + r.build.ram_qty : ''}${x.st ? '' : ' (заказ)'}${id === 'cpu' ? ' [' + globalThis.CFG.cpuTier(x.f) + ']' : id === 'gpu' ? ' [' + x.f.tier + ']' : ''}`); }
+  console.log(`\n=== ${JSON.stringify(o)} → ${r.ok ? NF.format(r.total) + ' сом' : 'не влезает, минимум ' + NF.format(r.min)} (${ms} мс)${r.ok ? ' fps: CS2~' + r.fps.esports + ', AAA~' + r.fps.aaa : ''}`);
+  if (r.ok) for (const [id, k] of Object.entries(r.build)) if (id !== 'ram_qty') { const x = cat.byK.get(k); console.log(`  ${id}: ${x.n.slice(0, 85)} — ${NF.format(x.p)}${id === 'ram' && r.build.ram_qty > 1 ? ' ×' + r.build.ram_qty : ''}${x.st ? '' : ' (заказ)'}${id === 'cpu' ? ' [' + cpuGame(x.f, x.n) + ']' : id === 'gpu' ? ' [' + x.f.tier + ']' : ''}`); }
 }

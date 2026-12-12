@@ -5,12 +5,39 @@
 import '../cfg-lib.js';
 const C = globalThis.CFG;
 
+// Игровая производительность процессора (10 ≈ Ryzen 7 9800X3D): в играх важнее архитектура и частота, чем число ядер
+export function cpuGame(f, name) {
+  const l = C.low(name), m = f.md;
+  if (/xeon/.test(l)) return /e3-?\s?12\d{2}\s?v[56]/.test(l) ? 3.6 : /e3-?\s?12\d{2}\s?v[34]/.test(l) ? 3.0 : /e5-?\s?\d{4}\s?v[34]/.test(l) ? 3.2 : /e5/.test(l) ? 2.5 : 3.0;
+  if (!m) return 2;
+  const n = m.num, L = m.line, k = /k/.test(m.sfx), x3d = /x3d/.test(m.sfx);
+  if (m.brand === 'intel') {
+    if (L === 'pentium' || L === 'celeron') return n >= 7000 ? 3 : n >= 6000 ? 2.4 : n >= 5000 ? 2.2 : n >= 4000 ? 1.8 : 1.2;
+    if (L[0] === 'u') return { u5: 7.2, u7: 7.8, u9: 8 }[L] || 7;
+    if (L[0] === 'c') return { c3: 5.3, c5: 6.2, c7: 7.6 }[L] || 6; // Core 3/5/7 100-й серии
+    const g = Math.floor(n / 1000) || 0, tier = { i3: 0, i5: 1, i7: 2, i9: 3 }[L] ?? 1;
+    const T = g >= 13 ? [5.3, 6.2, 7.6, 8] : g === 12 ? [5, 6, 6.8, 7] : g === 11 ? [4.2, 5, 5.4, 5.6] : g === 10 ? [3.8, 4.5, 4.9, 5] : g >= 8 ? [3.5, 4.2, 4.5, 4.7] : g >= 6 ? [3, 3.3, 3.6, 3.6] : [2.2, 2.5, 2.8, 2.8];
+    return T[tier] + (k && g >= 12 && tier === 1 ? 1 : k ? 0.3 : 0);
+  }
+  if (L === 'athlon') return 2;
+  const g = Math.floor(n / 1000), r = { r3: 0, r5: 1, r7: 2, r9: 3 }[L] ?? 1, gsfx = /^g/.test(m.sfx);
+  if (g >= 9) return x3d ? 10 : [6.8, 7.6, 8, 8.2][r];
+  if (g === 8) return [5, 5.5, 6, 6.5][r];
+  if (g === 7) return x3d ? 9 : [6, 7, 7.4, 7.6][r];
+  if (g === 5) return x3d ? (n >= 5800 ? 7.2 : 7) : gsfx ? 4.8 : [4.2, n === 5500 ? 5 : 5.5, n >= 5800 ? 6 : 5.8, 6][r];
+  if (g === 4) return 4.5;
+  if (g === 3) return gsfx ? 3.4 : [3.6, 4, 4.2, 4.3][r];
+  return [2.5, 2.8, 3, 3][r];
+}
+// оценки FPS в FHD (грубо): упор в процессор или в видеокарту — что раньше
+const fpsE = (c, g) => Math.min(c * 55, g * 75);  // CS2 / Valorant на низких-средних
+const fpsA = (c, g) => Math.min(c * 20, g * 14);  // тяжёлые игры на высоких
 const PROFILES = {
-  esports: { name: 'киберспорт (CS2, Valorant, Dota 2)', ram: 16, score: (c, g) => 0.6 * Math.min(c, 9.5) + 0.4 * Math.min(g, 6.5) },
-  aaa: { name: 'тяжёлые игры', ram: 16, score: (c, g) => 0.25 * Math.min(c, 7.5) + 0.75 * g },
-  gaming: { name: 'игры вообще', ram: 16, score: (c, g) => 0.4 * Math.min(c, 8.5) + 0.6 * g },
-  work: { name: 'монтаж, 3D, работа', ram: 32, score: (c, g) => 0.6 * c + 0.4 * Math.min(g, 7) },
-  office: { name: 'офис, учёба', ram: 16, igpu: true, score: (c, g, t, B) => Math.min(c, 5.5) - 2 * t / B },
+  esports: { name: 'киберспорт (CS2, Valorant, Dota 2)', score: (c, g) => fpsE(c, g) },
+  aaa: { name: 'тяжёлые игры', score: (c, g) => fpsA(c, g) * 4 },
+  gaming: { name: 'игры вообще', score: (c, g) => fpsE(c, g) / 2 + fpsA(c, g) * 2 },
+  work: { name: 'монтаж, 3D, работа', score: (c, g, t, B, cw) => (0.6 * cw + 0.4 * Math.min(g, 7)) * 40 },
+  office: { name: 'офис, учёба', igpu: true, score: (c, g, t, B) => Math.min(c, 6) * 40 - 120 * t / B },
 };
 const val = x => x.p * (x.st ? 1 : 1.06); // при близкой цене — то, что в наличии
 const cheapest = (list, ok) => { let best = null; for (const x of list) if (ok(x) && (!best || val(x) < val(best))) best = x; return best; };
@@ -50,7 +77,7 @@ export function autoBuild(cat, o) {
   const caseFor = {}; for (const ff of ['ITX', 'mATX', 'ATX', 'E-ATX', '']) caseFor[ff] = cheapest(cases, x => !C.blocks('case', x.f, { mb: { f: { ff } } }));
   // блоки питания по мощности
   const psus = S('psu').filter(x => !good || x.f.cert);
-  const psuFor = w => cheapest(psus, x => x.f.w >= w);
+  const psuFor = (w, cert) => cheapest(psus, x => x.f.w >= w && (!cert || x.f.cert));
 
   // процессоры и видеокарты — по одной (самой выгодной) позиции каждой модели
   const uniq = (list, key) => { const m = new Map(); for (const x of list) { const k = key(x), c = m.get(k); if (!c || val(x) < val(c)) m.set(k, x); } return [...m.values()]; };
@@ -62,7 +89,8 @@ export function autoBuild(cat, o) {
 
   let best = null, cheapestTotal = Infinity;
   for (const cpu of cpus) {
-    const cf = cpu.f, cpuT = C.cpuTier(cf);
+    const cf = cpu.f, cpuG = cpuGame(cf, cpu.n), cpuW = cf.md ? C.cpuTier(cf) : cpuG;
+    if (o.profile === 'office' && cpuG < 3 && cpus.some(x => cpuGame(x.f, x.n) >= 3)) continue;
     // платформа: плата + память + SSD + кулер
     let plat = null;
     for (const mb of mbs) {
@@ -77,25 +105,27 @@ export function autoBuild(cat, o) {
     if (!plat) continue;
     let cool = null;
     if (cf.needCooler) {
-      cool = cheapest(coolers, x => !C.blocks('cooler', x.f, { cpu: { f: cf } }) && (!x.f.tdp || x.f.tdp >= cf.w * 0.75) && (cf.w < 200 || x.f.tdp));
+      cool = cheapest(coolers, x => !C.blocks('cooler', x.f, { cpu: { f: cf } }) && (x.f.tdp ? x.f.tdp >= cf.w * 0.75 : cf.w <= 90));
       if (!cool) continue;
     }
     const cs = caseFor[plat.mb.f.ff] || caseFor['']; if (!cs) continue;
     const opts = gpus.slice(); if (cf.igpu === true) opts.push(null);
     for (const gpu of opts) {
       const b = { cpu: { f: cf }, gpu: gpu ? { f: gpu.f } : null };
-      const need = C.powerNeed(b), psu = psuFor(need.rec); if (!psu) continue;
+      const need = C.powerNeed(b), psu = psuFor(need.rec, gpu && gpu.f.w >= 150); if (!psu) continue;
       const total = cpu.p + plat.mb.p + plat.ram.x.p * plat.ram.q + plat.ssd.p + (cool ? cool.p : 0) + (gpu ? gpu.p : 0) + psu.p + cs.p;
       if (total < cheapestTotal) cheapestTotal = total;
       if (B && total > left) continue;
-      const score = prof.score(cpuT, gpu ? gpu.f.tier : 0.5, total, left || total);
-      if (!best || score > best.score + 0.05 || (Math.abs(score - best.score) <= 0.05 && total < best.total))
-        best = { score, total, parts: { cpu, mb: plat.mb, ram: plat.ram.x, gpu, ssd: plat.ssd, cooler: cool, psu, case: cs }, ramQ: plat.ram.q };
+      const gT = gpu ? gpu.f.tier : 0.6;
+      const score = prof.score(cpuG, gT, total, left || total, cpuW);
+      // при разнице в производительности меньше 3% берём дешевле
+      if (!best || score > best.score * 1.03 || (score >= best.score * 0.97 && total < best.total))
+        best = { score, total, fpsE: Math.round(fpsE(cpuG, gT)), fpsA: Math.round(fpsA(cpuG, gT)), parts: { cpu, mb: plat.mb, ram: plat.ram.x, gpu, ssd: plat.ssd, cooler: cool, psu, case: cs }, ramQ: plat.ram.q };
     }
   }
   if (!best) return { ok: false, min: isFinite(cheapestTotal) ? cheapestTotal + (mon ? mon.p : 0) : 0 };
   const build = {}; for (const [id, x] of Object.entries(best.parts)) if (x) build[id] = x.k;
   if (mon) build.mon = mon.k;
   build.ram_qty = best.ramQ;
-  return { ok: true, build, total: best.total + (mon ? mon.p : 0), profile: prof.name };
+  return { ok: true, build, total: best.total + (mon ? mon.p : 0), profile: prof.name, fps: { esports: best.fpsE, aaa: best.fpsA } };
 }
