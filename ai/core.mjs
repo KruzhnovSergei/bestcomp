@@ -95,7 +95,7 @@ const TOOLS = [
     parameters: { type: 'object', properties: {
       profile: { type: 'string', enum: ['esports', 'aaa', 'gaming', 'work', 'office'], description: 'esports — CS2, Valorant, Dota 2, Fortnite, PUBG на высокий FPS; aaa — тяжёлые игры на высоких (Cyberpunk, GTA 5, Warzone, RDR2); gaming — игры вообще/разные; work — монтаж, 3D, стримы, программирование тяжёлое; office — офис, 1С, учёба, интернет' },
       budget: { type: 'number', description: 'бюджет в сомах на всё, что подбираем (включая монитор, если он нужен)' },
-      monitor: { type: 'string', enum: ['none', 'fhd', 'fhd144', 'qhd'], description: 'монитор: none — не нужен; fhd — обычный Full HD; fhd144 — игровой 144+ Гц; qhd — 2K' },
+      monitor: { type: 'string', enum: ['none', 'fhd', 'fhd144', 'qhd'], description: 'монитор: none — не нужен (по умолчанию; ставь другое ТОЛЬКО если клиент сам попросил монитор); fhd — обычный Full HD; fhd144 — игровой 144+ Гц; qhd — 2K' },
       case_color: { type: 'string', enum: ['any', 'white'], description: 'цвет корпуса' },
       used_ok: { type: 'boolean', description: 'клиент согласен на б/у детали' },
       ram_gb: { type: 'number', description: 'нужный объём памяти, ГБ (0 — по задаче)' },
@@ -140,14 +140,14 @@ function systemText(cat) {
 
 Правила:
 1. Для подбора сначала вызывай auto_build: программа магазина сама найдёт лучшую по производительности совместимую сборку под задачу и бюджет. Детали бери ТОЛЬКО из результатов auto_build и search_parts — по ключу (первое поле строки или в квадратных скобках). Ничего не выдумывай.
-2. Готовую сборку отдавай только через propose_build (обычно — те же ключи, что вернул auto_build; меняй отдельные детали только по особым пожеланиям клиента). Конфигуратор проверит совместимость и бюджет; если вернёт ошибки — исправь и предложи заново. Текст ответа клиенту пиши в поле reply.
+2. Готовую сборку отдавай только через propose_build — с теми же ключами, что вернул auto_build. Программа уже оптимально распределила бюджет, поэтому НЕ ищи и не меняй детали сам, если клиент не попросил конкретную замену (цвет, бренд, модель). Монитор — только если клиент сам его попросил. Конфигуратор проверит совместимость и бюджет; если вернёт ошибки — исправь и предложи заново. Текст ответа клиенту пиши в поле reply.
 3. Бюджет — потолок: сумма не должна его превышать. Для игровых и рабочих ПК старайся использовать 85–100% бюджета там, где это даёт пользу для задачи клиента. Если клиент просит «подешевле» — снизь сумму заметно (обычно на 10–25%) и скажи, на чём сэкономлено и что он потеряет.
 4. Задача важнее всего: CS2, Valorant, Dota 2, Fortnite в соревновательном режиме упираются в процессор (нужен быстрый современный CPU, видеокарта среднего уровня); тяжёлые игры AAA и высокие разрешения — в видеокарту; офис и учёба — хватит процессора со встроенной графикой без видеокарты; монтаж, 3D, стримы — больше ядер и памяти (32 ГБ+).
 5. FPS называй только ориентировочно, опираясь на оценку из auto_build, диапазоном («примерно 280–350 fps на низких-средних в FHD»), и не обещай точных цифр — они зависят от настроек и карты.
 6. Предпочитай товары «в наличии»; «под заказ» можно, их привозят в магазин за 3–4 часа — упомяни об этом.
 7. Память — двумя планками (двухканальный режим): комплект 2×, или одиночная планка с ram_qty: 2 (в дешёвых офисных сборках допустима одна планка 8 ГБ). «Уценка» — новый товар со скидкой (например, без коробки), её можно предлагать. Блок питания — с запасом по мощности. Если процессор без кулера в комплекте — обязательно кулер. Монитор и второй диск — только если клиент просил. Б/У детали — только если клиент согласен на б/у.
 8. Если бюджет нереален для задачи — честно скажи, что получится за эти деньги, и сколько нужно для цели; всё равно предложи лучшую сборку в бюджете. Если бюджет не назван — уточни одним коротким вопросом или, если задача понятна, предложи разумный вариант среднего уровня.
-9. Говори по-русски, коротко и по-человечески, без таблиц, звёздочек и другой разметки. Только про подбор компьютера: на посторонние темы вежливо возвращай к подбору. Сборка в магазине бесплатная.
+9. Обращайся к клиенту на «вы». Говори по-русски, коротко и по-человечески, без таблиц, звёздочек и другой разметки. Только про подбор компьютера: на посторонние темы вежливо возвращай к подбору. Сборка в магазине бесплатная.
 10. Каждый раз, когда предлагаешь или меняешь сборку (дешевле, дороже, другой корпус и т.п.), ОБЯЗАТЕЛЬНО вызывай propose_build — иначе клиент не увидит изменения. Не пиши о сборке без propose_build.
 11. В reply описывай итоговую сборку для клиента (не рассказывай, что исправлял по замечаниям проверки). Для игр обязательно назови ориентировочный FPS в играх клиента.
 
@@ -162,11 +162,11 @@ function systemText(cat) {
 
 // ---------- обращение к модели ----------
 // внутренний формат истории: {role:'user'|'model', parts:[{text}|{call:{name,args,raw}}|{result:{name,text}}]}
-async function callGemini(env, system, hist) {
+async function callGemini(env, system, hist, noTools) {
   const model = env.AI_MODEL || 'gemini-3.1-flash-lite';
   const contents = hist.map(m => ({ role: m.role, parts: m.parts.map(p => p.text != null ? { text: p.text } : p.call ? (p.call.raw || { functionCall: { name: p.call.name, args: p.call.args } }) : { functionResponse: { name: p.result.name, response: { result: p.result.text } } }) }));
   const body = { systemInstruction: { parts: [{ text: system }] }, contents,
-    tools: [{ functionDeclarations: TOOLS }], generationConfig: { thinkingConfig: { thinkingLevel: env.AI_THINKING || 'low' } } };
+    ...(noTools ? {} : { tools: [{ functionDeclarations: TOOLS }] }), generationConfig: { thinkingConfig: { thinkingLevel: env.AI_THINKING || 'low' } } };
   let r, t;
   for (let i = 0; i < 3; i++) {
     r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY }, body: JSON.stringify(body) });
@@ -182,7 +182,7 @@ async function callGemini(env, system, hist) {
   }
   return { parts: out, usage: j.usageMetadata };
 }
-async function callOpenAI(env, system, hist) {
+async function callOpenAI(env, system, hist, noTools) {
   const msgs = [{ role: 'system', content: system }];
   for (const m of hist) {
     if (m.role === 'user') {
@@ -197,7 +197,7 @@ async function callOpenAI(env, system, hist) {
   }
   const r = await fetch((env.AI_BASE_URL || 'http://localhost:8000/v1').replace(/\/$/, '') + '/chat/completions', { method: 'POST',
     headers: { 'content-type': 'application/json', ...(env.AI_API_KEY ? { authorization: 'Bearer ' + env.AI_API_KEY } : {}) },
-    body: JSON.stringify({ model: env.AI_MODEL, messages: msgs, tools: TOOLS.map(f => ({ type: 'function', function: f })), temperature: 0.4 }) });
+    body: JSON.stringify({ model: env.AI_MODEL, messages: msgs, ...(noTools ? {} : { tools: TOOLS.map(f => ({ type: 'function', function: f })) }), temperature: 0.4 }) });
   if (!r.ok) throw new Error(`AI ${r.status}: ${(await r.text()).slice(0, 300)}`);
   const j = await r.json(), m = j.choices?.[0]?.message || {}, out = [];
   if (m.content) out.push({ text: m.content });
@@ -213,7 +213,8 @@ export async function consult(env, cat, messages, build) {
   const hist = messages.slice(-14).map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: String(m.text || '').replace(/\*\*/g, '').slice(0, 1500) }] }));
   hist[hist.length - 1].parts[0].text += `\n\n[Сейчас в конфигураторе у клиента: ${cur ? '\n' + cur : 'пусто'}]`;
   const allowUsed = messages.some(m => m.role !== 'assistant' && /б\s?\/\s?у|\bбу\b|б\.у|used|подерж|не нов/i.test(m.text));
-  let warned = false, fallback = null, near = null;
+  let warned = false, fallback = null, near = null, auto = null, searches = 0;
+  const nClient = hist.length;
   const call = (env.AI_PROVIDER || 'gemini') === 'openai' ? callOpenAI : callGemini;
   const log = []; let tokens = 0, cached = 0, last = null;
   for (let turn = 0; turn < MAX_TURNS; turn++) {
@@ -232,10 +233,11 @@ export async function consult(env, cat, messages, build) {
       if (name === 'auto_build') {
         const r = autoBuild(cat, { ...args, used_ok: allowUsed && !!args.used_ok });
         if (r.ok) {
-          const v = validate(cat, { ...r.build, budget: 0 }, { allowUsed: true });
+          const v = validate(cat, { ...r.build, budget: 0 }, { allowUsed: true }); auto = { r, v };
           text = `Лучший вариант (${r.profile}) за ${money(r.total)}:\n` + buildLines(v.b) + `\nОриентировочно (FHD): CS2/Valorant ~${r.fps.esports} fps на низких-средних, тяжёлые игры ~${r.fps.aaa} fps на высоких. Это грубая оценка ±20%.\nЧтобы показать клиенту, вызови propose_build с этими ключами (ram_qty: ${r.build.ram_qty}); можешь заменить отдельные детали по пожеланиям клиента.`;
           log.push(`подбор ${args.profile} ${money(+args.budget || 0)} → ${money(r.total)}`);
         } else { text = r.min ? `В ${money(+args.budget || 0)} собрать не получится: минимум около ${money(r.min)}.` : 'Не удалось собрать — в каталоге нет подходящих деталей.'; log.push(`подбор ${args.profile} ${money(+args.budget || 0)} → не влезает (мин. ${money(r.min || 0)})`); }
+      } else if (name === 'search_parts' && ++searches > 3) { text = 'Поиск исчерпан. Используй уже найденное или сборку из auto_build и вызови propose_build.';
       } else if (name === 'search_parts') { text = search(cat, args); log.push(`поиск ${args.slot} «${args.query || ''}»`); }
       else if (name === 'propose_build') {
         const v = validate(cat, args, { allowUsed }); last = { args, v };
@@ -260,6 +262,17 @@ export async function consult(env, cat, messages, build) {
     hist.push({ role: 'user', parts: results });
   }
   if (fallback) return { ...fallback, tokens, cached, log };
+  if (auto) { // модель запуталась в заменах — показываем сборку, которую подобрала программа
+    try {
+      const h2 = hist.slice(0, nClient).map(m => ({ role: m.role, parts: m.parts.map(p => ({ text: p.text })) }));
+      h2.push({ role: 'model', parts: [{ text: 'Подбираю сборку.' }] });
+      h2.push({ role: 'user', parts: [{ text: `[Служебное] Программа подобрала сборку:\n${buildLines(auto.v.b)}\nИтого ${money(auto.r.total)}. Оценка FPS (FHD): CS2 ~${auto.r.fps.esports}, тяжёлые игры ~${auto.r.fps.aaa}. Напиши клиенту ответ про эту сборку (3–5 предложений): почему она подходит под его задачу и ориентировочный FPS диапазоном.` }] });
+      const { parts } = await call(env, system, h2, true);
+      const out = { ...auto.r.build }, reply = parts.map(p => p.text || '').join('').replace(/\*\*/g, '').trim();
+      log.push('показан вариант auto_build');
+      if (reply) return { reply, build: out, total: auto.r.total, warns: auto.v.warns, tokens, cached, log };
+    } catch (e) {}
+  }
   if (near) return { ...near, tokens, cached, log };
   return { reply: 'Не получилось быстро подобрать сборку под эти условия. Попробуйте уточнить задачу или бюджет — или напишите нам в WhatsApp, подберём вручную.', build: null, tokens, cached, log, last: last && last.v.errs };
 }
