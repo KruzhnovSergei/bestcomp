@@ -150,10 +150,20 @@ write('data/cls.json', JSON.stringify({ c: Object.fromEntries(CODES), o: TAX_ORD
 {
   const EX = /^(ups\.(ups|stab)|mon\.|per\.|chair\.|soft\.|net\.(rtr|nic|ap)|acc\.(pwr|vid|hub)|disk\.(ext|usb)|off\.(prn|proj|scan))/;
   const ex = [];
+  // товар ещё не разложен сортировщиком — вид по категории и названию
+  const guess = x => { const n = String(x.raw).toLowerCase(), c = x.cat;
+    if (/ибп|стабилиз|инвертор/i.test(c)) return /стабилиз/.test(n) ? 'ups.stab' : /инвертор|солнеч/.test(n) ? 'ups.inv' : /аккумулятор|акб\b/.test(n) && !/ибп|ups|бесперебо/.test(n) ? 'ups.bat' : /ибп|ups|бесперебо/.test(n) ? 'ups.ups' : '';
+    if (/монитор/i.test(c)) { const m = n.match(/(\d{2})(?:[.,]\d)?\s?(?:"|”|''|дюйм|inch)/); const i = m ? +m[1] : 0; return /кронштейн|подставк/.test(n) ? 'mon.arm' : i >= 30 ? 'mon.32' : i >= 26 ? 'mon.27' : i >= 23 ? 'mon.24' : i ? 'mon.22' : ''; }
+    if (/периферия/i.test(c)) return /комплект|набор/.test(n) && /клав/.test(n) ? 'per.set' : /мыш/.test(n) ? 'per.mouse' : /клавиатур/.test(n) ? 'per.kb' : /наушник|гарнитур/.test(n) ? 'per.head' : /колонк|акустик|саундбар/.test(n) ? 'per.spk' : /веб|webcam/.test(n) ? 'per.cam' : /коврик/.test(n) ? 'per.pad' : /микрофон/.test(n) ? 'per.mic' : /геймпад|джойстик|руль/.test(n) ? 'per.game' : '';
+    if (/кресл/i.test(c)) return /стол/.test(n) ? 'chair.desk' : /игров|gaming/.test(n) ? 'chair.game' : 'chair.office';
+    if (/программ/i.test(c)) return /антивирус|kaspersky|eset/.test(n) ? 'soft.av' : 'soft.os';
+    if (/сетев/i.test(c)) return /роутер|маршрутизатор|router|mesh/.test(n) ? 'net.rtr' : /точка доступа/.test(n) ? 'net.ap' : /адаптер/.test(n) && /wi-?fi|сетев/.test(n) ? 'net.nic' : '';
+    return ''; };
   for (const x of items) {
-    if (!x.code || !EX.test(x.code)) continue;
-    const [c, sub] = CODES.get(x.code) || [x.cat, x.sub];
-    ex.push({ k: photoKey(x.raw), n: x.n, p: x.p, st: x.st ? 1 : 0, u: pUrl(x), c: x.code, g: sub || c });
+    const code = x.code || guess(x);
+    if (!code || !EX.test(code)) continue;
+    const [c, sub] = CODES.get(code) || [x.cat, x.sub];
+    ex.push({ k: photoKey(x.raw), n: x.n, p: x.p, st: x.st ? 1 : 0, u: pUrl(x), c: code, g: sub || c });
   }
   write('data/extras.json', JSON.stringify({ at: data.meta?.at || '', items: ex }));
   console.log('Прочих товаров для ИИ-консультанта:', ex.length);
