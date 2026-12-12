@@ -28,7 +28,7 @@ function cpuOf(l) {
     const adj = z4 ? 1.4 : num >= 6000 && num < 7000 ? 0.8 : num >= 5000 ? 0.6 : num >= 4000 ? 0.2 : -0.6;
     return { n: `Ryzen ${t} ${num}${sfx.toUpperCase()}`, s: base + adj + (/h/.test(sfx) ? 0.5 : 0), igpu: z4 ? 1.8 : num >= 6000 ? 1.5 : 1.0 };
   }
-  if ((m = l.match(/\b(celeron|pentium|athlon)\b[^,/]*?([a-z]?\d{3,4}[a-z]?)?/))) return { n: m[1][0].toUpperCase() + m[1].slice(1) + (m[2] ? ' ' + m[2].toUpperCase() : ''), s: m[1] === 'athlon' ? 2 : 1.5, igpu: 0.5 };
+  if ((m = l.match(/\b(celeron|pentium|athlon)\b(?:[^,/(\d]*?\b([a-z]?\d{3,4}[a-z]?)\b)?/))) return { n: m[1][0].toUpperCase() + m[1].slice(1) + (m[2] ? ' ' + m[2].toUpperCase() : ''), s: m[1] === 'athlon' ? 2 : 1.5, igpu: 0.5 };
   if ((m = l.match(/\b(n\d{2,4})\b/))) return { n: 'Intel ' + m[1].toUpperCase(), s: +m[1].slice(1) >= 1000 ? 1.3 : 2.0, igpu: 0.6 };
   return null;
 }
