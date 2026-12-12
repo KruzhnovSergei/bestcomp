@@ -3,6 +3,7 @@ on:
   workflow_dispatch:
     inputs:
       model: { description: 'модель', default: 'gemini-3.1-flash-lite' }
+      thinking: { description: 'thinking: minimal/low/medium/high', default: 'low' }
       dialogs: { description: 'диалоги JSON (пусто — стандартные)', default: '' }
 permissions:
   contents: read
@@ -16,5 +17,6 @@ jobs:
       - env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           AI_MODEL: ${{ inputs.model }}
+          AI_THINKING: ${{ inputs.thinking }}
           DIALOGS: ${{ inputs.dialogs }}
         run: node ai/test.mjs

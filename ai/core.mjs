@@ -11,8 +11,8 @@ const NF = new Intl.NumberFormat('ru-RU');
 const money = v => NF.format(Math.round(v)) + ' сом';
 const SLOT_IDS = C.SLOTS.map(s => s.id);
 const SLOT_NAME = Object.fromEntries(C.SLOTS.map(s => [s.id, s.name]));
-const MAX_TURNS = 7;           // запросов к модели на один ответ клиенту
-const PER_SLOT = 20;           // позиций каждого шага в «витрине» для модели
+const MAX_TURNS = 8;           // запросов к модели на один ответ клиенту
+const PER_SLOT = { cpu: 36, gpu: 36, mb: 22, ram: 18, ssd: 14, cooler: 14, psu: 16, case: 18, mon: 16 };           // позиций каждого шага в «витрине» для модели
 
 // ---------- каталог ----------
 export function indexParts(json) {
@@ -38,7 +38,7 @@ const sig = (id, x) => {
   return l;
 };
 // лучшее предложение в каждой группе (в наличии, затем дешевле), разброс по цене от дешёвых к дорогим
-function shortlist(cat, id, n = PER_SLOT, filter) {
+function shortlist(cat, id, n = PER_SLOT[id] || 16, filter) {
   const groups = new Map();
   for (const x of cat.bySlot[id] || []) {
     if (filter && !filter(x)) continue;
@@ -50,7 +50,8 @@ function shortlist(cat, id, n = PER_SLOT, filter) {
   const out = []; for (let i = 0; i < n; i++) out.push(list[Math.round(i * (list.length - 1) / (n - 1))]);
   return [...new Set(out)];
 }
-const line = x => `${x.k} | ${x.n.slice(0, 75)} | ${money(x.p)} | ${x.st ? 'в наличии' : 'под заказ'} | ${C.tags(x.f).filter(Boolean).join(', ')}`;
+const lvl = x => x.f.slot === 'cpu' ? C.cpuTier(x.f) : x.f.slot === 'gpu' ? x.f.tier : 0;
+const line = x => `${x.k} | ${x.n.slice(0, 75)} | ${money(x.p)} | ${x.st ? 'в наличии' : 'под заказ'} | ${C.tags(x.f).filter(Boolean).join(', ')}${lvl(x) ? ` | уровень ${Math.round(lvl(x) * 10) / 10}/10` : ''}`;
 
 function catalogText(cat) {
   const parts = [];
@@ -132,7 +133,7 @@ function systemText(cat) {
 4. Задача важнее всего: CS2, Valorant, Dota 2, Fortnite в соревновательном режиме упираются в процессор (нужен быстрый современный CPU, видеокарта среднего уровня); тяжёлые игры AAA и высокие разрешения — в видеокарту; офис и учёба — хватит процессора со встроенной графикой без видеокарты; монтаж, 3D, стримы — больше ядер и памяти (32 ГБ+).
 5. FPS называй только ориентировочно («примерно 250–350 fps на низких/средних в FHD») и не обещай точных цифр — они зависят от настроек и карты.
 6. Предпочитай товары «в наличии»; «под заказ» можно, их привозят в магазин за 3–4 часа — упомяни об этом.
-7. Память — двумя планками (двухканальный режим): комплект 2×, или одиночная планка с ram_qty: 2. Блок питания — с запасом по мощности. Если процессор без кулера в комплекте — обязательно кулер. Монитор и второй диск — только если клиент просил. Б/У детали — только если клиент согласен на б/у.
+7. Память — двумя планками (двухканальный режим): комплект 2×, или одиночная планка с ram_qty: 2 (в дешёвых офисных сборках допустима одна планка 8 ГБ). «Уценка» — новый товар со скидкой (например, без коробки), её можно предлагать. Блок питания — с запасом по мощности. Если процессор без кулера в комплекте — обязательно кулер. Монитор и второй диск — только если клиент просил. Б/У детали — только если клиент согласен на б/у.
 8. Если бюджет нереален для задачи — честно скажи, что получится за эти деньги, и сколько нужно для цели; всё равно предложи лучшую сборку в бюджете. Если бюджет не назван — уточни одним коротким вопросом или, если задача понятна, предложи разумный вариант среднего уровня.
 9. Говори по-русски, коротко и по-человечески, без таблиц, звёздочек и другой разметки. Только про подбор компьютера: на посторонние темы вежливо возвращай к подбору. Сборка в магазине бесплатная.
 10. Каждый раз, когда предлагаешь или меняешь сборку (дешевле, дороже, другой корпус и т.п.), ОБЯЗАТЕЛЬНО вызывай propose_build — иначе клиент не увидит изменения. Не пиши о сборке без propose_build.
@@ -144,6 +145,8 @@ function systemText(cat) {
 - Офис, 1С, учёба: Core i3/i5 12-го поколения и новее со встроенной графикой (модель без F) или Ryzen с G, 16 ГБ, SSD; видеокарта не нужна.
 - Монтаж и 3D: 8+ ядер (Core i5-13600K/14600K и выше, Ryzen 7), 32 ГБ и больше, видеокарта NVIDIA.
 - В игровом ПК на видеокарту обычно 35–45% бюджета, на процессор 15–25%. Процессор и видеокарта должны быть сбалансированы. Не трать на дорогой корпус или водянку в ущерб процессору и видеокарте.
+- «уровень N/10» у процессоров и видеокарт — примерная производительность; сравнивай его с ценой и выбирай лучшее соотношение.
+- В сборке от 100 000 сом корпус и блок питания должны быть приличными: БП с сертификатом 80+ Bronze и выше, корпус с хорошей продувкой, а не самый дешёвый.
 - Современные платформы (LGA1700, LGA1851, AM4, AM5) лучше старых (LGA1151 и старше), если укладывается в бюджет.
 
 Каталог (ключ | название | цена | наличие | характеристики), обновлён ${cat.at || ''}:
@@ -203,7 +206,7 @@ export async function consult(env, cat, messages, build) {
   const hist = messages.slice(-14).map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: String(m.text || '').replace(/\*\*/g, '').slice(0, 1500) }] }));
   hist[hist.length - 1].parts[0].text += `\n\n[Сейчас в конфигураторе у клиента: ${cur ? '\n' + cur : 'пусто'}]`;
   const allowUsed = messages.some(m => m.role !== 'assistant' && /б\s?\/\s?у|\bбу\b|б\.у|used|подерж|не нов/i.test(m.text));
-  let warned = false, fallback = null;
+  let warned = false, fallback = null, near = null;
   const call = (env.AI_PROVIDER || 'gemini') === 'openai' ? callOpenAI : callGemini;
   const log = []; let tokens = 0, cached = 0, last = null;
   for (let turn = 0; turn < MAX_TURNS; turn++) {
@@ -230,12 +233,19 @@ export async function consult(env, cat, messages, build) {
           if (!v.warns.length || warned) return res;
           warned = true; fallback = res; // один раз даём модели шанс убрать предупреждения
           text = 'Сборка совместима и в бюджете, но есть предупреждения:\n- ' + v.warns.join('\n- ') + '\nЕсли можешь устранить их в рамках бюджета — предложи исправленную сборку через propose_build. Если нет — вызови propose_build с той же сборкой ещё раз (в reply можно упомянуть предупреждение).';
-        } else text = 'Сборка НЕ прошла проверку:\n- ' + v.errs.join('\n- ') + '\nИсправь и вызови propose_build снова.';
+        } else {
+          if (v.errs.length === 1 && /больше бюджета/.test(v.errs[0]) && (!near || v.total < near.total)) {
+            const out = {}; for (const id of SLOT_IDS) if (v.b[id]) out[id] = v.b[id].x.k; if (v.b.ram) out.ram_qty = v.b.ram.q;
+            near = { reply: `Точно в ${money(+args.budget)} уложиться не получилось — вот ближайший вариант за ${money(v.total)}. ` + String(args.reply || '').replace(/\*\*/g, '').trim(), build: out, total: v.total, warns: v.warns };
+          }
+          text = 'Сборка НЕ прошла проверку:\n- ' + v.errs.join('\n- ') + '\nИсправь и вызови propose_build снова.';
+        }
       } else text = 'Нет такого инструмента.';
       results.push({ result: { name, id: p.call.id, text } });
     }
     hist.push({ role: 'user', parts: results });
   }
   if (fallback) return { ...fallback, tokens, cached, log };
+  if (near) return { ...near, tokens, cached, log };
   return { reply: 'Не получилось быстро подобрать сборку под эти условия. Попробуйте уточнить задачу или бюджет — или напишите нам в WhatsApp, подберём вручную.', build: null, tokens, cached, log, last: last && last.v.errs };
 }

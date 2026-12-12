@@ -269,9 +269,9 @@
 
   // ---------- разбор одного товара под шаг ----------
   // item: {n: название, cat: категория, p: цена}
-  const USED = /б\s?\/\s?у|б\.у\.?(\s|$)|(^|\s)бу(\s|$)|pulled|\bused\b|уценк|refurb/;
+  const USED = /б\s?\/\s?у|б\.у\.?(\s|$)|(^|\s)бу(\s|$)|pulled|\bused\b|refurb/;
   function parse(item) {
-    const f = parse0(item); if (f) f.used = USED.test(low(item.n)); return f;
+    const f = parse0(item); if (f) { const l = low(item.n); f.used = USED.test(l); if (/уценк/.test(l)) f.disc = true; } return f;
   }
   function parse0(item) {
     const l = low(item.n), c = item.cat;
@@ -389,7 +389,7 @@
     if (/x3d/.test(m.sfx)) t += 1.5; return Math.max(1, Math.min(10, t)); }
 
   // ---------- подписи характеристик для списка ----------
-  function tags(f) { const t = tags0(f); if (f.used) t.unshift('Б/У'); return t; }
+  function tags(f) { const t = tags0(f); if (f.used) t.unshift('Б/У'); if (f.disc) t.unshift('Уценка'); return t; }
   function tags0(f) {
     switch (f.slot) {
       case 'cpu': return [f.socket, f.igpu === false ? 'без графики' : f.igpu ? 'есть графика' : '', f.needCooler === true ? 'без кулера' : ''];
