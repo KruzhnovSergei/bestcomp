@@ -118,6 +118,46 @@ section.s{padding-bottom:72px}
 footer{border-top:1.5px solid var(--line)}
 footer .wrap{display:flex;flex-wrap:wrap;gap:12px 36px;justify-content:space-between;padding-top:28px;padding-bottom:28px;font:14px 'JetBrains Mono',monospace;color:var(--muted)}
 .test{background:var(--a3);color:#111;text-align:center;font:700 13px 'JetBrains Mono',monospace;padding:6px 12px}
+
+/* анимация сборки (цикл 10 с) */
+.shot.anim{background:radial-gradient(circle at 50% 45%,var(--slot),var(--panel) 70%)}
+.build{width:100%;height:100%;padding:4% 4% 0}
+.build .case{fill:var(--bg);stroke:var(--line);stroke-width:3}
+.build .caseline{stroke:var(--line);stroke-width:2;stroke-dasharray:4 6}
+.build .mb{fill:var(--slot);stroke:var(--line);stroke-width:2}
+.build .trace{fill:none;stroke:var(--dim);stroke-width:1.5;opacity:.6}
+.build .slot{fill:var(--track)}
+.build .chip{fill:var(--track);stroke:var(--dim);stroke-width:1.5}.build .chipin{fill:var(--a3)}
+.build .cooler,.build .gpu,.build .psu{fill:var(--panel);stroke:var(--muted);stroke-width:1.5}
+.build .ram{fill:var(--panel);stroke:var(--muted);stroke-width:1.2}
+.build .ssd{fill:var(--track);stroke:var(--muted);stroke-width:1.2}
+.build .fanring{fill:var(--bg);stroke:var(--dim);stroke-width:1.5}
+.build .blade{fill:none;stroke:var(--muted);stroke-width:2.2;stroke-linecap:round}
+.build .hub{fill:var(--dim)}
+.build .rgbfan .fanring{stroke:var(--a2);stroke-width:2.5}
+.build .cable{fill:none;stroke:var(--a1);stroke-width:3;stroke-linecap:round;stroke-dasharray:120;stroke-dashoffset:120;animation:cab 10s infinite}
+.build .c2{stroke:var(--a2)}
+.build .rgb{fill:var(--a2);opacity:0;animation:rgb 10s infinite}
+.build .gpulight{fill:var(--a1)}
+.build .okbg{fill:var(--ok)}.build .oktx{fill:var(--onA);font:700 11px 'JetBrains Mono',monospace;letter-spacing:1px}
+.build .spin{transform-box:view-box;animation:spin .9s linear infinite}
+.anim~.plate{bottom:-16px}
+.build .st{opacity:0;animation:10s infinite ease-out}
+.build .st1{animation-name:a1}.build .st2{animation-name:a2}.build .st3{animation-name:a3}.build .st4{animation-name:a4}.build .st5{animation-name:a5}
+.build .st6{animation-name:a6}.build .st7{animation-name:a7}.build .st8{animation-name:a8}.build .st9{animation-name:a9}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes a1{0%,3%{opacity:0;transform:translateX(-60px)}10%,92%{opacity:1;transform:none}100%{opacity:0}}
+@keyframes a2{0%,12%{opacity:0;transform:translateY(-50px)}18%,92%{opacity:1;transform:none}100%{opacity:0}}
+@keyframes a3{0%,20%{opacity:0;transform:translateY(-60px)}27%,92%{opacity:1;transform:none}100%{opacity:0}}
+@keyframes a4{0%,29%{opacity:0;transform:translateY(-40px)}35%,92%{opacity:1;transform:none}100%{opacity:0}}
+@keyframes a5{0%,37%{opacity:0;transform:translateX(80px)}45%,92%{opacity:1;transform:none}100%{opacity:0}}
+@keyframes a6{0%,47%{opacity:0;transform:translateY(60px)}54%,92%{opacity:1;transform:none}100%{opacity:0}}
+@keyframes a7{0%,55%{opacity:0;transform:translateX(40px)}60%,92%{opacity:1;transform:none}100%{opacity:0}}
+@keyframes a8{0%,61%{opacity:0;transform:translateX(30px)}67%,92%{opacity:1;transform:none}100%{opacity:0}}
+@keyframes a9{0%,78%{opacity:0;transform:translateY(8px)}82%,92%{opacity:1;transform:none}100%{opacity:0}}
+@keyframes cab{0%,68%{stroke-dashoffset:120}75%,92%{stroke-dashoffset:0}100%{stroke-dashoffset:0;opacity:0}}
+@keyframes rgb{0%,74%{opacity:0}78%,92%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.build .st,.build .rgb{animation:none;opacity:1}.build .cable{animation:none;stroke-dashoffset:0}.build .spin{animation:none}}
 @media (max-width:640px){.wrap{padding:0 16px}.hero{padding-top:20px;padding-bottom:70px}.chips>span{width:100%}.sun{right:-20px;top:-40px}.plate{left:8px}.tasks,.contacts{padding:20px}nav.nav{order:3;width:100%;font-size:12px;gap:6px 14px}.blist li span:first-child{width:86px}}
 </style>
 </head>
@@ -164,7 +204,21 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 36px;justify-content:space-bet
     </div>
     <div class="hero-r">
       <i class="sun" aria-hidden="true"></i>
-      <div class="shot" id="shot"><svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><circle cx="12" cy="16" r="2.5"/><path d="M9 6h6M9 9h6"/></svg></div>
+      <div class="shot anim" id="shot"><svg class="build" viewBox="0 0 400 470" preserveAspectRatio="xMidYMin meet" role="img" aria-label="Анимация: сборка компьютера по шагам">
+  <rect class="case" x="62" y="22" width="276" height="356" rx="12"/>
+  <path class="caseline" d="M280 22v356"/>
+  <g class="st st1"><rect class="mb" x="86" y="46" width="176" height="214" rx="4"/><path class="trace" d="M100 70h40v30M100 240h60v-20h40M240 70v60h-20M110 150h30"/><rect class="slot" x="96" y="196" width="150" height="6" rx="2"/><rect class="slot" x="96" y="226" width="150" height="5" rx="2"/></g>
+  <g class="st st2"><rect class="chip" x="142" y="86" width="44" height="44" rx="3"/><rect class="chipin" x="152" y="96" width="24" height="24" rx="2"/></g>
+  <g class="st st3"><rect class="cooler" x="128" y="72" width="72" height="72" rx="8"/><g class="spin" style="transform-origin:164px 108px"><circle cx="164" cy="108" r="30" class="fanring"/><path class="blade" d="M164 108 q4.5 -25.5 21.0 -16.5 M164 108 q25.5 4.5 16.5 21.0 M164 108 q-4.5 25.5 -21.0 16.5 M164 108 q-25.5 -4.5 -16.5 -21.0"/><circle cx="164" cy="108" r="6.6" class="hub"/></g></g>
+  <g class="st st4"><rect class="ram" x="214" y="66" width="9" height="92" rx="2"/><rect class="ram" x="230" y="66" width="9" height="92" rx="2"/><rect class="rgb ramlight" x="214" y="66" width="9" height="8" rx="2"/><rect class="rgb ramlight" x="230" y="66" width="9" height="8" rx="2"/></g>
+  <g class="st st5"><rect class="gpu" x="92" y="182" width="186" height="44" rx="5"/><rect class="rgb gpulight" x="92" y="182" width="186" height="4" rx="2"/><g class="spin" style="transform-origin:140px 204px"><circle cx="140" cy="204" r="17" class="fanring"/><path class="blade" d="M140 204 q2.5 -14.4 11.9 -9.4 M140 204 q14.4 2.5 9.4 11.9 M140 204 q-2.5 14.4 -11.9 9.4 M140 204 q-14.4 -2.5 -9.4 -11.9"/><circle cx="140" cy="204" r="3.7" class="hub"/></g><g class="spin" style="transform-origin:196px 204px"><circle cx="196" cy="204" r="17" class="fanring"/><path class="blade" d="M196 204 q2.5 -14.4 11.9 -9.4 M196 204 q14.4 2.5 9.4 11.9 M196 204 q-2.5 14.4 -11.9 9.4 M196 204 q-14.4 -2.5 -9.4 -11.9"/><circle cx="196" cy="204" r="3.7" class="hub"/></g><g class="spin" style="transform-origin:240px 204px"><circle cx="240" cy="204" r="17" class="fanring"/><path class="blade" d="M240 204 q2.5 -14.4 11.9 -9.4 M240 204 q14.4 2.5 9.4 11.9 M240 204 q-2.5 14.4 -11.9 9.4 M240 204 q-14.4 -2.5 -9.4 -11.9"/><circle cx="240" cy="204" r="3.7" class="hub"/></g></g>
+  <g class="st st6"><rect class="psu" x="86" y="300" width="124" height="58" rx="5"/><g class="spin" style="transform-origin:148px 329px"><circle cx="148" cy="329" r="20" class="fanring"/><path class="blade" d="M148 329 q3.0 -17.0 14.0 -11.0 M148 329 q17.0 3.0 11.0 14.0 M148 329 q-3.0 17.0 -14.0 11.0 M148 329 q-17.0 -3.0 -11.0 -14.0"/><circle cx="148" cy="329" r="4.4" class="hub"/></g></g>
+  <g class="st st7"><rect class="ssd" x="226" y="312" width="44" height="30" rx="3"/><path class="trace" d="M232 320h30M232 328h22"/></g>
+  <g class="st st8"><g class="spin rgbfan" style="transform-origin:309px 80px"><circle cx="309" cy="80" r="20" class="fanring"/><path class="blade" d="M309 80 q3.0 -17.0 14.0 -11.0 M309 80 q17.0 3.0 11.0 14.0 M309 80 q-3.0 17.0 -14.0 11.0 M309 80 q-17.0 -3.0 -11.0 -14.0"/><circle cx="309" cy="80" r="4.4" class="hub"/></g><g class="spin rgbfan" style="transform-origin:309px 140px"><circle cx="309" cy="140" r="20" class="fanring"/><path class="blade" d="M309 140 q3.0 -17.0 14.0 -11.0 M309 140 q17.0 3.0 11.0 14.0 M309 140 q-3.0 17.0 -14.0 11.0 M309 140 q-17.0 -3.0 -11.0 -14.0"/><circle cx="309" cy="140" r="4.4" class="hub"/></g><g class="spin rgbfan" style="transform-origin:309px 200px"><circle cx="309" cy="200" r="20" class="fanring"/><path class="blade" d="M309 200 q3.0 -17.0 14.0 -11.0 M309 200 q17.0 3.0 11.0 14.0 M309 200 q-3.0 17.0 -14.0 11.0 M309 200 q-17.0 -3.0 -11.0 -14.0"/><circle cx="309" cy="200" r="4.4" class="hub"/></g></g>
+  <path class="cable c1" d="M210 300 C210 270 250 270 262 250"/>
+  <path class="cable c2" d="M190 300 C190 260 160 250 160 226"/>
+  <g class="st st9"><rect class="okbg" x="110" y="270" width="180" height="22" rx="11"/><text class="oktx" x="200" y="285" text-anchor="middle">СОБРАНО · ПРОВЕРЕНО</text></g>
+</svg></div>
       <div class="plate"><span id="plT" style="font-size:12px;color:var(--muted)">Выберите игру или задачу</span><b id="plB">ИИ-подбор</b><span id="plS" style="font-size:11px;color:var(--dim)">совместимость проверит конфигуратор</span></div>
     </div>
   </section>
@@ -307,7 +361,6 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 36px;justify-content:space-bet
   try{if(!firebase.apps.length)firebase.initializeApp(window.SK_CONFIG.firebase);
     firebase.firestore().doc('sitecat/meta').get().then(d=>{const n=d.exists&&d.data().n;if(n>0)$('cnt').textContent=NF.format(n)}).catch(()=>{});
     BCPC.load().then(L=>{if(!L.length)return;const top=L.slice(0,8);
-      const withPh=top.find(x=>x.th);if(withPh)$('shot').innerHTML=`<img src="${esc(withPh.th)}" alt="${esc(withPh.n)}">`;
       const tier=x=>x.p>=70000?['ELITE','var(--a1)']:x.p>=45000?['PRO','var(--a2)']:['START','var(--a3)'];
       $('pcGrid').innerHTML=top.map(x=>{const t=tier(x);return `<a class="card pc" href="/pc/${encodeURIComponent(x.sn)}.html">
         <span class="tag" style="background:${t[1]}">${t[0]} · ${esc(BCPC.kind(x))}</span>
