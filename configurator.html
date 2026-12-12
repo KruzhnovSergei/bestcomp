@@ -81,6 +81,35 @@
 .empty{padding:28px;text-align:center;color:var(--muted)}
 .lnk{background:none;border:0;padding:6px 0;font:600 15px var(--f-body);color:var(--ink);text-decoration:underline;cursor:pointer;align-self:flex-start}
 .bar{display:none}
+.ai{flex:1 1 100%;box-sizing:border-box;min-width:0;max-width:100%;background:var(--dark);color:var(--paper);border-radius:18px;padding:20px 22px;display:flex;flex-direction:column;gap:14px}
+.ai[hidden]{display:none}
+.ai-h{display:flex;gap:14px;align-items:flex-start}
+.ai-badge{flex:none;width:44px;height:44px;border-radius:12px;background:var(--accent);color:var(--dark);display:grid;place-items:center;font:700 16px var(--f-display)}
+.ai-h b{font-family:var(--f-display);font-size:19px;font-weight:700;display:block}
+.ai-h small{color:var(--dmuted);font-size:14.5px;line-height:1.45;display:block;margin-top:4px}
+.ai-log{display:flex;flex-direction:column;gap:10px;max-height:420px;overflow:auto}
+.ai-log:empty{display:none}
+.ai-m{max-width:min(680px,92%);padding:10px 14px;border-radius:14px;line-height:1.5;font-size:15.5px;white-space:pre-wrap;word-break:break-word}
+.ai-m.u{align-self:flex-end;background:var(--accent);color:var(--dark);border-bottom-right-radius:4px}
+.ai-m.a{align-self:flex-start;background:#22262C;color:var(--paper);border-bottom-left-radius:4px}
+.ai-m.e{align-self:flex-start;background:#3A1F22;color:#FFD9DB}
+.ai-m .ai-b{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin-top:10px;padding-top:10px;border-top:1px solid var(--dline)}
+.ai-m .ai-b b{font-family:var(--f-display);font-size:17px}
+.ai-m .ai-b button{min-height:36px;padding:0 12px;border-radius:999px;border:1.5px solid var(--dline);background:transparent;color:var(--paper);font:600 14px var(--f-body);cursor:pointer}
+.ai-dots span{display:inline-block;width:7px;height:7px;margin-right:4px;border-radius:50%;background:var(--dmuted);animation:aid 1s infinite}
+.ai-dots span:nth-child(2){animation-delay:.15s}.ai-dots span:nth-child(3){animation-delay:.3s}
+@keyframes aid{0%,100%{opacity:.25}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.ai-dots span{animation:none;opacity:.7}}
+.ai-ex{display:flex;flex-wrap:wrap;gap:8px}
+.ai-ex button{min-height:38px;padding:0 14px;border-radius:999px;border:1.5px solid var(--dline);background:transparent;color:var(--paper);font:500 14.5px var(--f-body);cursor:pointer;text-align:left}
+.ai-ex button:hover{border-color:var(--accent)}
+.ai-f{display:flex;gap:8px;align-items:flex-end}
+.ai-f textarea{flex:1;min-width:0;min-height:48px;max-height:140px;resize:none;padding:12px 14px;border-radius:12px;border:1.5px solid var(--dline);background:#16191D;color:var(--paper);font:500 16px/1.4 var(--f-body)}
+.ai-f textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
+.ai-f .btn{flex:none;min-height:48px}
+.ai-foot{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:space-between}
+.ai-foot small{color:var(--dmuted);font-size:13px}
+.ai-foot .lnk{color:var(--paper);padding:0}
 @media (max-width:900px){
   .sum{position:static;max-width:none}
   .bar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--dark);color:var(--paper);padding:10px 16px calc(10px + env(safe-area-inset-bottom));align-items:center;justify-content:space-between;gap:12px}
@@ -92,6 +121,7 @@
   .pi-p{text-align:left}
   .pi-n,.sl-n{flex:1 1 calc(100% - 72px)}
   .wrap.cfg{padding-left:16px;padding-right:16px}
+  .ai{padding:16px}.ai-h small{font-size:14px}
 }
 </style>
 </head>
@@ -131,6 +161,18 @@
 </section>
 
 <div class="wrap cfg">
+  <section class="ai" id="ai" hidden aria-label="Подбор с помощью ИИ">
+    <div class="ai-h"><span class="ai-badge">ИИ</span><div><b>Подберём компьютер под вашу задачу</b><small>Напишите, для чего он нужен и какой бюджет. Нейросеть соберёт его из наших комплектующих, а конфигуратор проверит совместимость. Можно уточнять: «а подешевле?», «а с белым корпусом?».</small></div></div>
+    <div class="ai-log" id="aiLog" aria-live="polite"></div>
+    <div class="ai-ex" id="aiEx">
+      <button type="button">Для CS2 на 300 fps в Full HD, бюджет 70 000 сом</button>
+      <button type="button">Офисный компьютер для 1С и интернета до 30 000 сом</button>
+      <button type="button">Cyberpunk и GTA 5 на высоких, до 100 000 сом вместе с монитором</button>
+      <button type="button">Для монтажа видео, бюджет 150 000 сом</button>
+    </div>
+    <form class="ai-f" id="aiF"><textarea id="aiQ" rows="1" maxlength="600" placeholder="Например: для Valorant и учёбы, до 60 000 сом" aria-label="Ваша задача и бюджет"></textarea><button class="btn btn-accent" type="submit" id="aiSend">Подобрать</button></form>
+    <div class="ai-foot"><small>Подбор ориентировочный: цены и наличие уточним при заказе.</small><button class="lnk" id="aiNew" type="button" hidden>Начать заново</button></div>
+  </section>
   <div class="slots" id="slots" aria-live="polite"></div>
   <aside class="sum" id="sum" aria-label="Итог сборки">
     <h2>Ваша сборка</h2>
@@ -173,7 +215,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="config.js"></script>
-<script src="cfg-lib.js?v=7"></script>
+<script src="cfg-lib.js?v=8"></script>
 <script>
 (function(){
   const C=window.CFG, WA='996707198806', PAGE=40;
@@ -186,7 +228,8 @@
   async function keyOf(raw){const b=new Uint8Array(await crypto.subtle.digest('SHA-1',new TextEncoder().encode(String(raw))));let s='';for(const c of b)s+=String.fromCharCode(c);return btoa(s).replace(/[^a-z0-9]/gi,'').toLowerCase().slice(0,6).padEnd(6,'0')}
   const ICON='<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6"/></svg>';
 
-  let ITEMS=[], BY={}, PHOTO={}, build={}, KEYS=false;
+  let ITEMS=[], BY={}, PHOTO={}, build={}, KEYS=false, readyRes;
+  const ready=new Promise(r=>readyRes=r);
   const SL=Object.fromEntries(C.SLOTS.map(s=>[s.id,s]));
 
   // ---------- что подходит в слот ----------
@@ -257,6 +300,7 @@
     const L=['Здравствуйте! Хочу собрать компьютер:'];
     for(const s of C.SLOTS){const v=build[s.id];if(v)L.push(`• ${s.name}: ${cleanN(v.x.n)}${(v.q||1)>1?' × '+v.q:''} — ${money(v.x.p*(v.q||1))}${v.x.st?'':' (под заказ)'}`)}
     if(L.length===1)L.push('(пока ничего не выбрал — помогите подобрать)');
+    const task=(AIC.find(m=>m.role==='user')||{}).text;if(task)L.splice(1,0,'Задача: '+task.slice(0,200));
     L.push(`Итого: ${money(tot)}`);
     const e=list.filter(c=>c.lvl!=='info');if(e.length)L.push('Сайт предупредил: '+e.map(c=>c.t).join(' '));
     const h=hashStr();if(h)L.push('Сборка: https://bestcomp.kg/configurator.html#'+h);
@@ -318,6 +362,46 @@
   $('share').onclick=async()=>{const u='https://bestcomp.kg/configurator.html#'+hashStr();
     try{if(navigator.share&&matchMedia('(max-width:700px)').matches){await navigator.share({title:'Моя сборка ПК — Bestcomp',url:u});return}await navigator.clipboard.writeText(u);$('shareMsg').hidden=false;setTimeout(()=>$('shareMsg').hidden=true,3000)}catch(e){prompt('Ссылка на сборку:',u)}};
 
+  // ---------- ИИ-консультант ----------
+  const AI=(window.SK_CONFIG||{}).ai;let AIC=[],aiBusy=false;
+  try{AIC=JSON.parse(sessionStorage.getItem('bc_ai')||'[]')}catch(e){AIC=[]}
+  function aiSave(){try{sessionStorage.setItem('bc_ai',JSON.stringify(AIC.slice(-20)))}catch(e){}}
+  function aiRender(){
+    $('aiLog').innerHTML=AIC.map((m,i)=>m.role==='user'?`<div class="ai-m u">${esc(m.text)}</div>`:
+      `<div class="ai-m ${m.role==='err'?'e':'a'}">${esc(m.text)}${m.total?`<div class="ai-b"><span>Сборка</span><b>${money(m.total)}</b><button type="button" data-aiview>Посмотреть сборку</button></div>`:''}</div>`).join('')+
+      (aiBusy?'<div class="ai-m a"><span class="ai-dots" aria-label="Подбираю"><span></span><span></span><span></span></span> Подбираю…</div>':'');
+    $('aiEx').hidden=AIC.length>0;$('aiNew').hidden=!AIC.length;$('aiSend').disabled=aiBusy;
+    const L=$('aiLog');L.scrollTop=L.scrollHeight;
+  }
+  function curBuild(){const o={};for(const [id,v] of Object.entries(build))if(v&&v.x.k)o[id]=v.x.k;if(build.ram)o.ram_qty=build.ram.q||1;return o}
+  function applyBuild(b){const byK=new Map(ITEMS.filter(x=>x.f&&x.k).map(x=>[x.k,x]));let miss=0;const nb={};
+    for(const s of C.SLOTS){const k=b[s.id];if(!k)continue;const x=byK.get(k);if(x&&inSlot(s.id,x))nb[s.id]={x,q:s.id==='ram'?(+b.ram_qty||1):1};else miss++}
+    build=nb;render();return miss}
+  async function aiSend(text){
+    text=text.trim();if(!text||aiBusy)return;
+    AIC.push({role:'user',text});aiBusy=true;aiRender();aiSave();
+    const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),90000);
+    try{
+      await ready;
+      const r=await fetch(AI.replace(/\/$/,'')+'/chat',{method:'POST',headers:{'content-type':'application/json'},signal:ctl.signal,
+        body:JSON.stringify({messages:AIC.filter(m=>m.role!=='err').map(m=>({role:m.role,text:m.text})),build:curBuild()})});
+      const j=await r.json().catch(()=>({}));
+      if(!r.ok||!j.reply)throw new Error(j.error||'Консультант не ответил — попробуйте ещё раз.');
+      let note='';if(j.build){const miss=applyBuild(j.build);if(miss)note='\n\n(Часть позиций только что обновилась в каталоге — проверьте сборку ниже.)'}
+      const tot=j.build?Object.values(build).reduce((a,v)=>a+v.x.p*(v.q||1),0):0;
+      AIC.push({role:'assistant',text:j.reply+note,total:tot});
+    }catch(e){AIC.push({role:'err',text:e.name==='AbortError'?'Консультант думает слишком долго — попробуйте ещё раз.':String(e.message||e)})}
+    clearTimeout(tm);aiBusy=false;aiRender();aiSave();
+  }
+  if(AI){$('ai').hidden=false;aiRender();
+    $('aiF').onsubmit=e=>{e.preventDefault();const q=$('aiQ');const t=q.value;q.value='';q.style.height='';aiSend(t)};
+    $('aiQ').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('aiF').requestSubmit()}};
+    $('aiQ').oninput=e=>{const t=e.target;t.style.height='';t.style.height=Math.min(t.scrollHeight,140)+'px'};
+    $('aiEx').onclick=e=>{const b=e.target.closest('button');if(b)aiSend(b.textContent)};
+    $('aiNew').onclick=()=>{AIC=[];aiSave();aiRender();$('aiQ').focus()};
+    $('aiLog').onclick=e=>{if(e.target.closest('[data-aiview]'))$('slots').scrollIntoView({behavior:'smooth',block:'start'})};
+  }
+
   // ---------- загрузка ----------
   async function load(){
     try{
@@ -336,8 +420,9 @@
       const clsP=fetch('data/cls.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null);
       if(window.crypto&&crypto.subtle){for(const x of ITEMS){x.k=await keyOf(x.n);x.href='p/'+slugN(cleanN(x.n))+'-'+x.k+'.html'}
         const cls=await clsP;if(cls&&cls.i){CLS=cls.i;for(const s of C.SLOTS)BY[s.id]=ITEMS.filter(x=>inSlot(s.id,x))}
-        KEYS=true;restore();render()}
+        KEYS=true;restore();render();readyRes()}
     }catch(e){
+      readyRes();
       $('upd').textContent='Не удалось загрузить цены. Обновите страницу или позвоните нам: +996 707 198 806';
     }
   }

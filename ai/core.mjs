@@ -87,7 +87,7 @@ export function validate(cat, a, opt = {}) {
   if (budget > 0 && total > budget) errs.push(`Сумма ${money(total)} больше бюджета ${money(budget)} на ${money(total - budget)} — замените что-то на более дешёвое.`);
   return { ok: !errs.length, errs: [...new Set(errs)], warns: [...new Set(warns)], total, b };
 }
-const buildLines = b => SLOT_IDS.filter(id => b[id]).map(id => `${SLOT_NAME[id]}: ${b[id].x.n} — ${money(b[id].x.p)}${b[id].q > 1 ? ' × ' + b[id].q : ''} [${b[id].x.k}]`).join('\n');
+const buildLines = b => SLOT_IDS.filter(id => b[id]).map(id => `${SLOT_NAME[id]}: ${b[id].x.n} — ${money(b[id].x.p)}${b[id].q > 1 ? ' × ' + b[id].q : ''}${b[id].x.st ? '' : ' (под заказ, 3–4 часа)'} [${b[id].x.k}]`).join('\n');
 
 // ---------- инструменты для модели ----------
 const TOOLS = [
@@ -215,6 +215,7 @@ export async function consult(env, cat, messages, build) {
   const allowUsed = messages.some(m => m.role !== 'assistant' && /б\s?\/\s?у|\bбу\b|б\.у|used|подерж|не нов/i.test(m.text));
   let warned = false, fallback = null, near = null, auto = null, searches = 0;
   const nClient = hist.length;
+  const wantMon = messages.some(m => m.role !== 'assistant' && /монитор|monitor|экран|дисплей/i.test(m.text));
   const call = (env.AI_PROVIDER || 'gemini') === 'openai' ? callOpenAI : callGemini;
   const log = []; let tokens = 0, cached = 0, last = null;
   for (let turn = 0; turn < MAX_TURNS; turn++) {
@@ -231,7 +232,7 @@ export async function consult(env, cat, messages, build) {
     for (const p of calls) {
       const { name, args } = p.call; let text;
       if (name === 'auto_build') {
-        const r = autoBuild(cat, { ...args, used_ok: allowUsed && !!args.used_ok });
+        const r = autoBuild(cat, { ...args, used_ok: allowUsed && !!args.used_ok, monitor: wantMon ? args.monitor : 'none' });
         if (r.ok) {
           const v = validate(cat, { ...r.build, budget: 0 }, { allowUsed: true }); auto = { r, v };
           text = `Лучший вариант (${r.profile}) за ${money(r.total)}:\n` + buildLines(v.b) + `\nОриентировочно (FHD): CS2/Valorant ~${r.fps.esports} fps на низких-средних, тяжёлые игры ~${r.fps.aaa} fps на высоких. Это грубая оценка ±20%.\nЧтобы показать клиенту, вызови propose_build с этими ключами (ram_qty: ${r.build.ram_qty}); можешь заменить отдельные детали по пожеланиям клиента.`;
@@ -270,7 +271,9 @@ export async function consult(env, cat, messages, build) {
       const { parts } = await call(env, system, h2, true);
       const out = { ...auto.r.build }, reply = parts.map(p => p.text || '').join('').replace(/\*\*/g, '').trim();
       log.push('показан вариант auto_build');
-      if (reply) return { reply, build: out, total: auto.r.total, warns: auto.v.warns, tokens, cached, log };
+      const g = auto.v.b.gpu ? auto.v.b.gpu.x.n.replace(/^(видеокарта|vga( card)?)\s*/i, '').slice(0, 40) : 'встроенная графика';
+      const canned = `Подобрал сборку за ${money(auto.r.total)}: ${auto.v.b.cpu.x.n.replace(/^(процессор|cpu)\s*/i, '').slice(0, 40)}, ${g}.${auto.v.b.gpu ? ` Ориентировочно в Full HD: CS2 — около ${auto.r.fps.esports} fps, тяжёлые игры — около ${auto.r.fps.aaa} fps на высоких.` : ''}`;
+      return { reply: reply && reply.length > 40 && !/^[{\[]/.test(reply) ? reply : canned, build: out, total: auto.r.total, warns: auto.v.warns, tokens, cached, log };
     } catch (e) {}
   }
   if (near) return { ...near, tokens, cached, log };
