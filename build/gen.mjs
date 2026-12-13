@@ -356,6 +356,7 @@ const kind = x => { const n = String(x.n || '').toLowerCase(); if (/офис|off
 const rkK = { 'Игровой': 0, 'Рабочая станция': 1, 'Компьютер': 2, 'Офисный': 3 };
 const pcs = (data.pcs || []).filter(x => x && x.sn && x.p > 0).map((x, i) => ({ ...x, _i: i })).sort((a, b) => (rkK[kind(a)] ?? 2) - (rkK[kind(b)] ?? 2) || a._i - b._i);
 const PH = '<div class="pc-ph" aria-hidden="true"><svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"/><circle cx="12" cy="16" r="2.5"/><path d="M9 6h6M9 9h6"/></svg></div>';
+const pcData = (x, img) => { const o = {}; for (const [k, v] of Object.entries(x)) if (k !== 'th' && k !== '_i' && !(typeof v === 'string' && v.startsWith('data:'))) o[k] = v; if (img) o.img = '/pc/' + encodeURIComponent(x.sn) + '.jpg'; return o; };
 const pcCard = x => `<a class="pc pc-card" href="pc/${encodeURIComponent(x.sn)}.html">
       <div class="pc-img">${x.th ? `<img src="pc/${encodeURIComponent(x.sn)}.jpg" alt="${esc(x.n)}" loading="lazy">` : PH}<span class="pc-kind">${kind(x)}</span></div>
       <div class="pc-body"><h3>${esc(x.n)}</h3>${x.cfg ? `<p class="pc-cfg">${esc(x.cfg)}</p>` : ''}
@@ -376,7 +377,7 @@ for (const x of pcs) {
     .replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${esc(desc)}">\n<link rel="canonical" href="${SITE}/${url}">\n<meta property="og:title" content="${esc(title)}">\n<meta property="og:description" content="${esc(desc)}">\n<meta property="og:url" content="${SITE}/${url}">\n` + ld.map(o => `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', ...o }).replace(/</g, '\\u003c')}</script>`).join('\n'))
     .replace(/<meta property="og:image" content="[^"]*">/, `<meta property="og:image" content="${img || SITE + '/logo-600.jpg?v=3'}">`)
     .replace('<div id="pc"><p style="color:var(--muted)">Загружаю…</p></div>', `<div id="pc">${pre}</div>`)
-    .replace('<script src="https://www.gstatic.com/firebasejs', `<script>window.BC_SN=${JSON.stringify(x.sn)}</script>\n<script src="https://www.gstatic.com/firebasejs`);
+    .replace('<script src="config.js"></script>', `<script>window.BC_SN=${JSON.stringify(x.sn)};window.BC_PC=${JSON.stringify(pcData(x, img)).replace(/</g, '\\u003c')}</script>\n<script src="config.js"></script>`);
   write(url, h);
   urls.push([url, 0.8]);
 }
