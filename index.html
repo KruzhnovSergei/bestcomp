@@ -30,6 +30,9 @@
 [data-theme=red]{--bg:#0B0506;--panel:#16090B;--slot:#210E11;--line:#3A1A1E;--track:#2C1316;--text:#F7ECEC;--muted:#CBA9AB;--dim:#937174;--a1:#FF1F3D;--a2:#FF7A7A;--a3:#FFC23D;--ok:#8BE39A;--onA:#14060A;--glow1:rgba(255,31,61,.30);--glow2:rgba(255,122,122,.14);--grid:rgba(255,31,61,.5);--bar:rgba(11,5,6,.6);--dot:transparent;--r:2px;--rb:4px}
 [data-theme=cyber]{--bg:#08090A;--panel:#111314;--slot:#191C1E;--line:#2B3033;--track:#22272A;--text:#F2F4F5;--muted:#AEB5B9;--dim:#787F84;--a1:#FCEE0A;--a2:#00F0FF;--a3:#FF3B6B;--ok:#7CF29A;--onA:#0A0A08;--glow1:rgba(252,238,10,.20);--glow2:rgba(0,240,255,.16);--grid:rgba(252,238,10,.45);--bar:rgba(8,9,10,.6);--dot:transparent;--r:0px;--rb:0px}
 [data-theme=steel]{--bg:#0C0D0F;--panel:#15171A;--slot:#1E2125;--line:#30343A;--track:#262A2F;--text:#F4F5F7;--muted:#B3B8BF;--dim:#7D838B;--a1:#E6E8EC;--a2:#9FB4C7;--a3:#F5B700;--ok:#8FE0B0;--onA:#0C0D0F;--glow1:rgba(230,232,236,.12);--glow2:rgba(159,180,199,.12);--grid:rgba(230,232,236,.3);--bar:rgba(12,13,15,.6);--dot:transparent;--r:6px;--rb:10px}
+[data-theme=light]{--bg:#F3F4F6;--panel:#FFFFFF;--slot:#ECEEF2;--line:#D8DCE3;--track:#E2E5EA;--text:#16181D;--muted:#4F5662;--dim:#767D88;--a1:#D9480F;--a2:#1864AB;--a3:#B35C00;--ok:#2B8A3E;--onA:#FFFFFF;--glow1:rgba(217,72,15,.10);--glow2:rgba(24,100,171,.10);--grid:rgba(24,100,171,.28);--bar:rgba(255,255,255,.8);--dot:transparent;--r:8px;--rb:14px;color-scheme:light}
+[data-theme=light] .msg.e{background:#FFE3E3;color:#9B1C1C}
+[data-theme=light] .sun{opacity:.35}
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
 body{margin:0;background-color:var(--bg);color:var(--text);font:16px/1.5 var(--body);transition:background-color .3s}
@@ -235,6 +238,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 36px;justify-content:space-bet
     <button class="tb" type="button" data-t="red"><s style="background:linear-gradient(135deg,#FF1F3D 50%,#FF7A7A 50%)"></s>Красный</button>
     <button class="tb" type="button" data-t="cyber"><s style="background:linear-gradient(135deg,#FCEE0A 50%,#00F0FF 50%)"></s>Киберпанк</button>
     <button class="tb" type="button" data-t="steel"><s style="background:linear-gradient(135deg,#E6E8EC 50%,#9FB4C7 50%)"></s>Сталь</button>
+    <button class="tb" type="button" data-t="light"><s style="background:linear-gradient(135deg,#FFFFFF 50%,#D9480F 50%);box-shadow:0 0 0 1px #888"></s>Светлый</button>
     <div class="sp-h">Фон</div>
     <button class="tb bgb" type="button" data-bg="synth">Синтвейв</button>
     <button class="tb bgb" type="button" data-bg="glow">Свечение</button>
