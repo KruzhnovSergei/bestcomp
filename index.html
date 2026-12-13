@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru">
+<html lang="ru" data-theme="classic">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -17,197 +17,514 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=3">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="site.css?v=2611161121">
-<script>try{(function(d,L,q){if(/[?&]nd=0/.test(q))L.removeItem('bc_nd');else if(/[?&]nd=1/.test(q))L.setItem('bc_nd','1');if(!L.getItem('bc_nd'))return;var h=d.documentElement,t=L.getItem('bc_th');h.classList.add('nd');h.setAttribute('data-theme',t||'classic');h.setAttribute('data-bg',L.getItem('bc_bg')||'synth');d.write('<link rel="stylesheet" href="/nd.css?v=5">');d.addEventListener('DOMContentLoaded',function(){var D=d.createElement('div');D.className='decor';D.setAttribute('aria-hidden','true');D.innerHTML='<i class="g1"></i><i class="g2"></i><i class="floor"></i><i class="bgx"></i><i class="bgy"></i>';d.body.insertBefore(D,d.body.firstChild);d.querySelectorAll('a[href]').forEach(function(a){if(a.host===location.host&&(a.pathname==='/'||a.pathname==='/index.html'))a.pathname='/new.html'})})})(document,localStorage,location.search)}catch(e){}</script>
-<script>try{if(localStorage.getItem('bc_nd'))location.replace('/new.html'+location.hash)}catch(e){}</script>
+<link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Exo+2:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Unbounded:wght@600;800&family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
+<script>try{var t=localStorage.getItem('bc_th');var g=localStorage.getItem('bc_bg');document.documentElement.dataset.bg=g||'circuit';if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="bg.css?v=2">
+<style>
+:root,[data-theme=neon]{--bg:#07060D;--panel:#110E1F;--slot:#1A1630;--line:#2A2547;--track:#241F3D;--text:#ECEAF6;--muted:#A9A4C4;--dim:#7A7596;--a1:#FF2E88;--a2:#2CF5E8;--a3:#FFC83D;--ok:#6FF5A4;--onA:#07060D;--glow1:rgba(255,46,136,.30);--glow2:rgba(44,245,232,.20);--grid:rgba(255,46,136,.55);--dot:rgba(255,255,255,.05);--bar:rgba(7,6,13,.6);--display:'Russo One',sans-serif;--body:'Exo 2',system-ui,sans-serif;--dw:400;--r:4px;--rb:6px}
+[data-theme=lava]{--bg:#0F0805;--panel:#1B100B;--slot:#26160F;--line:#3D2419;--track:#33201A;--text:#F7EEE9;--muted:#CDB2A5;--dim:#97786A;--a1:#FF5A1F;--a2:#FFC23D;--a3:#FF2E55;--ok:#9BE38A;--onA:#140904;--glow1:rgba(255,90,31,.32);--glow2:rgba(255,46,85,.20);--grid:rgba(255,140,40,.5);--dot:rgba(255,200,150,.05);--bar:rgba(15,8,5,.6)}
+[data-theme=toxic]{--bg:#050A06;--panel:#0C160F;--slot:#122017;--line:#1E3625;--track:#17291C;--text:#E7F6EA;--muted:#A3C2AA;--dim:#6C8C73;--a1:#9BFF2E;--a2:#2EFFB0;--a3:#F5FF5C;--ok:#2EFFB0;--onA:#061006;--glow1:rgba(155,255,46,.22);--glow2:rgba(46,255,176,.16);--grid:rgba(155,255,46,.45);--dot:rgba(155,255,46,.06);--bar:rgba(5,10,6,.6);--r:2px;--rb:2px}
+[data-theme=classic]{--bg:#14161A;--panel:#1D2026;--slot:#262A31;--line:#343943;--track:#2C3038;--text:#F3F2EE;--muted:#C9CCD1;--dim:#8E949D;--a1:#F5B700;--a2:#FFD95C;--a3:#7FD1FF;--ok:#7EE2A8;--onA:#14161A;--glow1:rgba(245,183,0,.20);--glow2:rgba(127,209,255,.12);--grid:rgba(245,183,0,.35);--dot:rgba(255,255,255,.04);--bar:rgba(20,22,26,.6);--r:12px;--rb:20px}
+[data-theme=ice]{--bg:#050A12;--panel:#0B1522;--slot:#111F31;--line:#1C3048;--track:#16273B;--text:#E8F2FB;--muted:#A2B6CB;--dim:#6E8399;--a1:#3DB8FF;--a2:#9BE7FF;--a3:#C9A2FF;--ok:#6FF5C8;--onA:#04101C;--glow1:rgba(61,184,255,.28);--glow2:rgba(155,231,255,.16);--grid:rgba(61,184,255,.5);--bar:rgba(5,10,18,.6);--dot:transparent;--r:10px;--rb:16px}
+[data-theme=ultra]{--bg:#09050F;--panel:#130B1F;--slot:#1C112E;--line:#2E1E47;--track:#25183B;--text:#F1EAFB;--muted:#B8A7CF;--dim:#80709A;--a1:#A855F7;--a2:#F0ABFC;--a3:#5EEAD4;--ok:#86EFAC;--onA:#0B0414;--glow1:rgba(168,85,247,.32);--glow2:rgba(240,171,252,.16);--grid:rgba(168,85,247,.55);--bar:rgba(9,5,15,.6);--dot:transparent;--r:8px;--rb:14px}
+[data-theme=red]{--bg:#0B0506;--panel:#16090B;--slot:#210E11;--line:#3A1A1E;--track:#2C1316;--text:#F7ECEC;--muted:#CBA9AB;--dim:#937174;--a1:#FF1F3D;--a2:#FF7A7A;--a3:#FFC23D;--ok:#8BE39A;--onA:#14060A;--glow1:rgba(255,31,61,.30);--glow2:rgba(255,122,122,.14);--grid:rgba(255,31,61,.5);--bar:rgba(11,5,6,.6);--dot:transparent;--r:2px;--rb:4px}
+[data-theme=cyber]{--bg:#08090A;--panel:#111314;--slot:#191C1E;--line:#2B3033;--track:#22272A;--text:#F2F4F5;--muted:#AEB5B9;--dim:#787F84;--a1:#FCEE0A;--a2:#00F0FF;--a3:#FF3B6B;--ok:#7CF29A;--onA:#0A0A08;--glow1:rgba(252,238,10,.20);--glow2:rgba(0,240,255,.16);--grid:rgba(252,238,10,.45);--bar:rgba(8,9,10,.6);--dot:transparent;--r:0px;--rb:0px}
+[data-theme=steel]{--bg:#0C0D0F;--panel:#15171A;--slot:#1E2125;--line:#30343A;--track:#262A2F;--text:#F4F5F7;--muted:#B3B8BF;--dim:#7D838B;--a1:#E6E8EC;--a2:#9FB4C7;--a3:#F5B700;--ok:#8FE0B0;--onA:#0C0D0F;--glow1:rgba(230,232,236,.12);--glow2:rgba(159,180,199,.12);--grid:rgba(230,232,236,.3);--bar:rgba(12,13,15,.6);--dot:transparent;--r:6px;--rb:10px}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background-color:var(--bg);color:var(--text);font:16px/1.5 var(--body);transition:background-color .3s}
+a{color:inherit}
+img{max-width:100%}
+.wrap{max-width:1240px;margin:0 auto;padding:0 24px}
+.mono{font-family:'JetBrains Mono',monospace}
+.disp{font-family:var(--display);font-weight:var(--dw);text-transform:uppercase;line-height:1.02;margin:0}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:var(--r);border:1.5px solid transparent;text-decoration:none;font:700 15px var(--body);cursor:pointer}
+.btn-a{background:var(--a1);color:var(--onA)}
+.btn-line{border-color:var(--line);color:var(--text);background:var(--bar)}
+.btn-ok{background:var(--ok);color:var(--onA)}
+.card{background:var(--panel);border:1.5px solid var(--line);border-radius:var(--rb)}
+.muted{color:var(--muted)}
+.hero-zone{position:relative}
+.sun{position:absolute;display:block;right:-50px;top:-70px;width:82%;aspect-ratio:1/1;border-radius:50%;pointer-events:none;background:linear-gradient(180deg,var(--a2),var(--a1));opacity:.9;-webkit-mask-image:repeating-linear-gradient(180deg,#000 0 26px,transparent 26px 34px);mask-image:repeating-linear-gradient(180deg,#000 0 26px,transparent 26px 34px)}
+.sidepick{position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:60;display:flex;align-items:flex-start;font-family:'JetBrains Mono',monospace}
+.sp-tab{writing-mode:vertical-rl;transform:rotate(180deg);display:flex;align-items:center;gap:8px;padding:16px 9px;background:var(--a1);color:var(--onA);border:0;border-radius:0 10px 10px 0;font:700 13px 'JetBrains Mono',monospace;letter-spacing:2px;text-transform:uppercase;cursor:pointer;box-shadow:0 0 18px var(--glow1)}
+.sp-tab:hover,.sidepick.open .sp-tab{filter:brightness(1.12)}
+.sp-tab i{width:12px;height:12px;border-radius:50%;background:var(--onA);opacity:.85}
+.sp-body{display:none;width:170px;max-height:78vh;overflow:auto;background:var(--panel);border:1.5px solid var(--line);border-right:0;border-radius:8px 0 0 8px;padding:6px;scrollbar-width:thin}
+.sidepick.open .sp-body{display:block}
+.sp-h{font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:1px;margin:6px 6px 3px}
+.tb{display:flex;align-items:center;gap:7px;width:100%;min-height:26px;padding:0 6px;border:0;border-radius:4px;background:transparent;color:var(--muted);font:500 12px 'JetBrains Mono',monospace;text-align:left;cursor:pointer}
+.tb:hover{background:var(--slot);color:var(--text)}
+.tb[aria-pressed=true]{background:var(--slot);color:var(--text);box-shadow:inset 2px 0 0 var(--a1)}
+.tb s{width:11px;height:11px;border-radius:50%;flex:none;display:block}
+header.top{position:relative}
+header.top .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:14px 30px;padding-top:18px;padding-bottom:18px}
+.logo{display:flex;align-items:center;gap:12px;text-decoration:none;font-family:var(--display);font-weight:var(--dw);font-size:22px;letter-spacing:2px}
+.logo i{width:40px;height:40px;background:var(--a1);border-radius:var(--r);display:grid;place-items:center}
+nav.nav{flex:1 1 auto;display:flex;flex-wrap:wrap;gap:6px 22px;font:500 14px 'JetBrains Mono',monospace;text-transform:uppercase;letter-spacing:1px}
+nav.nav a{text-decoration:none}
+nav.nav a:hover{color:var(--a2)}
+.phone{border-color:var(--a2);color:var(--a2);font-family:'JetBrains Mono',monospace;background:var(--bar)}
+.hero{position:relative;display:flex;flex-wrap:wrap;gap:40px;align-items:flex-start;padding-top:40px;padding-bottom:110px}
+.hero-l{flex:1 1 560px;min-width:0;display:flex;flex-direction:column;gap:20px}
+.hero .hero-t{font-size:clamp(44px,7vw,76px)}
+.hero .hero-t em{font-style:normal;color:var(--a1)}
+.chips{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.chips>span{width:84px;font:500 12px 'JetBrains Mono',monospace;color:var(--dim)}
+.chip{min-height:44px;padding:0 15px;border:1.5px solid var(--line);border-radius:var(--r);background:var(--bar);color:var(--text);font:700 15px 'Exo 2',sans-serif;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--a2);border-color:var(--a2);color:var(--onA)}
+.chip.w[aria-pressed=true]{background:var(--a1);border-color:var(--a1)}
+.ask{display:flex;flex-wrap:wrap;gap:10px;padding:10px}
+.ask input{flex:1 1 240px;min-width:0;min-height:52px;border:0;background:transparent;color:var(--text);font:500 17px 'Exo 2',sans-serif;padding:0 12px}
+.ask input:focus{outline:2px solid var(--a2);outline-offset:2px;border-radius:var(--r)}
+.ask .btn{min-height:52px;text-transform:uppercase;letter-spacing:1px}
+.hero-r{flex:1 1 400px;min-width:0;position:relative;margin-top:40px}
+@media (min-width:900px){.hero-r{position:sticky;top:24px}}
+.shot{position:relative;width:100%;aspect-ratio:1/1;border-radius:var(--rb);background:var(--slot);border:1.5px solid var(--line);overflow:hidden;display:grid;place-items:center;color:var(--dim)}
+.shot img{width:100%;height:100%;object-fit:cover}
+.plate{position:absolute;left:-14px;bottom:24px;background:var(--bg);border:1.5px solid var(--a2);border-radius:var(--r);padding:12px 16px;display:flex;flex-direction:column;gap:2px;font-family:'JetBrains Mono',monospace;max-width:80%}
+.plate b{font-size:22px;color:var(--a2)}
+.ai{margin-top:4px;display:none;flex-direction:column;gap:10px;padding:14px;max-height:min(72vh,680px)}
+#log{overflow-y:auto;min-height:0;flex:1 1 auto;padding-right:4px;scroll-behavior:smooth}
+.old summary{cursor:pointer;list-style:none;display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;color:var(--muted);font-size:14px;margin-top:8px}
+.old summary::-webkit-details-marker{display:none}
+.old summary b{color:var(--text);font-family:var(--display);font-weight:var(--dw)}
+.old summary span{color:var(--a2);text-decoration:underline}
+.ai.on{display:flex}
+.msg{max-width:100%;padding:10px 14px;border-radius:var(--r);white-space:pre-wrap;word-break:break-word;font-size:15.5px}
+.msg.u{align-self:flex-end;background:var(--a2);color:var(--onA);max-width:85%}
+.msg.a{background:var(--slot)}
+.msg.e{background:#3A1F22;color:#FFD9DB}
+.blist{margin:10px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:4px;font-size:14px;white-space:normal}
+.blist li{display:flex;gap:8px;justify-content:space-between;border-bottom:1px dashed var(--line);padding:4px 0}
+.blist li span:first-child{color:var(--muted);flex:none;width:110px}
+.blist li span:nth-child(2){flex:1;min-width:0}
+.btot{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:10px;white-space:normal}
+.btot b{font-family:var(--display);font-weight:var(--dw);font-size:20px;margin-right:auto}
+.nbs{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px;margin-top:10px;white-space:normal}
+.nb{display:flex;flex-direction:column;gap:4px;padding:10px;border:1.5px solid var(--line);border-radius:var(--r);font-size:13.5px;line-height:1.35;background:var(--panel)}
+.nb img{width:100%;aspect-ratio:4/3;object-fit:contain;background:#fff;border-radius:var(--r)}
+.nb b{font-size:16px;margin-top:auto}
+.follow{display:flex;gap:8px}
+.kit{border:1.5px solid var(--a1);border-radius:var(--r);padding:10px 12px;display:flex;flex-direction:column;gap:8px;font-size:14px;background:var(--bg)}
+.kit .row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px}
+.kit .row b{font-family:var(--display);font-weight:var(--dw)}
+.kit details summary{cursor:pointer;color:var(--a2)}
+.kit ul{list-style:none;margin:6px 0 0;padding:0;display:flex;flex-direction:column;gap:3px}
+.kit li{display:flex;gap:8px;justify-content:space-between;border-bottom:1px dashed var(--line);padding:3px 0}
+.kit li span:first-child{flex:1;min-width:0}
+.kit .x{border:0;background:none;color:var(--muted);cursor:pointer;font-size:16px;line-height:1;padding:0 4px}
+.kit .tot{margin-left:auto;font-size:18px}
+.kit .btn{min-height:40px;padding:0 14px;font-size:14px}
+.nb .add{margin-top:6px;min-height:36px;border-radius:var(--r);border:1.5px solid var(--a1);background:transparent;color:var(--text);font:700 13px var(--body);cursor:pointer}
+.nb .add[aria-pressed=true]{background:var(--a1);color:var(--onA)}
+.follow input{flex:1;min-width:0;min-height:46px;border:1.5px solid var(--line);border-radius:var(--r);background:var(--bg);color:var(--text);padding:0 12px;font:500 15px var(--body)}
+.dots{display:inline-flex;gap:4px}.dots i{width:7px;height:7px;border-radius:50%;background:var(--muted);animation:d 1s infinite}.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes d{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.dots i{animation:none}html{scroll-behavior:auto}}
+section.s{padding-bottom:72px}
+.s-h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:26px}
+.s-h h2{font-size:clamp(30px,4vw,40px)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+.pc{display:flex;flex-direction:column;gap:12px;padding:16px;text-decoration:none}
+.pc:hover{border-color:var(--a1)}
+.pc .ph{aspect-ratio:16/11;border-radius:var(--r);background:var(--slot);overflow:hidden;display:grid;place-items:center;color:var(--dim)}
+.pc .ph img{width:100%;height:100%;object-fit:cover}
+.tag{align-self:flex-start;font:700 12px 'JetBrains Mono',monospace;color:var(--onA);padding:3px 10px;border-radius:var(--r)}
+.pc h3{margin:0;font-size:17px;line-height:1.3}
+.pc .pr{display:flex;justify-content:space-between;align-items:center;margin-top:auto}
+.pc .pr b{font-family:var(--display);font-weight:var(--dw);font-size:22px}
+.dir{padding:24px;display:flex;flex-direction:column;gap:8px;text-decoration:none;border-top-width:4px}
+.dir b{font-size:20px}
+.tasks{padding:36px;display:flex;flex-direction:column;gap:24px}
+.task{background:var(--slot);border-radius:var(--r);padding:20px;display:flex;flex-direction:column;gap:6px}
+.task b{font-size:19px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.step{padding:18px}
+.step b{display:block;font:700 28px 'JetBrains Mono',monospace;color:var(--ok)}
+.contacts{padding:32px;display:flex;flex-wrap:wrap;gap:28px}
+.contacts>div{flex:1 1 360px;min-width:0;display:flex;flex-direction:column;gap:16px}
+.kv span{display:block;font:500 12px 'JetBrains Mono',monospace;color:var(--dim)}
+.kv b{font-size:18px}
+.map{flex:1 1 420px;min-height:340px;border:0;border-radius:var(--r);width:100%}
+footer{border-top:1.5px solid var(--line)}
+footer .wrap{display:flex;flex-wrap:wrap;gap:12px 36px;justify-content:space-between;padding-top:28px;padding-bottom:28px;font:14px 'JetBrains Mono',monospace;color:var(--muted)}
+
+
+/* 2D-анимация сборки (цикл 11 с) */
+.shot.anim{background:radial-gradient(circle at 50% 42%,var(--slot),var(--panel) 72%)}
+.build{width:100%;height:100%;padding:3% 4% 0}
+.build .s-m1{stop-color:#2a2d34}.build .s-m2{stop-color:#121317}
+.build .s-a1{stop-color:var(--a1)}.build .s-a2{stop-color:var(--a2)}
+.build .s-cav1{stop-color:#14161c}.build .s-cav2{stop-color:#07080b}
+.build .floor{fill:#000;opacity:.45}
+.build .caseout{stroke:#3a3e47;stroke-width:1.5}
+.build .grommet{fill:#050608;stroke:#23262d}
+.build .frontp{fill:#0d0f13;stroke:#2a2d34}
+.build .meshdot{fill:#1c1f26}
+.build .foot{fill:#0b0c0f}
+.build .vent{stroke:#3a3e47;stroke-width:2;stroke-linecap:round}
+.build .logo{fill:#4a4f59;font:700 13px 'JetBrains Mono',monospace;letter-spacing:3px}
+.build .pcb{fill:#141d26;stroke:#2c3a48;stroke-width:1}
+.build .io{fill:#1b1e24}
+.build .vfin{stroke:#0e0f12;stroke-width:.4}
+.build .slot,.build .slotm{fill:#0a0b0d;stroke:#3c4048;stroke-width:.8}.build .slotm{stroke:#9aa1ab}
+.build .chev{fill:var(--a2);opacity:.7}
+.build .conn{fill:#0a0b0d;stroke:#3c4048}
+.build .socket{fill:#0a0b0d;stroke:#4a4f59}.build .pin{fill:#c9a24a}
+.build .cputx{fill:#3a3e47;font:700 8px 'JetBrains Mono',monospace}
+.build .fin{stroke:#5c636d;stroke-width:.3}
+.build .fanframe{fill:#0c0d10;stroke:#262930}
+.build .fanhole{fill:#050608}
+.build .blade{fill:#2a2d34;stroke:#454a54;stroke-width:.6}
+.build .hub{fill:#1a1c21;stroke:#3a3e47}.build .hubdot{fill:var(--a2)}
+.build .ringd{fill:none;stroke:#2a2d34;stroke-width:2}
+.build .ring{fill:none;stroke:var(--a2);stroke-width:3}
+.build .rgbring{filter:url(#fGlow)}
+.build .gpush{stroke:#3a3e47;stroke-width:1}
+.build .gpuacc{fill:none;stroke:#4a4f59;stroke-width:1.5}
+.build .ramline{stroke:#4a4f59;stroke-width:1.2}
+.build .cable{fill:none;stroke-width:7;stroke-linecap:round;stroke-dasharray:260;stroke-dashoffset:260;animation:cab 11s infinite}
+.build .c1{stroke:var(--a1)}.build .c2{stroke:var(--a2)}
+.build .cs{stroke:#000;opacity:.22;stroke-width:7;stroke-dasharray:2 3}
+.build .glass{fill:#9fb4cc;opacity:.05;stroke:#9fb4cc;stroke-opacity:.35;stroke-width:1.5}
+.build .glint{stroke:#fff;stroke-opacity:.18;stroke-width:6;stroke-linecap:round}
+.build .rgb,.build .ring,.build .chev,.build .hubdot{animation:rgb 11s infinite}
+.build .strip{animation:rgb 11s infinite}
+.build .okbg{fill:var(--ok)}.build .oktx{fill:var(--onA);font:700 10px 'JetBrains Mono',monospace;letter-spacing:1px}
+.build .spin{transform-box:view-box;animation:spin .8s linear infinite}
+.build .st{opacity:0;animation:11s infinite cubic-bezier(.2,.8,.2,1)}
+.build .st1{animation-name:a1}.build .st2{animation-name:a2}.build .st3{animation-name:a3}.build .st4{animation-name:a4}.build .st5{animation-name:a5}
+.build .st6{animation-name:a6}.build .st7{animation-name:a7}.build .st8{animation-name:a8}.build .st9{animation-name:a9}.build .st10{animation-name:a10}
+.anim~.plate{bottom:-16px}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes a6{0%,2%{opacity:0;transform:translateY(50px)}8%,92%{opacity:1;transform:none}100%{opacity:0}}
+@keyframes a1{0%,8%{opacity:0;transform:translateX(-70px)}15%,92%{opacity:1;transform:none}100%{opacity:0}}
+@keyframes a2{0%,16%{opacity:0;transform:translateY(-50px)}21%,92%{opacity:1;transform:none}100%{opacity:0}}
+@keyframes a3{0%,22%{opacity:0;transform:translateY(-80px)}29%,92%{opacity:1;transform:none}100%{opacity:0}}
+@keyframes a4{0%,30%{opacity:0;transform:translateY(-50px)}35%,92%{opacity:1;transform:none}100%{opacity:0}}
+@keyframes a5{0%,36%{opacity:0;transform:translateX(110px)}44%,92%{opacity:1;transform:none}100%{opacity:0}}
+@keyframes a7{0%,45%{opacity:0;transform:translateX(-40px)}50%,92%{opacity:1;transform:none}100%{opacity:0}}
+@keyframes a8{0%,51%{opacity:0;transform:translateX(50px)}58%,92%{opacity:1;transform:none}100%{opacity:0}}
+@keyframes a10{0%,66%{opacity:0;transform:translate(60px,-20px)}73%,92%{opacity:1;transform:none}100%{opacity:0}}
+@keyframes a9{0%,80%{opacity:0;transform:translateY(8px)}84%,92%{opacity:1;transform:none}100%{opacity:0}}
+@keyframes cab{0%,59%{stroke-dashoffset:260;opacity:1}66%,92%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}
+.build .cs{animation-name:cabs}
+@keyframes cabs{0%,59%{stroke-dashoffset:260;opacity:0}66%,92%{stroke-dashoffset:0;opacity:.22}100%{opacity:0}}
+@keyframes rgb{0%,72%{opacity:.12}77%,92%{opacity:1}100%{opacity:.12}}
+@media (prefers-reduced-motion:reduce){.build .st,.build .rgb,.build .ring,.build .chev,.build .hubdot,.build .strip{animation:none;opacity:1}.build .cable{animation:none;stroke-dashoffset:0}.build .spin{animation:none}.build .st9,.build .st10{opacity:1}}
+@media (max-width:640px){.wrap{padding:0 16px}.hero{padding-top:20px;padding-bottom:70px}.chips>span{width:100%}.sun{right:-20px;top:-40px}.plate{left:8px}.tasks,.contacts{padding:20px}nav.nav{order:3;width:100%;font-size:12px;gap:6px 14px}.blist li span:first-child{width:86px}}
+</style>
 </head>
 <body>
+<div class="decor" aria-hidden="true"><i class="g1"></i><i class="g2"></i><i class="floor"></i><i class="bgx"></i><i class="bgy"></i></div>
 
-<header class="top">
-  <div class="wrap">
-    <a class="logo" href="index.html">
-      <i><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#14161A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></svg></i>
-      <b>BESTCOMP</b>
-    </a>
+<aside class="sidepick" aria-label="Оформление сайта">
+  <button class="sp-tab" type="button" aria-expanded="false"><i aria-hidden="true"></i>Стиль и фон</button>
+  <div class="sp-body">
+    <div class="sp-h">Стиль</div>
+    <button class="tb" type="button" data-t="classic"><s style="background:linear-gradient(135deg,#F5B700 50%,#FFD95C 50%)"></s>Bestcomp</button>
+    <button class="tb" type="button" data-t="neon"><s style="background:linear-gradient(135deg,#FF2E88 50%,#2CF5E8 50%)"></s>Неон</button>
+    <button class="tb" type="button" data-t="lava"><s style="background:linear-gradient(135deg,#FF5A1F 50%,#FFC23D 50%)"></s>Лава</button>
+    <button class="tb" type="button" data-t="toxic"><s style="background:linear-gradient(135deg,#9BFF2E 50%,#2EFFB0 50%)"></s>Токсик</button>
+    <button class="tb" type="button" data-t="ice"><s style="background:linear-gradient(135deg,#3DB8FF 50%,#9BE7FF 50%)"></s>Лёд</button>
+    <button class="tb" type="button" data-t="ultra"><s style="background:linear-gradient(135deg,#A855F7 50%,#F0ABFC 50%)"></s>Ультра</button>
+    <button class="tb" type="button" data-t="red"><s style="background:linear-gradient(135deg,#FF1F3D 50%,#FF7A7A 50%)"></s>Красный</button>
+    <button class="tb" type="button" data-t="cyber"><s style="background:linear-gradient(135deg,#FCEE0A 50%,#00F0FF 50%)"></s>Киберпанк</button>
+    <button class="tb" type="button" data-t="steel"><s style="background:linear-gradient(135deg,#E6E8EC 50%,#9FB4C7 50%)"></s>Сталь</button>
+    <div class="sp-h">Фон</div>
+    <button class="tb bgb" type="button" data-bg="synth">Синтвейв</button>
+    <button class="tb bgb" type="button" data-bg="glow">Свечение</button>
+    <button class="tb bgb" type="button" data-bg="circuit">Плата</button>
+    <button class="tb bgb" type="button" data-bg="hex">Соты</button>
+    <button class="tb bgb" type="button" data-bg="aurora">Аврора</button>
+    <button class="tb bgb" type="button" data-bg="stars">Звёзды</button>
+    <button class="tb bgb" type="button" data-bg="rays">Лучи</button>
+    <button class="tb bgb" type="button" data-bg="iso">Изометрия</button>
+    <button class="tb bgb" type="button" data-bg="topo">Топография</button>
+    <button class="tb bgb" type="button" data-bg="speed">Скорость</button>
+    <button class="tb bgb" type="button" data-bg="matrix">Матрица</button>
+    <button class="tb bgb" type="button" data-bg="crt">Скан-линии</button>
+    <button class="tb bgb" type="button" data-bg="waves">Волны</button>
+    <button class="tb bgb" type="button" data-bg="cubes">Кубы</button>
+    <button class="tb bgb" type="button" data-bg="rings">Кольца</button>
+  </div>
+</aside>
+
+<div class="hero-zone">
+
+  <header class="top"><div class="wrap">
+    <a class="logo" href="/"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" style="stroke:var(--onA)" stroke-width="2.4" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="1"/><rect x="9" y="9" width="6" height="6"/></svg></i>BESTCOMP</a>
     <nav class="nav" aria-label="Основное меню">
-      <a href="catalog.html">Каталог</a>
-      <a href="configurator.html">Конфигуратор</a>
-      <a href="builds.html">Готовые ПК</a>
-      <a href="sborka-pk.html">Сборка ПК</a>
-      <a href="skupka.html">Скупка</a>
-      <a href="#contacts">Контакты</a>
+      <a href="catalog.html">Каталог товаров</a><a href="configurator.html">Конфигуратор ПК</a><a href="builds.html">Готовые ПК</a><a href="sborka-pk.html">Сборка ПК</a><a href="skupka.html">Скупка</a><a href="#contacts">Контакты</a>
     </nav>
-    <a class="btn btn-accent" href="tel:+996707198806">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>
-      <span class="lbl">+996 707 198 806</span>
-    </a>
-  </div>
-</header>
-<script>
-// Отступ под закреплённую шапку: при переходе по #разделу заголовок не прячется под ней
-(function(){const h=document.querySelector('.top');if(!h)return;
-  const set=()=>document.documentElement.style.setProperty('--hh',(h.offsetHeight+16)+'px');set();addEventListener('resize',set);
-  // когда блоки догрузились (готовые сборки), докрутить до раздела из адреса ещё раз
-  window.bcFixHash=()=>{const id=decodeURIComponent(location.hash.slice(1));if(!id||id.includes('='))return;const el=document.getElementById(id);if(el)el.scrollIntoView({behavior:'auto'})};
-  addEventListener('load',()=>setTimeout(bcFixHash,50));})();
-</script>
+    <a class="btn phone" href="tel:+996707198806">+996 707 198 806</a>
+  </div></header>
 
-
-<section class="hero">
-  <div class="wrap">
-    <div class="hero-txt">
-      <div class="pill">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>
-        Бишкек, ул. Сыдыкова 178
+  <section class="wrap hero">
+    <div class="hero-l">
+      <h1 class="mono" style="margin:0;font-size:13px;font-weight:500;color:var(--a2);letter-spacing:2px">// КОМПЬЮТЕРНЫЙ МАГАЗИН В БИШКЕКЕ · СЫДЫКОВА 178</h1>
+      <p class="disp hero-t">Собери<br>свой <em>сетап</em></p>
+      <p class="muted" style="margin:0;font-size:19px;max-width:540px">Выбери игру или задачу и напиши бюджет — ИИ подберёт железо из нашего каталога (<span id="cnt">тысячи</span> товаров) и покажет примерный FPS. Мастер соберёт бесплатно.</p>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div class="chips" id="chG"><span>ИГРЫ</span></div>
+        <div class="chips" id="chW"><span>ЗАДАЧИ</span></div>
       </div>
-      <h1>Комплектующие, оргтехника и&nbsp;сборка ПК под ваши задачи</h1>
-      <p class="lead" style="max-width:560px">Подберём детали, соберём компьютер для игр, работы или офиса и купим вашу б/у технику.</p>
-      <div class="row">
-        <a class="btn btn-accent btn-lg" href="catalog.html">Смотреть каталог</a>
-        <a class="btn btn-line btn-lg" href="sborka-pk.html">Собрать компьютер</a>
+      <form class="card ask" id="askF">
+        <label for="askQ" style="position:absolute;width:1px;height:1px;overflow:hidden">Бюджет или задача</label>
+        <input id="askQ" placeholder="Бюджет, например 70 000 — или задача своими словами" autocomplete="off">
+        <button class="btn btn-a" type="submit">Подобрать</button>
+      </form>
+      <div class="card ai" id="ai" aria-live="polite">
+        <div id="log" style="display:flex;flex-direction:column;gap:10px"></div>
+        <div class="kit" id="kit" hidden></div>
+        <form class="follow" id="folF"><label for="folQ" style="position:absolute;width:1px;height:1px;overflow:hidden">Уточнить</label><input id="folQ" placeholder="Уточнить: «а подешевле?», «белый корпус»…" autocomplete="off"><button class="btn btn-line" type="submit">Отправить</button></form>
       </div>
     </div>
-    <div class="hero-side">
-      <div class="hero-card">
-        <span style="color:var(--dmuted);font-size:15px">В каталоге сейчас</span>
-        <span class="big" id="heroN">тысячи</span>
-        <span style="color:var(--dmuted)">товаров с актуальными ценами. Заказанный товар привезём в магазин за 3–4 часа.</span>
-        <a class="btn btn-accent" href="catalog.html" style="align-self:flex-start">Открыть каталог</a>
-      </div>
+    <div class="hero-r">
+      <i class="sun" aria-hidden="true"></i>
+      <div class="shot anim" id="shot"><svg class="build" viewBox="0 0 400 470" preserveAspectRatio="xMidYMin meet" role="img" aria-label="Анимация: сборка компьютера по шагам">
+<defs>
+  <linearGradient id="gMetal" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="s-m1"/><stop offset="1" class="s-m2"/></linearGradient>
+  <linearGradient id="gAlu" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8d949e"/><stop offset=".45" stop-color="#e4e8ee"/><stop offset="1" stop-color="#7c838d"/></linearGradient>
+  <linearGradient id="gCu" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8a4b22"/><stop offset=".5" stop-color="#f0a46a"/><stop offset="1" stop-color="#7a3f1b"/></linearGradient>
+  <linearGradient id="gRgb" x1="0" y1="0" x2="1" y2="0"><stop offset="0" class="s-a1"/><stop offset="1" class="s-a2"/></linearGradient>
+  <linearGradient id="gRgbV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="s-a2"/><stop offset="1" class="s-a1"/></linearGradient>
+  <linearGradient id="gShroud" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b2e35"/><stop offset="1" stop-color="#121418"/></linearGradient>
+  <linearGradient id="gGlass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".35" stop-color="#fff" stop-opacity=".02"/><stop offset=".55" stop-color="#fff" stop-opacity=".09"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  <radialGradient id="gCav" cx=".45" cy=".4" r=".75"><stop offset="0" class="s-cav1"/><stop offset="1" class="s-cav2"/></radialGradient>
+  <pattern id="pPcb" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M0 4h6v6h10M4 16v-4h8" fill="none" stroke="#27394a" stroke-width=".8"/><circle cx="6" cy="4" r=".9" fill="#3c5266"/></pattern>
+  <filter id="fGlow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  <filter id="fShadow" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#000" flood-opacity=".55"/></filter>
+</defs>
+<ellipse class="floor" cx="200" cy="452" rx="170" ry="12"/>
+<!-- корпус -->
+<rect x="40" y="22" width="320" height="420" rx="14" fill="url(#gMetal)" class="caseout"/>
+<rect x="52" y="34" width="232" height="396" rx="6" fill="url(#gCav)"/>
+<rect class="grommet" x="262" y="70" width="10" height="46" rx="5"/><rect class="grommet" x="262" y="150" width="10" height="46" rx="5"/>
+<rect x="288" y="34" width="60" height="396" rx="4" class="frontp"/><circle class="meshdot" cx="304" cy="40" r="1.3"/><circle class="meshdot" cx="314" cy="40" r="1.3"/><circle class="meshdot" cx="324" cy="40" r="1.3"/><circle class="meshdot" cx="300" cy="48" r="1.3"/><circle class="meshdot" cx="310" cy="48" r="1.3"/><circle class="meshdot" cx="320" cy="48" r="1.3"/><circle class="meshdot" cx="304" cy="56" r="1.3"/><circle class="meshdot" cx="314" cy="56" r="1.3"/><circle class="meshdot" cx="324" cy="56" r="1.3"/><circle class="meshdot" cx="300" cy="64" r="1.3"/><circle class="meshdot" cx="310" cy="64" r="1.3"/><circle class="meshdot" cx="320" cy="64" r="1.3"/><circle class="meshdot" cx="304" cy="72" r="1.3"/><circle class="meshdot" cx="314" cy="72" r="1.3"/><circle class="meshdot" cx="324" cy="72" r="1.3"/><circle class="meshdot" cx="300" cy="80" r="1.3"/><circle class="meshdot" cx="310" cy="80" r="1.3"/><circle class="meshdot" cx="320" cy="80" r="1.3"/><circle class="meshdot" cx="304" cy="88" r="1.3"/><circle class="meshdot" cx="314" cy="88" r="1.3"/><circle class="meshdot" cx="324" cy="88" r="1.3"/><circle class="meshdot" cx="300" cy="96" r="1.3"/><circle class="meshdot" cx="310" cy="96" r="1.3"/><circle class="meshdot" cx="320" cy="96" r="1.3"/><circle class="meshdot" cx="304" cy="104" r="1.3"/><circle class="meshdot" cx="314" cy="104" r="1.3"/><circle class="meshdot" cx="324" cy="104" r="1.3"/><circle class="meshdot" cx="300" cy="112" r="1.3"/><circle class="meshdot" cx="310" cy="112" r="1.3"/><circle class="meshdot" cx="320" cy="112" r="1.3"/><circle class="meshdot" cx="304" cy="120" r="1.3"/><circle class="meshdot" cx="314" cy="120" r="1.3"/><circle class="meshdot" cx="324" cy="120" r="1.3"/><circle class="meshdot" cx="300" cy="128" r="1.3"/><circle class="meshdot" cx="310" cy="128" r="1.3"/><circle class="meshdot" cx="320" cy="128" r="1.3"/><circle class="meshdot" cx="304" cy="136" r="1.3"/><circle class="meshdot" cx="314" cy="136" r="1.3"/><circle class="meshdot" cx="324" cy="136" r="1.3"/><circle class="meshdot" cx="300" cy="144" r="1.3"/><circle class="meshdot" cx="310" cy="144" r="1.3"/><circle class="meshdot" cx="320" cy="144" r="1.3"/><circle class="meshdot" cx="304" cy="152" r="1.3"/><circle class="meshdot" cx="314" cy="152" r="1.3"/><circle class="meshdot" cx="324" cy="152" r="1.3"/><circle class="meshdot" cx="300" cy="160" r="1.3"/><circle class="meshdot" cx="310" cy="160" r="1.3"/><circle class="meshdot" cx="320" cy="160" r="1.3"/><circle class="meshdot" cx="304" cy="168" r="1.3"/><circle class="meshdot" cx="314" cy="168" r="1.3"/><circle class="meshdot" cx="324" cy="168" r="1.3"/><circle class="meshdot" cx="300" cy="176" r="1.3"/><circle class="meshdot" cx="310" cy="176" r="1.3"/><circle class="meshdot" cx="320" cy="176" r="1.3"/><circle class="meshdot" cx="304" cy="184" r="1.3"/><circle class="meshdot" cx="314" cy="184" r="1.3"/><circle class="meshdot" cx="324" cy="184" r="1.3"/><circle class="meshdot" cx="300" cy="192" r="1.3"/><circle class="meshdot" cx="310" cy="192" r="1.3"/><circle class="meshdot" cx="320" cy="192" r="1.3"/><circle class="meshdot" cx="304" cy="200" r="1.3"/><circle class="meshdot" cx="314" cy="200" r="1.3"/><circle class="meshdot" cx="324" cy="200" r="1.3"/><circle class="meshdot" cx="300" cy="208" r="1.3"/><circle class="meshdot" cx="310" cy="208" r="1.3"/><circle class="meshdot" cx="320" cy="208" r="1.3"/><circle class="meshdot" cx="304" cy="216" r="1.3"/><circle class="meshdot" cx="314" cy="216" r="1.3"/><circle class="meshdot" cx="324" cy="216" r="1.3"/><circle class="meshdot" cx="300" cy="224" r="1.3"/><circle class="meshdot" cx="310" cy="224" r="1.3"/><circle class="meshdot" cx="320" cy="224" r="1.3"/><circle class="meshdot" cx="304" cy="232" r="1.3"/><circle class="meshdot" cx="314" cy="232" r="1.3"/><circle class="meshdot" cx="324" cy="232" r="1.3"/><circle class="meshdot" cx="300" cy="240" r="1.3"/><circle class="meshdot" cx="310" cy="240" r="1.3"/><circle class="meshdot" cx="320" cy="240" r="1.3"/><circle class="meshdot" cx="304" cy="248" r="1.3"/><circle class="meshdot" cx="314" cy="248" r="1.3"/><circle class="meshdot" cx="324" cy="248" r="1.3"/><circle class="meshdot" cx="300" cy="256" r="1.3"/><circle class="meshdot" cx="310" cy="256" r="1.3"/><circle class="meshdot" cx="320" cy="256" r="1.3"/><circle class="meshdot" cx="304" cy="264" r="1.3"/><circle class="meshdot" cx="314" cy="264" r="1.3"/><circle class="meshdot" cx="324" cy="264" r="1.3"/><circle class="meshdot" cx="300" cy="272" r="1.3"/><circle class="meshdot" cx="310" cy="272" r="1.3"/><circle class="meshdot" cx="320" cy="272" r="1.3"/><circle class="meshdot" cx="304" cy="280" r="1.3"/><circle class="meshdot" cx="314" cy="280" r="1.3"/><circle class="meshdot" cx="324" cy="280" r="1.3"/><circle class="meshdot" cx="300" cy="288" r="1.3"/><circle class="meshdot" cx="310" cy="288" r="1.3"/><circle class="meshdot" cx="320" cy="288" r="1.3"/><circle class="meshdot" cx="304" cy="296" r="1.3"/><circle class="meshdot" cx="314" cy="296" r="1.3"/><circle class="meshdot" cx="324" cy="296" r="1.3"/><circle class="meshdot" cx="300" cy="304" r="1.3"/><circle class="meshdot" cx="310" cy="304" r="1.3"/><circle class="meshdot" cx="320" cy="304" r="1.3"/><circle class="meshdot" cx="304" cy="312" r="1.3"/><circle class="meshdot" cx="314" cy="312" r="1.3"/><circle class="meshdot" cx="324" cy="312" r="1.3"/><circle class="meshdot" cx="300" cy="320" r="1.3"/><circle class="meshdot" cx="310" cy="320" r="1.3"/><circle class="meshdot" cx="320" cy="320" r="1.3"/><circle class="meshdot" cx="304" cy="328" r="1.3"/><circle class="meshdot" cx="314" cy="328" r="1.3"/><circle class="meshdot" cx="324" cy="328" r="1.3"/><circle class="meshdot" cx="300" cy="336" r="1.3"/><circle class="meshdot" cx="310" cy="336" r="1.3"/><circle class="meshdot" cx="320" cy="336" r="1.3"/><circle class="meshdot" cx="304" cy="344" r="1.3"/><circle class="meshdot" cx="314" cy="344" r="1.3"/><circle class="meshdot" cx="324" cy="344" r="1.3"/><circle class="meshdot" cx="300" cy="352" r="1.3"/><circle class="meshdot" cx="310" cy="352" r="1.3"/><circle class="meshdot" cx="320" cy="352" r="1.3"/><circle class="meshdot" cx="304" cy="360" r="1.3"/><circle class="meshdot" cx="314" cy="360" r="1.3"/><circle class="meshdot" cx="324" cy="360" r="1.3"/><circle class="meshdot" cx="300" cy="368" r="1.3"/><circle class="meshdot" cx="310" cy="368" r="1.3"/><circle class="meshdot" cx="320" cy="368" r="1.3"/><circle class="meshdot" cx="304" cy="376" r="1.3"/><circle class="meshdot" cx="314" cy="376" r="1.3"/><circle class="meshdot" cx="324" cy="376" r="1.3"/><circle class="meshdot" cx="300" cy="384" r="1.3"/><circle class="meshdot" cx="310" cy="384" r="1.3"/><circle class="meshdot" cx="320" cy="384" r="1.3"/><circle class="meshdot" cx="304" cy="392" r="1.3"/><circle class="meshdot" cx="314" cy="392" r="1.3"/><circle class="meshdot" cx="324" cy="392" r="1.3"/>
+<rect class="rgb strip" x="292" y="38" width="3" height="388" rx="1.5" fill="url(#gRgbV)"/>
+<rect x="60" y="440" width="44" height="8" rx="3" class="foot"/><rect x="296" y="440" width="44" height="8" rx="3" class="foot"/>
+<!-- кожух блока питания -->
+<g class="st st6"><rect x="52" y="342" width="232" height="88" rx="4" fill="url(#gShroud)" filter="url(#fShadow)"/>
+  <path class="vent" d="M70 362h70M70 370h70M70 378h70M70 386h70"/>
+  <text class="logo" x="196" y="396" text-anchor="middle">BESTCOMP</text>
+  <rect class="rgb" x="60" y="344" width="216" height="2.5" rx="1" fill="url(#gRgb)" filter="url(#fGlow)"/></g>
+<!-- материнская плата -->
+<g class="st st1" filter="url(#fShadow)"><rect x="72" y="46" width="182" height="232" rx="4" class="pcb"/><rect x="72" y="46" width="182" height="232" rx="4" fill="url(#pPcb)" opacity=".9"/>
+  <path class="io" d="M72 46h22v86h-22z"/><rect class="rgb" x="74" y="50" width="3" height="78" rx="1.5" fill="url(#gRgbV)" filter="url(#fGlow)"/>
+  <g fill="url(#gMetal)"><rect class="vfin" x="100" y="58" width="3" height="40" rx="1"/><rect class="vfin" x="105" y="58" width="3" height="40" rx="1"/><rect class="vfin" x="110" y="58" width="3" height="40" rx="1"/><rect class="vfin" x="115" y="58" width="3" height="40" rx="1"/><rect class="vfin" x="120" y="58" width="3" height="40" rx="1"/><rect class="vfin" x="125" y="58" width="3" height="40" rx="1"/><rect class="vfin" x="122" y="52" width="44" height="3" rx="1"/><rect class="vfin" x="122" y="57" width="44" height="3" rx="1"/><rect class="vfin" x="122" y="62" width="44" height="3" rx="1"/><rect class="vfin" x="122" y="67" width="44" height="3" rx="1"/></g>
+  <rect x="96" y="190" width="150" height="7" rx="2" class="slotm"/><rect x="96" y="236" width="150" height="6" rx="2" class="slot"/>
+  <rect x="200" y="246" width="44" height="22" rx="3" fill="url(#gMetal)"/><path class="chev" d="M206 257l5-4v8zM216 257l5-4v8zM226 257l5-4v8z"/>
+  <rect x="110" y="208" width="80" height="14" rx="2" fill="url(#gAlu)" opacity=".85"/>
+  <rect x="246" y="100" width="6" height="40" rx="2" class="conn"/></g>
+<!-- кабели в оплётке -->
+<path class="cable c1" d="M252 120 C266 140 268 200 262 250 S240 330 240 344"/>
+<path class="cable c1 cs" d="M252 120 C266 140 268 200 262 250 S240 330 240 344"/>
+<path class="cable c2" d="M200 344 C200 300 240 290 262 260"/>
+<path class="cable c2 cs" d="M200 344 C200 300 240 290 262 260"/>
+<!-- процессор -->
+<g class="st st2"><rect x="144" y="92" width="40" height="40" rx="3" class="socket"/><circle class="pin" cx="150" cy="98" r="0.9"/><circle class="pin" cx="150" cy="103" r="0.9"/><circle class="pin" cx="150" cy="108" r="0.9"/><circle class="pin" cx="150" cy="113" r="0.9"/><circle class="pin" cx="150" cy="118" r="0.9"/><circle class="pin" cx="150" cy="123" r="0.9"/><circle class="pin" cx="150" cy="128" r="0.9"/><circle class="pin" cx="155" cy="98" r="0.9"/><circle class="pin" cx="155" cy="103" r="0.9"/><circle class="pin" cx="155" cy="108" r="0.9"/><circle class="pin" cx="155" cy="113" r="0.9"/><circle class="pin" cx="155" cy="118" r="0.9"/><circle class="pin" cx="155" cy="123" r="0.9"/><circle class="pin" cx="155" cy="128" r="0.9"/><circle class="pin" cx="160" cy="98" r="0.9"/><circle class="pin" cx="160" cy="103" r="0.9"/><circle class="pin" cx="160" cy="108" r="0.9"/><circle class="pin" cx="160" cy="113" r="0.9"/><circle class="pin" cx="160" cy="118" r="0.9"/><circle class="pin" cx="160" cy="123" r="0.9"/><circle class="pin" cx="160" cy="128" r="0.9"/><circle class="pin" cx="165" cy="98" r="0.9"/><circle class="pin" cx="165" cy="103" r="0.9"/><circle class="pin" cx="165" cy="108" r="0.9"/><circle class="pin" cx="165" cy="113" r="0.9"/><circle class="pin" cx="165" cy="118" r="0.9"/><circle class="pin" cx="165" cy="123" r="0.9"/><circle class="pin" cx="165" cy="128" r="0.9"/><circle class="pin" cx="170" cy="98" r="0.9"/><circle class="pin" cx="170" cy="103" r="0.9"/><circle class="pin" cx="170" cy="108" r="0.9"/><circle class="pin" cx="170" cy="113" r="0.9"/><circle class="pin" cx="170" cy="118" r="0.9"/><circle class="pin" cx="170" cy="123" r="0.9"/><circle class="pin" cx="170" cy="128" r="0.9"/><circle class="pin" cx="175" cy="98" r="0.9"/><circle class="pin" cx="175" cy="103" r="0.9"/><circle class="pin" cx="175" cy="108" r="0.9"/><circle class="pin" cx="175" cy="113" r="0.9"/><circle class="pin" cx="175" cy="118" r="0.9"/><circle class="pin" cx="175" cy="123" r="0.9"/><circle class="pin" cx="175" cy="128" r="0.9"/><circle class="pin" cx="180" cy="98" r="0.9"/><circle class="pin" cx="180" cy="103" r="0.9"/><circle class="pin" cx="180" cy="108" r="0.9"/><circle class="pin" cx="180" cy="113" r="0.9"/><circle class="pin" cx="180" cy="118" r="0.9"/><circle class="pin" cx="180" cy="123" r="0.9"/><circle class="pin" cx="180" cy="128" r="0.9"/><rect x="149" y="97" width="30" height="30" rx="3" fill="url(#gAlu)"/><text class="cputx" x="164" y="114" text-anchor="middle">CPU</text></g>
+<!-- кулер -->
+<g class="st st3" filter="url(#fShadow)"><g transform="translate(127 62)"><rect x="-2" y="-6" width="78" height="8" rx="3" fill="url(#gMetal)"/><g fill="url(#gAlu)"><rect class="fin" x="0" y="0.0" width="74" height="2.2"/><rect class="fin" x="0" y="4.2" width="74" height="2.2"/><rect class="fin" x="0" y="8.4" width="74" height="2.2"/><rect class="fin" x="0" y="12.6" width="74" height="2.2"/><rect class="fin" x="0" y="16.8" width="74" height="2.2"/><rect class="fin" x="0" y="21.0" width="74" height="2.2"/><rect class="fin" x="0" y="25.2" width="74" height="2.2"/><rect class="fin" x="0" y="29.4" width="74" height="2.2"/><rect class="fin" x="0" y="33.6" width="74" height="2.2"/><rect class="fin" x="0" y="37.8" width="74" height="2.2"/><rect class="fin" x="0" y="42.0" width="74" height="2.2"/><rect class="fin" x="0" y="46.2" width="74" height="2.2"/><rect class="fin" x="0" y="50.4" width="74" height="2.2"/><rect class="fin" x="0" y="54.6" width="74" height="2.2"/><rect class="fin" x="0" y="58.8" width="74" height="2.2"/><rect class="fin" x="0" y="63.0" width="74" height="2.2"/><rect class="fin" x="0" y="67.2" width="74" height="2.2"/><rect class="fin" x="0" y="71.4" width="74" height="2.2"/><rect class="fin" x="0" y="75.6" width="74" height="2.2"/><rect class="fin" x="0" y="79.8" width="74" height="2.2"/><rect class="fin" x="0" y="84.0" width="74" height="2.2"/><rect class="fin" x="0" y="88.2" width="74" height="2.2"/><rect class="fin" x="0" y="92.4" width="74" height="2.2"/><rect class="fin" x="0" y="96.6" width="74" height="2.2"/><rect class="fin" x="0" y="100.8" width="74" height="2.2"/><rect class="fin" x="0" y="105.0" width="74" height="2.2"/><rect class="fin" x="0" y="109.2" width="74" height="2.2"/><rect class="fin" x="0" y="113.4" width="74" height="2.2"/><rect class="fin" x="0" y="117.6" width="74" height="2.2"/><rect class="fin" x="0" y="121.8" width="74" height="2.2"/></g><rect x="0" y="-5" width="74" height="3" fill="url(#gRgb)" class="rgb" filter="url(#fGlow)"/></g>
+  <path d="M142 186v-46M150 186v-54M178 186v-54M186 186v-46" stroke="url(#gCu)" stroke-width="4" stroke-linecap="round" fill="none"/>
+  <g transform="translate(-3 0)"><g class="fan cfan"><rect class="fanframe" x="131.6" y="79.6" width="64.8" height="64.8" rx="6.6"/><circle class="fanhole" cx="164" cy="112" r="29.4"/><g class="spin" style="transform-origin:164px 112px"><g transform="translate(164 112)"><path class="blade" transform="rotate(0.0)" d="M0 -6.6 C11.4 -15.0 19.8 -8.4 22.2 3.6 C13.8 -0.6 7.2 -1.8 0 -6.6Z"/><path class="blade" transform="rotate(51.4)" d="M0 -6.6 C11.4 -15.0 19.8 -8.4 22.2 3.6 C13.8 -0.6 7.2 -1.8 0 -6.6Z"/><path class="blade" transform="rotate(102.9)" d="M0 -6.6 C11.4 -15.0 19.8 -8.4 22.2 3.6 C13.8 -0.6 7.2 -1.8 0 -6.6Z"/><path class="blade" transform="rotate(154.3)" d="M0 -6.6 C11.4 -15.0 19.8 -8.4 22.2 3.6 C13.8 -0.6 7.2 -1.8 0 -6.6Z"/><path class="blade" transform="rotate(205.7)" d="M0 -6.6 C11.4 -15.0 19.8 -8.4 22.2 3.6 C13.8 -0.6 7.2 -1.8 0 -6.6Z"/><path class="blade" transform="rotate(257.1)" d="M0 -6.6 C11.4 -15.0 19.8 -8.4 22.2 3.6 C13.8 -0.6 7.2 -1.8 0 -6.6Z"/><path class="blade" transform="rotate(308.6)" d="M0 -6.6 C11.4 -15.0 19.8 -8.4 22.2 3.6 C13.8 -0.6 7.2 -1.8 0 -6.6Z"/></g></g><circle class="hub" cx="164" cy="112" r="7.2"/><circle class="hubdot" cx="164" cy="112" r="2.7"/><circle class="ring rgbring" cx="164" cy="112" r="29.7"/></g></g></g>
+<!-- память -->
+<g class="st st4" filter="url(#fShadow)">
+  <rect x="212" y="64" width="11" height="104" rx="2" fill="url(#gMetal)"/><rect x="229" y="64" width="11" height="104" rx="2" fill="url(#gMetal)"/>
+  <path class="ramline" d="M214 80h7M214 140h7M231 80h7M231 140h7"/>
+  <rect class="rgb" x="212" y="58" width="11" height="9" rx="2" fill="url(#gRgbV)" filter="url(#fGlow)"/><rect class="rgb" x="229" y="58" width="11" height="9" rx="2" fill="url(#gRgbV)" filter="url(#fGlow)"/></g>
+<!-- видеокарта -->
+<g class="st st5" filter="url(#fShadow)">
+  <path d="M84 178h196l6 8v48l-6 6H84l-4-6v-48z" fill="url(#gShroud)" class="gpush"/>
+  <path class="gpuacc" d="M92 186h40l8 8M272 186h-40l-8 8M92 234h180"/>
+  <g class="fan"><rect class="fanframe" x="105.5" y="189.5" width="41.0" height="41.0" rx="4.2"/><circle class="fanhole" cx="126" cy="210" r="18.6"/><g class="spin" style="transform-origin:126px 210px"><g transform="translate(126 210)"><path class="blade" transform="rotate(0.0)" d="M0 -4.2 C7.2 -9.5 12.5 -5.3 14.1 2.3 C8.7 -0.4 4.6 -1.1 0 -4.2Z"/><path class="blade" transform="rotate(51.4)" d="M0 -4.2 C7.2 -9.5 12.5 -5.3 14.1 2.3 C8.7 -0.4 4.6 -1.1 0 -4.2Z"/><path class="blade" transform="rotate(102.9)" d="M0 -4.2 C7.2 -9.5 12.5 -5.3 14.1 2.3 C8.7 -0.4 4.6 -1.1 0 -4.2Z"/><path class="blade" transform="rotate(154.3)" d="M0 -4.2 C7.2 -9.5 12.5 -5.3 14.1 2.3 C8.7 -0.4 4.6 -1.1 0 -4.2Z"/><path class="blade" transform="rotate(205.7)" d="M0 -4.2 C7.2 -9.5 12.5 -5.3 14.1 2.3 C8.7 -0.4 4.6 -1.1 0 -4.2Z"/><path class="blade" transform="rotate(257.1)" d="M0 -4.2 C7.2 -9.5 12.5 -5.3 14.1 2.3 C8.7 -0.4 4.6 -1.1 0 -4.2Z"/><path class="blade" transform="rotate(308.6)" d="M0 -4.2 C7.2 -9.5 12.5 -5.3 14.1 2.3 C8.7 -0.4 4.6 -1.1 0 -4.2Z"/></g></g><circle class="hub" cx="126" cy="210" r="4.6"/><circle class="hubdot" cx="126" cy="210" r="1.7"/><circle class="ringd" cx="126" cy="210" r="18.8"/></g><g class="fan"><rect class="fanframe" x="157.5" y="189.5" width="41.0" height="41.0" rx="4.2"/><circle class="fanhole" cx="178" cy="210" r="18.6"/><g class="spin" style="transform-origin:178px 210px"><g transform="translate(178 210)"><path class="blade" transform="rotate(0.0)" d="M0 -4.2 C7.2 -9.5 12.5 -5.3 14.1 2.3 C8.7 -0.4 4.6 -1.1 0 -4.2Z"/><path class="blade" transform="rotate(51.4)" d="M0 -4.2 C7.2 -9.5 12.5 -5.3 14.1 2.3 C8.7 -0.4 4.6 -1.1 0 -4.2Z"/><path class="blade" transform="rotate(102.9)" d="M0 -4.2 C7.2 -9.5 12.5 -5.3 14.1 2.3 C8.7 -0.4 4.6 -1.1 0 -4.2Z"/><path class="blade" transform="rotate(154.3)" d="M0 -4.2 C7.2 -9.5 12.5 -5.3 14.1 2.3 C8.7 -0.4 4.6 -1.1 0 -4.2Z"/><path class="blade" transform="rotate(205.7)" d="M0 -4.2 C7.2 -9.5 12.5 -5.3 14.1 2.3 C8.7 -0.4 4.6 -1.1 0 -4.2Z"/><path class="blade" transform="rotate(257.1)" d="M0 -4.2 C7.2 -9.5 12.5 -5.3 14.1 2.3 C8.7 -0.4 4.6 -1.1 0 -4.2Z"/><path class="blade" transform="rotate(308.6)" d="M0 -4.2 C7.2 -9.5 12.5 -5.3 14.1 2.3 C8.7 -0.4 4.6 -1.1 0 -4.2Z"/></g></g><circle class="hub" cx="178" cy="210" r="4.6"/><circle class="hubdot" cx="178" cy="210" r="1.7"/><circle class="ringd" cx="178" cy="210" r="18.8"/></g><g class="fan"><rect class="fanframe" x="209.5" y="189.5" width="41.0" height="41.0" rx="4.2"/><circle class="fanhole" cx="230" cy="210" r="18.6"/><g class="spin" style="transform-origin:230px 210px"><g transform="translate(230 210)"><path class="blade" transform="rotate(0.0)" d="M0 -4.2 C7.2 -9.5 12.5 -5.3 14.1 2.3 C8.7 -0.4 4.6 -1.1 0 -4.2Z"/><path class="blade" transform="rotate(51.4)" d="M0 -4.2 C7.2 -9.5 12.5 -5.3 14.1 2.3 C8.7 -0.4 4.6 -1.1 0 -4.2Z"/><path class="blade" transform="rotate(102.9)" d="M0 -4.2 C7.2 -9.5 12.5 -5.3 14.1 2.3 C8.7 -0.4 4.6 -1.1 0 -4.2Z"/><path class="blade" transform="rotate(154.3)" d="M0 -4.2 C7.2 -9.5 12.5 -5.3 14.1 2.3 C8.7 -0.4 4.6 -1.1 0 -4.2Z"/><path class="blade" transform="rotate(205.7)" d="M0 -4.2 C7.2 -9.5 12.5 -5.3 14.1 2.3 C8.7 -0.4 4.6 -1.1 0 -4.2Z"/><path class="blade" transform="rotate(257.1)" d="M0 -4.2 C7.2 -9.5 12.5 -5.3 14.1 2.3 C8.7 -0.4 4.6 -1.1 0 -4.2Z"/><path class="blade" transform="rotate(308.6)" d="M0 -4.2 C7.2 -9.5 12.5 -5.3 14.1 2.3 C8.7 -0.4 4.6 -1.1 0 -4.2Z"/></g></g><circle class="hub" cx="230" cy="210" r="4.6"/><circle class="hubdot" cx="230" cy="210" r="1.7"/><circle class="ringd" cx="230" cy="210" r="18.8"/></g>
+  <rect class="rgb" x="84" y="178" width="196" height="3" rx="1.5" fill="url(#gRgb)" filter="url(#fGlow)"/>
+  <rect class="rgb" x="258" y="226" width="20" height="4" rx="2" fill="url(#gRgb)" filter="url(#fGlow)"/></g>
+<!-- SSD -->
+<g class="st st7"><rect x="112" y="266" width="60" height="9" rx="2" fill="url(#gAlu)"/><rect class="rgb" x="112" y="266" width="60" height="1.5" fill="url(#gRgb)"/></g>
+<!-- передние вентиляторы -->
+<g class="st st8"><g class="fan"><rect class="fanframe" x="292.1" y="66.1" width="51.8" height="51.8" rx="5.3"/><circle class="fanhole" cx="318" cy="92" r="23.5"/><g class="spin" style="transform-origin:318px 92px"><g transform="translate(318 92)"><path class="blade" transform="rotate(0.0)" d="M0 -5.3 C9.1 -12.0 15.8 -6.7 17.8 2.9 C11.0 -0.5 5.8 -1.4 0 -5.3Z"/><path class="blade" transform="rotate(51.4)" d="M0 -5.3 C9.1 -12.0 15.8 -6.7 17.8 2.9 C11.0 -0.5 5.8 -1.4 0 -5.3Z"/><path class="blade" transform="rotate(102.9)" d="M0 -5.3 C9.1 -12.0 15.8 -6.7 17.8 2.9 C11.0 -0.5 5.8 -1.4 0 -5.3Z"/><path class="blade" transform="rotate(154.3)" d="M0 -5.3 C9.1 -12.0 15.8 -6.7 17.8 2.9 C11.0 -0.5 5.8 -1.4 0 -5.3Z"/><path class="blade" transform="rotate(205.7)" d="M0 -5.3 C9.1 -12.0 15.8 -6.7 17.8 2.9 C11.0 -0.5 5.8 -1.4 0 -5.3Z"/><path class="blade" transform="rotate(257.1)" d="M0 -5.3 C9.1 -12.0 15.8 -6.7 17.8 2.9 C11.0 -0.5 5.8 -1.4 0 -5.3Z"/><path class="blade" transform="rotate(308.6)" d="M0 -5.3 C9.1 -12.0 15.8 -6.7 17.8 2.9 C11.0 -0.5 5.8 -1.4 0 -5.3Z"/></g></g><circle class="hub" cx="318" cy="92" r="5.8"/><circle class="hubdot" cx="318" cy="92" r="2.2"/><circle class="ring rgbring" cx="318" cy="92" r="23.8"/></g><g class="fan"><rect class="fanframe" x="292.1" y="146.1" width="51.8" height="51.8" rx="5.3"/><circle class="fanhole" cx="318" cy="172" r="23.5"/><g class="spin" style="transform-origin:318px 172px"><g transform="translate(318 172)"><path class="blade" transform="rotate(0.0)" d="M0 -5.3 C9.1 -12.0 15.8 -6.7 17.8 2.9 C11.0 -0.5 5.8 -1.4 0 -5.3Z"/><path class="blade" transform="rotate(51.4)" d="M0 -5.3 C9.1 -12.0 15.8 -6.7 17.8 2.9 C11.0 -0.5 5.8 -1.4 0 -5.3Z"/><path class="blade" transform="rotate(102.9)" d="M0 -5.3 C9.1 -12.0 15.8 -6.7 17.8 2.9 C11.0 -0.5 5.8 -1.4 0 -5.3Z"/><path class="blade" transform="rotate(154.3)" d="M0 -5.3 C9.1 -12.0 15.8 -6.7 17.8 2.9 C11.0 -0.5 5.8 -1.4 0 -5.3Z"/><path class="blade" transform="rotate(205.7)" d="M0 -5.3 C9.1 -12.0 15.8 -6.7 17.8 2.9 C11.0 -0.5 5.8 -1.4 0 -5.3Z"/><path class="blade" transform="rotate(257.1)" d="M0 -5.3 C9.1 -12.0 15.8 -6.7 17.8 2.9 C11.0 -0.5 5.8 -1.4 0 -5.3Z"/><path class="blade" transform="rotate(308.6)" d="M0 -5.3 C9.1 -12.0 15.8 -6.7 17.8 2.9 C11.0 -0.5 5.8 -1.4 0 -5.3Z"/></g></g><circle class="hub" cx="318" cy="172" r="5.8"/><circle class="hubdot" cx="318" cy="172" r="2.2"/><circle class="ring rgbring" cx="318" cy="172" r="23.8"/></g><g class="fan"><rect class="fanframe" x="292.1" y="226.1" width="51.8" height="51.8" rx="5.3"/><circle class="fanhole" cx="318" cy="252" r="23.5"/><g class="spin" style="transform-origin:318px 252px"><g transform="translate(318 252)"><path class="blade" transform="rotate(0.0)" d="M0 -5.3 C9.1 -12.0 15.8 -6.7 17.8 2.9 C11.0 -0.5 5.8 -1.4 0 -5.3Z"/><path class="blade" transform="rotate(51.4)" d="M0 -5.3 C9.1 -12.0 15.8 -6.7 17.8 2.9 C11.0 -0.5 5.8 -1.4 0 -5.3Z"/><path class="blade" transform="rotate(102.9)" d="M0 -5.3 C9.1 -12.0 15.8 -6.7 17.8 2.9 C11.0 -0.5 5.8 -1.4 0 -5.3Z"/><path class="blade" transform="rotate(154.3)" d="M0 -5.3 C9.1 -12.0 15.8 -6.7 17.8 2.9 C11.0 -0.5 5.8 -1.4 0 -5.3Z"/><path class="blade" transform="rotate(205.7)" d="M0 -5.3 C9.1 -12.0 15.8 -6.7 17.8 2.9 C11.0 -0.5 5.8 -1.4 0 -5.3Z"/><path class="blade" transform="rotate(257.1)" d="M0 -5.3 C9.1 -12.0 15.8 -6.7 17.8 2.9 C11.0 -0.5 5.8 -1.4 0 -5.3Z"/><path class="blade" transform="rotate(308.6)" d="M0 -5.3 C9.1 -12.0 15.8 -6.7 17.8 2.9 C11.0 -0.5 5.8 -1.4 0 -5.3Z"/></g></g><circle class="hub" cx="318" cy="252" r="5.8"/><circle class="hubdot" cx="318" cy="252" r="2.2"/><circle class="ring rgbring" cx="318" cy="252" r="23.8"/></g></g>
+<!-- стекло -->
+<g class="st st10"><rect x="46" y="28" width="308" height="408" rx="9" class="glass"/><rect x="46" y="28" width="308" height="408" rx="9" fill="url(#gGlass)"/><path class="glint" d="M110 28 L60 140M150 28 L80 200"/></g>
+<g class="st st9"><rect class="okbg" x="88" y="300" width="160" height="22" rx="11"/><text class="oktx" x="168" y="315" text-anchor="middle">СОБРАНО · ПРОВЕРЕНО</text></g>
+</svg></div>
+      <div class="plate"><span id="plT" style="font-size:12px;color:var(--muted)">Выберите игру или задачу</span><b id="plB">ИИ-подбор</b><span id="plS" style="font-size:11px;color:var(--dim)">совместимость проверит конфигуратор</span></div>
     </div>
+  </section>
+</div>
+
+<section class="s wrap" id="pcs" hidden>
+  <div class="s-h"><h2 class="disp">Готовые сборки</h2><a class="mono" href="builds.html" style="color:var(--a2)">Все готовые ПК →</a></div>
+  <div class="grid" id="pcGrid"></div>
+</section>
+
+<section class="s wrap">
+  <div class="s-h"><h2 class="disp">Чем мы занимаемся</h2></div>
+  <div class="grid">
+    <a class="card dir" href="catalog.html" style="border-top-color:var(--a1)"><span class="mono" style="font-size:13px;color:var(--a1)">01 / КОМПЛЕКТУЮЩИЕ</span><b>Процессоры, видеокарты, платы, память</b><span class="muted">Накопители, блоки питания, корпуса и охлаждение.</span></a>
+    <a class="card dir" href="sborka-pk.html" style="border-top-color:var(--a2)"><span class="mono" style="font-size:13px;color:var(--a2)">02 / СБОРКА ПК</span><b>Готовые и под заказ</b><span class="muted">Игровые, рабочие и офисные. Подбор под бюджет, сборка бесплатно.</span></a>
+    <a class="card dir" href="catalog.html" style="border-top-color:var(--a3)"><span class="mono" style="font-size:13px;color:var(--a3)">03 / ОРГТЕХНИКА</span><b>Принтеры, МФУ, мониторы, ноутбуки</b><span class="muted">Периферия и расходные материалы для дома и офиса.</span></a>
+    <a class="card dir" href="skupka.html" style="border-top-color:var(--ok)"><span class="mono" style="font-size:13px;color:var(--ok)">04 / СКУПКА</span><b>Купим вашу технику</b><span class="muted">Собранные компьютеры и отдельные комплектующие.</span></a>
   </div>
 </section>
 
-<section class="sec pcs-sec" id="pcs" hidden>
-  <div class="wrap">
-    <div class="sec-head">
-      <h2 class="h2">Готовые компьютеры в наличии</h2>
-      <p class="lead">Собраны и проверены у нас в мастерской — можно забрать сегодня.</p>
-    </div>
-    <div class="pcs-grid" id="pcsGrid"></div>
-    <a class="btn btn-dark btn-lg" id="pcsAll" href="builds.html" hidden style="margin-top:28px">Все готовые компьютеры</a>
-  </div>
-</section>
-
-<section class="sec" id="catalog">
-  <div class="wrap">
-    <div class="sec-head">
-      <h2 class="h2">Чем мы занимаемся</h2>
-      <p class="lead">Всё для компьютера, дома и офиса — в одном магазине.</p>
-    </div>
+<section class="s wrap">
+  <div class="card tasks">
+    <div style="max-width:720px;display:flex;flex-direction:column;gap:10px"><h2 class="disp" style="font-size:clamp(30px,4vw,40px)">Соберём под задачу</h2><p class="muted" style="margin:0;font-size:17px">Расскажите, для чего нужен компьютер и какой бюджет, — подберём комплектующие и назовём точную цену.</p></div>
     <div class="grid">
-      <a class="card" href="catalog.html">
-        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#14161A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 2v3M15 2v3M9 19v3M15 19v3M2 9h3M2 15h3M19 9h3M19 15h3"/></svg>
-        <h3>Комплектующие</h3>
-        <p>Процессоры, видеокарты, материнские платы, память, накопители, блоки питания, корпуса и охлаждение.</p>
-        <span class="more">В каталог →</span>
-      </a>
-      <a class="card" href="sborka-pk.html">
-        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#14161A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2"/><circle cx="12" cy="16" r="2.5"/><path d="M9 6h6M9 9h6"/></svg>
-        <h3>Сборка ПК</h3>
-        <p>Готовые компьютеры и сборка под заказ: игровые, рабочие, офисные. Подбор под бюджет.</p>
-        <span class="more">Подробнее →</span>
-      </a>
-      <a class="card" href="catalog.html#c=Оргтехника и расходники">
-        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#14161A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"/><rect x="3" y="9" width="18" height="8" rx="2"/><path d="M6 14h12v7H6z"/></svg>
-        <h3>Оргтехника и расходники</h3>
-        <p>Принтеры, МФУ, мониторы, периферия и расходные материалы для дома и офиса.</p>
-        <span class="more">В каталог →</span>
-      </a>
-      <a class="card" href="skupka.html">
-        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#14161A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a3 3 0 0 1 3-3h15"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a3 3 0 0 1-3 3H3"/></svg>
-        <h3>Скупка б/у</h3>
-        <p>Покупаем собранные компьютеры и отдельные комплектующие. Оценка на месте.</p>
-        <span class="more">Подробнее →</span>
-      </a>
+      <div class="task"><b style="color:var(--a3)">Офис и учёба</b><span class="muted">Документы, браузер, 1С · тихий компактный корпус · надёжные недорогие детали</span></div>
+      <div class="task"><b style="color:var(--a1)">Игровой</b><span class="muted">Современные игры на высоких · хорошее охлаждение · запас для апгрейда</span></div>
+      <div class="task"><b style="color:var(--a2)">Рабочая станция</b><span class="muted">Монтаж, 3D, проектирование · много памяти и быстрые диски · стабильная работа под нагрузкой</span></div>
     </div>
+    <div style="display:flex;flex-wrap:wrap;gap:10px"><a class="btn btn-a" href="https://wa.me/996707198806?text=%D0%97%D0%B4%D1%80%D0%B0%D0%B2%D1%81%D1%82%D0%B2%D1%83%D0%B9%D1%82%D0%B5!%20%D0%A5%D0%BE%D1%87%D1%83%20%D1%81%D0%BE%D0%B1%D1%80%D0%B0%D1%82%D1%8C%20%D0%BA%D0%BE%D0%BC%D0%BF%D1%8C%D1%8E%D1%82%D0%B5%D1%80." target="_blank" rel="noopener">Обсудить сборку в WhatsApp</a><a class="btn btn-line" href="configurator.html">Открыть конфигуратор</a></div>
   </div>
 </section>
 
-<section class="sec alt" id="build">
-  <div class="wrap">
-    <div class="sec-head">
-      <h2 class="h2">Соберём компьютер под задачу</h2>
-      <p class="lead">Расскажите, для чего нужен компьютер и какой бюджет, — подберём комплектующие и назовём точную цену.</p>
-    </div>
-    <div class="grid">
-      <div class="card tier">
-        <div class="kick">Офис и учёба</div>
-        <ul><li>Документы, браузер, 1С</li><li>Тихий и компактный корпус</li><li>Надёжные недорогие комплектующие</li></ul>
-      </div>
-      <div class="card tier inv">
-        <div class="kick">Игровой</div>
-        <ul><li>Современные игры на высоких настройках</li><li>Хорошее охлаждение</li><li>Запас для апгрейда</li></ul>
-      </div>
-      <div class="card tier">
-        <div class="kick">Рабочая станция</div>
-        <ul><li>Монтаж, 3D, проектирование</li><li>Много памяти и быстрые диски</li><li>Стабильная работа под нагрузкой</li></ul>
-      </div>
-    </div>
-    <div class="row" style="margin-top:32px">
-      <a class="btn btn-dark btn-lg" href="https://wa.me/996707198806?text=%D0%97%D0%B4%D1%80%D0%B0%D0%B2%D1%81%D1%82%D0%B2%D1%83%D0%B9%D1%82%D0%B5!%20%D0%A5%D0%BE%D1%87%D1%83%20%D1%81%D0%BE%D0%B1%D1%80%D0%B0%D1%82%D1%8C%20%D0%BA%D0%BE%D0%BC%D0%BF%D1%8C%D1%8E%D1%82%D0%B5%D1%80." target="_blank" rel="noopener">Обсудить сборку в WhatsApp</a>
-    </div>
+<section class="s wrap" style="display:flex;flex-wrap:wrap;gap:28px;align-items:center">
+  <div style="flex:1 1 380px;min-width:0;display:flex;flex-direction:column;gap:12px">
+    <span class="mono" style="font-size:13px;color:var(--ok)">// АПГРЕЙД</span>
+    <h2 class="disp" style="font-size:clamp(30px,4vw,40px)">Сдай старое железо</h2>
+    <p class="muted" style="margin:0;font-size:17px">Принимаем собранные компьютеры и отдельные комплектующие. Приносите в магазин — оценим и рассчитаемся сразу.</p>
+    <a class="btn btn-ok" style="align-self:flex-start" href="https://wa.me/996707198806?text=%D0%97%D0%B4%D1%80%D0%B0%D0%B2%D1%81%D1%82%D0%B2%D1%83%D0%B9%D1%82%D0%B5!%20%D0%A5%D0%BE%D1%87%D1%83%20%D0%BF%D1%80%D0%BE%D0%B4%D0%B0%D1%82%D1%8C%20%D1%82%D0%B5%D1%85%D0%BD%D0%B8%D0%BA%D1%83." target="_blank" rel="noopener">Оценить технику</a>
+  </div>
+  <div class="steps" style="flex:1 1 520px;min-width:0">
+    <div class="card step"><b>1</b>Пришлите фото и характеристики</div>
+    <div class="card step"><b>2</b>Получите предварительную оценку</div>
+    <div class="card step"><b>3</b>Привезите технику на Сыдыкова 178</div>
   </div>
 </section>
 
-<section class="sec" id="buyback">
-  <div class="wrap">
-    <div class="card" style="padding:40px;gap:18px;max-width:none">
-      <h2 class="h2" style="font-size:30px">Купим вашу технику</h2>
-      <p style="font-size:17px">Принимаем собранные компьютеры и отдельные комплектующие. Приносите в магазин — оценим и рассчитаемся сразу.</p>
-      <ol><li>Пришлите фото и характеристики</li><li>Получите предварительную оценку</li><li>Привезите технику на Сыдыкова 178</li></ol>
-      <a class="btn btn-line" style="align-self:flex-start" href="https://wa.me/996707198806?text=%D0%97%D0%B4%D1%80%D0%B0%D0%B2%D1%81%D1%82%D0%B2%D1%83%D0%B9%D1%82%D0%B5!%20%D0%A5%D0%BE%D1%87%D1%83%20%D0%BF%D1%80%D0%BE%D0%B4%D0%B0%D1%82%D1%8C%20%D1%82%D0%B5%D1%85%D0%BD%D0%B8%D0%BA%D1%83." target="_blank" rel="noopener">Оценить технику</a>
-    </div>
-  </div>
-</section>
-
-<section class="sec dark" id="contacts">
-  <div class="wrap contacts">
+<section class="s wrap" id="contacts">
+  <div class="card contacts">
     <div>
-      <h2 class="h2">Приходите в магазин</h2>
-      <div class="kv">
-        <div><span>Адрес</span>Бишкек, ул. Сыдыкова 178 — между Киевской и Токтогула</div>
-        <div><span>Телефон и WhatsApp</span><a href="tel:+996707198806">+996 707 198 806</a></div>
-        <div><span>Часы работы</span>Пн–Сб: 8:00–18:00<br>Обед: 13:00–14:00<br>Воскресенье — выходной</div>
-      </div>
-      <div class="row">
-        <a class="btn btn-accent" href="https://wa.me/996707198806" target="_blank" rel="noopener">Написать в WhatsApp</a>
+      <h2 class="disp" style="font-size:clamp(30px,4vw,40px)">Приходите в магазин</h2>
+      <div class="kv"><span>АДРЕС</span><b>Бишкек, ул. Сыдыкова 178</b><div class="muted">между Киевской и Токтогула</div></div>
+      <div class="kv"><span>ТЕЛЕФОН И WHATSAPP</span><b>+996 707 198 806</b></div>
+      <div class="kv"><span>ЧАСЫ РАБОТЫ</span><b>Пн–Сб 8:00–18:00, обед 13:00–14:00</b><div class="muted">Воскресенье — выходной</div></div>
+      <div style="display:flex;flex-wrap:wrap;gap:10px">
+        <a class="btn btn-a" href="https://wa.me/996707198806" target="_blank" rel="noopener">Написать в WhatsApp</a>
         <a class="btn btn-line" href="https://www.instagram.com/bestcomp1" target="_blank" rel="noopener">Instagram</a>
         <a class="btn btn-line" href="https://2gis.kg/bishkek/search/%D0%A1%D1%8B%D0%B4%D1%8B%D0%BA%D0%BE%D0%B2%D0%B0%20178" target="_blank" rel="noopener">2ГИС</a>
       </div>
     </div>
-    <div>
-      <iframe class="map" title="Bestcomp на карте" loading="lazy" referrerpolicy="no-referrer-when-downgrade"
-        src="https://www.google.com/maps?q=178+%D1%83%D0%BB.+%D0%90%D0%B1%D0%B4%D1%8B%D0%BA%D0%B5%D1%80%D0%B8%D0%BC%D0%B0+%D0%A1%D1%8B%D0%B4%D1%8B%D0%BA%D0%BE%D0%B2%D0%B0,+%D0%91%D0%B8%D1%88%D0%BA%D0%B5%D0%BA&z=16&output=embed"></iframe>
-    </div>
+    <iframe class="map" title="Bestcomp на карте" loading="lazy" referrerpolicy="no-referrer-when-downgrade" src="https://www.google.com/maps?q=178+%D1%83%D0%BB.+%D0%90%D0%B1%D0%B4%D1%8B%D0%BA%D0%B5%D1%80%D0%B8%D0%BC%D0%B0+%D0%A1%D1%8B%D0%B4%D1%8B%D0%BA%D0%BE%D0%B2%D0%B0,+%D0%91%D0%B8%D1%88%D0%BA%D0%B5%D0%BA&z=16&output=embed"></iframe>
   </div>
 </section>
 
-<footer class="foot">
-  <div class="wrap">
-    <span>© 2026 Bestcomp</span>
-    <span>Бишкек, ул. Сыдыкова 178 · Пн–Сб 8:00–18:00, обед 13:00–14:00 · +996 707 198 806</span>
-    <span id="siteStats" class="stats" hidden></span>
-  </div>
-</footer>
+<footer><div class="wrap">
+  <span style="color:var(--text);font-family:var(--display);font-size:18px;letter-spacing:2px">BESTCOMP</span>
+  <span>Бишкек, ул. Сыдыкова 178</span><span>Пн–Сб 8:00–18:00 · обед 13–14</span>
+  <a href="https://wa.me/996707198806" target="_blank" rel="noopener" style="color:var(--a2)">WhatsApp +996 707 198 806</a>
+</div></footer>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="config.js"></script>
+<script src="config.js?v=2"></script>
 <script src="pcs.js?v=2610232302"></script>
 <script>
-// Число товаров в каталоге на первом экране и готовые сборки
-try{if(!firebase.apps.length)firebase.initializeApp(window.SK_CONFIG.firebase);const db=firebase.firestore();const NF=new Intl.NumberFormat('ru-RU');
-  db.doc('sitecat/meta').get().then(d=>{const n=d.exists&&d.data().n;
-    if(n>0){const el=document.getElementById('heroN');el.textContent=NF.format(n)}}).catch(()=>{});
-  BCPC.load().then(L=>{if(!L.length)return;const MAX=8;
-    document.getElementById('pcsGrid').innerHTML=L.slice(0,MAX).map(BCPC.card).join('');
-    if(L.length>MAX){const a=document.getElementById('pcsAll');a.textContent='Все готовые компьютеры ('+L.length+') →';a.hidden=false}
-    document.getElementById('pcs').hidden=false;if(window.bcFixHash)requestAnimationFrame(bcFixHash)}).catch(()=>{});
-}catch(e){}
+(function(){
+  const $=id=>document.getElementById(id), NF=new Intl.NumberFormat('ru-RU'), money=v=>NF.format(Math.round(v))+' сом';
+  const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+  // ---- стиль сайта ----
+  const markTheme=t=>document.querySelectorAll('.tb[data-t]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.t===t));
+  const setTheme=t=>{document.documentElement.dataset.theme=t;try{localStorage.setItem('bc_th',t)}catch(e){}markTheme(t)};
+  document.querySelectorAll('.tb[data-t]').forEach(b=>b.onclick=()=>setTheme(b.dataset.t));
+  markTheme(document.documentElement.dataset.theme||'classic');
+  const markBg=g=>document.querySelectorAll('.bgb').forEach(b=>b.setAttribute('aria-pressed',b.dataset.bg===g));
+  document.querySelectorAll('.bgb').forEach(b=>b.onclick=()=>{const g=b.dataset.bg;document.documentElement.dataset.bg=g;try{localStorage.setItem('bc_bg',g)}catch(e){}markBg(g)});
+  markBg(document.documentElement.dataset.bg||'circuit');
+  const sp=document.querySelector('.sidepick'),spT=sp.querySelector('.sp-tab');
+  spT.onclick=e=>{e.stopPropagation();spT.setAttribute('aria-expanded',sp.classList.toggle('open'))};
+  document.addEventListener('click',e=>{if(!sp.contains(e.target)){sp.classList.remove('open');spT.setAttribute('aria-expanded','false')}});
+
+  // ---- задачи ----
+  const GAMES=['CS2','Dota 2','Valorant','PUBG','GTA V','Warzone','Fortnite','Cyberpunk 2077'];
+  const WORKS=[['Монтаж видео','компьютер для монтажа видео'],['Стриминг','компьютер для игр и стримов'],['Офис и учёба','компьютер для офиса и учёбы'],['3D и дизайн','компьютер для 3D и дизайна'],['Ноутбук','ноутбук']];
+  let task=null;
+  const chip=(n,q,w)=>`<button class="chip${w?' w':''}" type="button" aria-pressed="false" data-q="${esc(q)}">${esc(n)}</button>`;
+  $('chG').insertAdjacentHTML('beforeend',GAMES.map(g=>chip(g,'игровой компьютер для '+g+' в Full HD')).join(''));
+  $('chW').insertAdjacentHTML('beforeend',WORKS.map(w=>chip(w[0],w[1],1)).join(''));
+  document.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{const on=b.getAttribute('aria-pressed')!=='true';
+    document.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed',on);
+    task=on?{n:b.textContent,q:b.dataset.q}:null;$('plT').textContent=task?task.n+(b.classList.contains('w')?'':' · FHD'):'Выберите игру или задачу';
+    $('plB').textContent=task?'Укажите бюджет':'ИИ-подбор';$('askQ').focus()});
+
+  // ---- ИИ-подбор ----
+  const AI=(window.SK_CONFIG||{}).ai, SN={cpu:'Процессор',mb:'Плата',ram:'Память',gpu:'Видеокарта',ssd:'SSD',hdd:'Диск',cooler:'Охлаждение',psu:'Блок питания',case:'Корпус',mon:'Монитор'};
+  let hist=[], last=null, lastB=null, kit=[], busy=false, PARTS=null, PHOTO={}, CARDS=new Map();
+  fetch('img/catalog.json').then(r=>r.ok?r.json():{}).then(j=>PHOTO=j||{}).catch(()=>{});
+  const parts=async()=>{if(PARTS)return PARTS;const j=await (await fetch('data/parts.json')).json();PARTS=new Map(j.items.map(x=>[x.k,x]));return PARTS};
+  const cfgUrl=b=>'configurator.html#'+Object.keys(SN).filter(id=>b[id]).map(id=>id+'.'+b[id]+(id==='ram'&&b.ram_qty>1?'.'+b.ram_qty:'')).join('~');
+  function render(){
+    $('ai').classList.add('on');
+    const lastA=[...hist].reverse().find(m=>m.role==='assistant'&&m.lines);
+    $('log').innerHTML=hist.slice(-10).map(m=>{
+      if(m.role==='user')return `<div class="msg u">${esc(m.text)}</div>`;
+      if(m.role==='err')return `<div class="msg e">${esc(m.text)}</div>`;
+      let h=`<div class="msg a">${esc(m.text)}`;
+      const isLast=m===lastA;
+      if(m.lines&&!isLast)h+=`<details class="old"><summary><b>${money(m.total)}</b> сборка · <span>показать состав</span></summary><ul class="blist">${m.lines.map(l=>`<li><span>${esc(l[0])}</span><span>${esc(l[1])}</span><span>${l[2]}</span></li>`).join('')}</ul><div class="btot"><a class="btn btn-line" href="${esc(m.url)}">Открыть в конфигураторе</a></div></details>`;
+      if(m.lines&&isLast)h+=`<ul class="blist">${m.lines.map(l=>`<li><span>${esc(l[0])}</span><span>${esc(l[1])}</span><span>${l[2]}</span></li>`).join('')}</ul>
+        <div class="btot"><b>${money(m.total)}</b><a class="btn btn-a" href="${esc(m.url)}">Открыть в конфигураторе</a><a class="btn btn-line" target="_blank" rel="noopener" href="https://wa.me/996707198806?text=${encodeURIComponent('Здравствуйте! Хочу такую сборку с сайта ('+money(m.total)+'): https://bestcomp.kg/'+m.url)}">В WhatsApp</a></div>`;
+      if(m.laptops)h+=`<div class="nbs">${m.laptops.map(x=>{const on=kit.some(y=>y.k===x.k);return `<div class="nb"><a href="${esc(x.u)}" target="_blank" rel="noopener" style="display:flex;flex-direction:column;gap:4px;text-decoration:none">${PHOTO[x.k]?`<img src="${esc(PHOTO[x.k])}" alt="" loading="lazy">`:''}<span>${esc(x.n.slice(0,90))}</span><span class="muted" style="font-size:12.5px">${esc(x.spec||'')}</span><b>${money(x.p)}</b></a><button class="add" type="button" data-add="${esc(x.k)}" aria-pressed="${on}">${on?'✓ В наборе':'+ В набор'}</button></div>`}).join('')}</div>`;
+      return h+'</div>'}).join('')+(busy?'<div class="msg a"><span class="dots" aria-label="Подбираю"><i></i><i></i><i></i></span> Подбираю…</div>':'');
+    renderKit();
+    const L=$('log'),ms=L.querySelectorAll('.msg'),lm=ms[ms.length-1],pu=ms[ms.length-2];
+    if(lm)L.scrollTop=Math.max(0,(busy||!pu?lm:pu).offsetTop-L.offsetTop-6);
+  }
+  function kitTotal(){return (lastB?lastB.total:0)+kit.reduce((a,x)=>a+x.p,0)}
+  function waKit(){const L=['Здравствуйте! Хочу с сайта:'];
+    if(lastB)L.push('• Сборка ПК — '+money(lastB.total)+': https://bestcomp.kg/'+lastB.url);
+    kit.forEach(x=>L.push('• '+x.n.slice(0,80)+' — '+money(x.p)));L.push('Итого: '+money(kitTotal()));
+    return 'https://wa.me/996707198806?text='+encodeURIComponent(L.join('\n'))}
+  function renderKit(){const K=$('kit');if(!lastB&&!kit.length){K.hidden=true;return}K.hidden=false;
+    K.innerHTML=`<div class="row"><b>Ваш набор</b>${lastB?`<details><summary>сборка ПК — ${money(lastB.total)}</summary><ul>${lastB.lines.map(l=>`<li><span>${esc(l[0])}: ${esc(l[1])}</span><span>${l[2]}</span></li>`).join('')}</ul></details>`:''}<span class="tot"><b>${money(kitTotal())}</b></span></div>`+
+      (kit.length?`<ul>${kit.map(x=>`<li><span>${esc(x.n.slice(0,70))}</span><span>${money(x.p)}</span><button class="x" type="button" data-del="${esc(x.k)}" aria-label="Убрать">×</button></li>`).join('')}</ul>`:'')+
+      `<div class="row">${lastB?`<a class="btn btn-line" href="${esc(lastB.url)}">Сборка в конфигураторе</a>`:''}<a class="btn btn-a" target="_blank" rel="noopener" href="${esc(waKit())}">Отправить набор в WhatsApp</a><button class="btn btn-line" type="button" data-reset>Начать заново</button></div>`}
+  $('ai').addEventListener('click',e=>{const a=e.target.closest('[data-add]'),d=e.target.closest('[data-del]'),r=e.target.closest('[data-reset]');
+    if(a){const k=a.dataset.add,i=kit.findIndex(x=>x.k===k);if(i>=0)kit.splice(i,1);else if(CARDS.has(k))kit.push(CARDS.get(k));render()}
+    if(d){kit=kit.filter(x=>x.k!==d.dataset.del);render()}
+    if(r){hist=[];last=null;lastB=null;kit=[];$('ai').classList.remove('on');$('plB').textContent='ИИ-подбор';$('plS').textContent='совместимость проверит конфигуратор'}});
+  async function ask(text){
+    if(!text||busy)return;
+    if(!AI){hist.push({role:'err',text:'Подбор сейчас недоступен — напишите нам в WhatsApp.'});render();return}
+    hist.push({role:'user',text});busy=true;render();
+    try{
+      const r=await fetch(AI.replace(/\/$/,'')+'/chat',{method:'POST',headers:{'content-type':'application/json'},
+        body:JSON.stringify({messages:hist.filter(m=>m.role!=='err').map(m=>({role:m.role,text:m.text})),build:last})});
+      const j=await r.json().catch(()=>({}));
+      if(!r.ok||!j.reply)throw new Error(j.error||'Консультант не ответил — попробуйте ещё раз.');
+      const m={role:'assistant',text:j.reply};
+      if(j.build){last=j.build;lastB=m;const P=await parts().catch(()=>new Map());
+        m.lines=Object.keys(SN).filter(id=>j.build[id]).map(id=>{const x=P.get(j.build[id]);const q=id==='ram'&&j.build.ram_qty>1?' ×'+j.build.ram_qty:'';return [SN[id],(x?x.n:'—')+q,x?money(x.p*(id==='ram'?(j.build.ram_qty||1):1)):'']});
+        m.total=j.total;m.url=cfgUrl(j.build);$('plB').textContent=money(j.total);$('plS').textContent='последний подбор';}
+      const cards=[].concat(j.laptops||[],j.items||[]).filter(x=>x&&/^p\/[\w.-]+$/.test(x.u)).slice(0,3);if(cards.length){m.laptops=cards;cards.forEach(x=>CARDS.set(x.k,x))}
+      hist.push(m);
+    }catch(e){hist.push({role:'err',text:String(e.message||e)})}
+    busy=false;render();
+  }
+  $('askF').onsubmit=e=>{e.preventDefault();let v=$('askQ').value.trim();
+    if(!task&&!v){$('askQ').focus();return}
+    const num=/^\d[\d\s.,]*(к|тыс|т)?$/i.test(v)?v.replace(/[^\d]/g,'')*(/к|тыс|т/i.test(v)?1000:1):0;
+    const text=task?task.q+(v?', '+(num?'бюджет '+NF.format(num)+' сом':v):''):(num?'компьютер, бюджет '+NF.format(num)+' сом':v);
+    $('askQ').value='';if(task){hist=[];last=null;lastB=null;document.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed','false'));task=null}ask(text)};
+  $('folF').onsubmit=e=>{e.preventDefault();const v=$('folQ').value.trim();$('folQ').value='';ask(v)};
+
+  // ---- данные магазина ----
+  try{if(!firebase.apps.length)firebase.initializeApp(window.SK_CONFIG.firebase);
+    firebase.firestore().doc('sitecat/meta').get().then(d=>{const n=d.exists&&d.data().n;if(n>0)$('cnt').textContent=NF.format(n)}).catch(()=>{});
+    BCPC.load().then(L=>{if(!L.length)return;const top=L.slice(0,8);
+      const tier=x=>x.p>=70000?['ELITE','var(--a1)']:x.p>=45000?['PRO','var(--a2)']:['START','var(--a3)'];
+      $('pcGrid').innerHTML=top.map(x=>{const t=tier(x);return `<a class="card pc" href="/pc/${encodeURIComponent(x.sn)}.html">
+        <span class="tag" style="background:${t[1]}">${t[0]} · ${esc(BCPC.kind(x))}</span>
+        <div class="ph">${x.th?`<img src="${esc(x.th)}" alt="${esc(x.n)}" loading="lazy">`:'Фото скоро'}</div>
+        <h3>${esc(x.n)}</h3>${x.cfg?`<span class="muted" style="font-size:14px">${esc(x.cfg)}</span>`:''}
+        <div class="pr"><b>${money(x.p)}</b><span class="mono" style="color:var(--a2)">Подробнее →</span></div></a>`}).join('');
+      $('pcs').hidden=false}).catch(()=>{});
+  }catch(e){}
+})();
 </script>
-<script src="stats.js?v=2610232302"></script>
-<script src="notice.js?v=2610232302"></script>
 </body>
 </html>
