@@ -38,11 +38,17 @@ img{max-width:100%}
 .muted{color:var(--muted)}
 .hero-zone{position:relative}
 .sun{position:absolute;display:block;right:-50px;top:-70px;width:82%;aspect-ratio:1/1;border-radius:50%;pointer-events:none;background:linear-gradient(180deg,var(--a2),var(--a1));opacity:.9;-webkit-mask-image:repeating-linear-gradient(180deg,#000 0 26px,transparent 26px 34px);mask-image:repeating-linear-gradient(180deg,#000 0 26px,transparent 26px 34px)}
-.themebar{position:relative;border-bottom:1px solid var(--line);background:var(--bar)}
-.themebar .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding-top:8px;padding-bottom:8px;font-size:13px}
-.tb{display:inline-flex;align-items:center;gap:8px;min-height:36px;padding:0 12px;border-radius:999px;border:1.5px solid var(--line);background:transparent;color:var(--text);font:600 13px 'JetBrains Mono',monospace;cursor:pointer}
-.tb[aria-pressed=true]{border-color:var(--a1);background:var(--panel)}
-.tb s{width:14px;height:14px;border-radius:50%;display:block}
+.sidepick{position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:60;display:flex;align-items:flex-start;font-family:'JetBrains Mono',monospace}
+.sp-tab{writing-mode:vertical-rl;transform:rotate(180deg);display:flex;align-items:center;gap:6px;padding:12px 6px;background:var(--panel);color:var(--muted);border:1.5px solid var(--line);border-left:0;border-radius:0 8px 8px 0;font:600 11px 'JetBrains Mono',monospace;letter-spacing:1px;text-transform:uppercase;cursor:pointer}
+.sp-tab:hover,.sidepick.open .sp-tab{color:var(--text);border-color:var(--a1)}
+.sp-tab i{width:10px;height:10px;border-radius:50%;background:linear-gradient(135deg,var(--a1) 50%,var(--a2) 50%)}
+.sp-body{display:none;width:170px;max-height:78vh;overflow:auto;background:var(--panel);border:1.5px solid var(--line);border-right:0;border-radius:8px 0 0 8px;padding:6px;scrollbar-width:thin}
+.sidepick.open .sp-body{display:block}
+.sp-h{font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:1px;margin:6px 6px 3px}
+.tb{display:flex;align-items:center;gap:7px;width:100%;min-height:26px;padding:0 6px;border:0;border-radius:4px;background:transparent;color:var(--muted);font:500 12px 'JetBrains Mono',monospace;text-align:left;cursor:pointer}
+.tb:hover{background:var(--slot);color:var(--text)}
+.tb[aria-pressed=true]{background:var(--slot);color:var(--text);box-shadow:inset 2px 0 0 var(--a1)}
+.tb s{width:11px;height:11px;border-radius:50%;flex:none;display:block}
 header.top{position:relative}
 header.top .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:14px 30px;padding-top:18px;padding-bottom:18px}
 .logo{display:flex;align-items:center;gap:12px;text-decoration:none;font-family:var(--display);font-weight:var(--dw);font-size:22px;letter-spacing:2px}
@@ -137,8 +143,6 @@ footer{border-top:1.5px solid var(--line)}
 footer .wrap{display:flex;flex-wrap:wrap;gap:12px 36px;justify-content:space-between;padding-top:28px;padding-bottom:28px;font:14px 'JetBrains Mono',monospace;color:var(--muted)}
 .test{background:var(--a3);color:#111;text-align:center;font:700 13px 'JetBrains Mono',monospace;padding:6px 12px}
 
-.bgbar{border-top:1px solid var(--line)}
-.tb.bgb{min-height:32px;padding:0 10px;font-size:12px}
 
 /* 2D-анимация сборки (цикл 11 с) */
 .shot.anim{background:radial-gradient(circle at 50% 42%,var(--slot),var(--panel) 72%)}
@@ -209,10 +213,10 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 36px;justify-content:space-bet
 <div class="decor" aria-hidden="true"><i class="g1"></i><i class="g2"></i><i class="floor"></i><i class="bgx"></i><i class="bgy"></i></div>
 <div class="test">Тестовая версия главной — клиенты её не видят. <a href="index.html">Текущая главная →</a></div>
 
-<div class="hero-zone">
-
-  <div class="themebar"><div class="wrap mono">
-    <span class="muted">Стиль сайта:</span>
+<aside class="sidepick" aria-label="Оформление сайта">
+  <button class="sp-tab" type="button" aria-expanded="false"><i aria-hidden="true"></i>Стиль</button>
+  <div class="sp-body">
+    <div class="sp-h">Стиль</div>
     <button class="tb" type="button" data-t="classic"><s style="background:linear-gradient(135deg,#F5B700 50%,#FFD95C 50%)"></s>Bestcomp</button>
     <button class="tb" type="button" data-t="neon"><s style="background:linear-gradient(135deg,#FF2E88 50%,#2CF5E8 50%)"></s>Неон</button>
     <button class="tb" type="button" data-t="lava"><s style="background:linear-gradient(135deg,#FF5A1F 50%,#FFC23D 50%)"></s>Лава</button>
@@ -222,26 +226,26 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 36px;justify-content:space-bet
     <button class="tb" type="button" data-t="red"><s style="background:linear-gradient(135deg,#FF1F3D 50%,#FF7A7A 50%)"></s>Красный</button>
     <button class="tb" type="button" data-t="cyber"><s style="background:linear-gradient(135deg,#FCEE0A 50%,#00F0FF 50%)"></s>Киберпанк</button>
     <button class="tb" type="button" data-t="steel"><s style="background:linear-gradient(135deg,#E6E8EC 50%,#9FB4C7 50%)"></s>Сталь</button>
-  </div></div>
+    <div class="sp-h">Фон</div>
+    <button class="tb bgb" type="button" data-bg="synth">Синтвейв</button>
+    <button class="tb bgb" type="button" data-bg="glow">Свечение</button>
+    <button class="tb bgb" type="button" data-bg="circuit">Плата</button>
+    <button class="tb bgb" type="button" data-bg="hex">Соты</button>
+    <button class="tb bgb" type="button" data-bg="aurora">Аврора</button>
+    <button class="tb bgb" type="button" data-bg="stars">Звёзды</button>
+    <button class="tb bgb" type="button" data-bg="rays">Лучи</button>
+    <button class="tb bgb" type="button" data-bg="iso">Изометрия</button>
+    <button class="tb bgb" type="button" data-bg="topo">Топография</button>
+    <button class="tb bgb" type="button" data-bg="speed">Скорость</button>
+    <button class="tb bgb" type="button" data-bg="matrix">Матрица</button>
+    <button class="tb bgb" type="button" data-bg="crt">Скан-линии</button>
+    <button class="tb bgb" type="button" data-bg="waves">Волны</button>
+    <button class="tb bgb" type="button" data-bg="cubes">Кубы</button>
+    <button class="tb bgb" type="button" data-bg="rings">Кольца</button>
+  </div>
+</aside>
 
-  <div class="themebar bgbar"><div class="wrap mono">
-    <span class="muted">Фон:</span>
-    <button class="tb bgb" type="button" data-bg="synth">1 · Синтвейв</button>
-    <button class="tb bgb" type="button" data-bg="glow">2 · Свечение</button>
-    <button class="tb bgb" type="button" data-bg="circuit">3 · Плата</button>
-    <button class="tb bgb" type="button" data-bg="hex">4 · Соты</button>
-    <button class="tb bgb" type="button" data-bg="aurora">5 · Аврора</button>
-    <button class="tb bgb" type="button" data-bg="stars">6 · Звёзды</button>
-    <button class="tb bgb" type="button" data-bg="rays">7 · Лучи</button>
-    <button class="tb bgb" type="button" data-bg="iso">8 · Изометрия</button>
-    <button class="tb bgb" type="button" data-bg="topo">9 · Топография</button>
-    <button class="tb bgb" type="button" data-bg="speed">10 · Скорость</button>
-    <button class="tb bgb" type="button" data-bg="matrix">11 · Матрица</button>
-    <button class="tb bgb" type="button" data-bg="crt">12 · Скан-линии</button>
-    <button class="tb bgb" type="button" data-bg="waves">13 · Волны</button>
-    <button class="tb bgb" type="button" data-bg="cubes">14 · Кубы</button>
-    <button class="tb bgb" type="button" data-bg="rings">15 · Кольца</button>
-  </div></div>
+<div class="hero-zone">
 
   <header class="top"><div class="wrap">
     <a class="logo" href="new.html"><i><svg width="18" height="18" viewBox="0 0 24 24" fill="none" style="stroke:var(--onA)" stroke-width="2.4" aria-hidden="true"><rect x="5" y="5" width="14" height="14" rx="1"/><rect x="9" y="9" width="6" height="6"/></svg></i>BESTCOMP</a>
@@ -425,6 +429,9 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 36px;justify-content:space-bet
   const markBg=g=>document.querySelectorAll('.bgb').forEach(b=>b.setAttribute('aria-pressed',b.dataset.bg===g));
   document.querySelectorAll('.bgb').forEach(b=>b.onclick=()=>{const g=b.dataset.bg;document.documentElement.dataset.bg=g;try{localStorage.setItem('bc_bg',g)}catch(e){}markBg(g)});
   markBg(document.documentElement.dataset.bg||'synth');
+  const sp=document.querySelector('.sidepick'),spT=sp.querySelector('.sp-tab');
+  spT.onclick=e=>{e.stopPropagation();spT.setAttribute('aria-expanded',sp.classList.toggle('open'))};
+  document.addEventListener('click',e=>{if(!sp.contains(e.target)){sp.classList.remove('open');spT.setAttribute('aria-expanded','false')}});
 
   // ---- задачи ----
   const GAMES=['CS2','Dota 2','Valorant','PUBG','GTA V','Warzone','Fortnite','Cyberpunk 2077'];
