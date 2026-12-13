@@ -129,6 +129,9 @@ nav.nav a.nav-cat svg{width:16px;height:16px;fill:none;stroke:currentColor;strok
 @keyframes d{50%{opacity:.25}}
 @media (prefers-reduced-motion:reduce){.dots i{animation:none}html{scroll-behavior:auto}}
 section.s{padding-bottom:72px}
+.stats{display:flex;flex-wrap:wrap;gap:6px 18px;width:100%;padding-top:12px;border-top:1px solid var(--line)}
+.stats b{color:var(--text)}
+.dot-on i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-right:7px;vertical-align:1px}
 .s-h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:26px}
 .s-h h2{font-size:clamp(30px,4vw,40px)}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
@@ -423,11 +426,13 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 36px;justify-content:space-bet
   <span style="color:var(--text);font-family:var(--display);font-size:18px;letter-spacing:2px">BESTCOMP</span>
   <span>Бишкек, ул. Сыдыкова 178</span><span>Пн–Сб 8:00–18:00 · обед 13–14</span>
   <a href="https://wa.me/996707198806" target="_blank" rel="noopener" style="color:var(--a2)">WhatsApp +996 707 198 806</a>
+  <span id="siteStats" class="stats" hidden></span>
 </div></footer>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="config.js?v=2"></script>
+<script src="stats.js?v=2610232302"></script>
 <script src="pcs.js?v=2610232302"></script>
 <script>
 (function(){
