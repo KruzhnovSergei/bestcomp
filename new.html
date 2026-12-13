@@ -10,7 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Exo+2:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Unbounded:wght@600;800&family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
-<script>try{localStorage.setItem('bc_nd','1');var t=localStorage.getItem('bc_th');var g=localStorage.getItem('bc_bg');document.documentElement.dataset.bg=g||'synth';if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
+<script>try{localStorage.setItem('bc_nd','1');var t=localStorage.getItem('bc_th');var g=localStorage.getItem('bc_bg');document.documentElement.dataset.bg=g||'circuit';if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="stylesheet" href="bg.css?v=2">
 <style>
 :root,[data-theme=neon]{--bg:#07060D;--panel:#110E1F;--slot:#1A1630;--line:#2A2547;--track:#241F3D;--text:#ECEAF6;--muted:#A9A4C4;--dim:#7A7596;--a1:#FF2E88;--a2:#2CF5E8;--a3:#FFC83D;--ok:#6FF5A4;--onA:#07060D;--glow1:rgba(255,46,136,.30);--glow2:rgba(44,245,232,.20);--grid:rgba(255,46,136,.55);--dot:rgba(255,255,255,.05);--bar:rgba(7,6,13,.6);--display:'Russo One',sans-serif;--body:'Exo 2',system-ui,sans-serif;--dw:400;--r:4px;--rb:6px}
@@ -428,7 +428,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 36px;justify-content:space-bet
   markTheme(document.documentElement.dataset.theme||'classic');
   const markBg=g=>document.querySelectorAll('.bgb').forEach(b=>b.setAttribute('aria-pressed',b.dataset.bg===g));
   document.querySelectorAll('.bgb').forEach(b=>b.onclick=()=>{const g=b.dataset.bg;document.documentElement.dataset.bg=g;try{localStorage.setItem('bc_bg',g)}catch(e){}markBg(g)});
-  markBg(document.documentElement.dataset.bg||'synth');
+  markBg(document.documentElement.dataset.bg||'circuit');
   const sp=document.querySelector('.sidepick'),spT=sp.querySelector('.sp-tab');
   spT.onclick=e=>{e.stopPropagation();spT.setAttribute('aria-expanded',sp.classList.toggle('open'))};
   document.addEventListener('click',e=>{if(!sp.contains(e.target)){sp.classList.remove('open');spT.setAttribute('aria-expanded','false')}});
