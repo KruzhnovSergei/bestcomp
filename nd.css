@@ -109,3 +109,8 @@ html.nd[data-theme=light] .nav a[href$="catalog.html"]{background-image:url("dat
 html.nd .stats{border-top-color:var(--line)}
 html.nd .stats b{color:var(--text)}
 html.nd .dot-on i{background:var(--ok)}
+
+/* «Собрать ПК онлайн» в меню — вторая заметная кнопка с пояснением */
+html.nd .nav a.nav-cfg{display:inline-flex;flex-direction:column;justify-content:center;line-height:1.15;padding:4px 12px;border:1.5px solid var(--a2);border-radius:var(--r)}
+html.nd .nav a.nav-cfg small{font:600 11.5px var(--body);text-transform:none;letter-spacing:0;color:var(--a2)}
+html.nd .nav a.nav-cfg:hover,html.nd .nav a.nav-cfg[aria-current]{background:var(--slot);color:var(--text)}

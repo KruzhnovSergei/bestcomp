@@ -209,3 +209,5 @@ button.pcd-main{width:100%;padding:0;cursor:zoom-in;font:inherit}
 @media (max-width:720px){.g-prod.has-img{grid-template-columns:1fr}.g-img{max-width:420px}}
 .g-item.has-th{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:6px 14px}
 @media (max-width:600px){.g-item.has-th{grid-template-columns:56px minmax(0,1fr)}.g-item.has-th .g-th{grid-row:span 2;align-self:start}.g-item.has-th .g-p{grid-column:2}}
+
+.nav-cfg small{display:block;font-size:11px;opacity:.75;text-transform:none}
