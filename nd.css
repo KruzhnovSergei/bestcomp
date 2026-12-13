@@ -114,3 +114,6 @@ html.nd .dot-on i{background:var(--ok)}
 html.nd .nav a.nav-cfg{display:inline-flex;flex-direction:column;justify-content:center;line-height:1.15;padding:4px 12px;border:1.5px solid var(--a2);border-radius:var(--r)}
 html.nd .nav a.nav-cfg small{font:600 11.5px var(--body);text-transform:none;letter-spacing:0;color:var(--a2)}
 html.nd .nav a.nav-cfg:hover,html.nd .nav a.nav-cfg[aria-current]{background:var(--slot);color:var(--text)}
+html.nd .g-spec{background:var(--panel);border:1.5px solid var(--line);border-radius:var(--rb);border-collapse:separate;border-spacing:0;overflow:hidden}
+html.nd .g-spec th{color:var(--muted)}
+html.nd .g-spec-n{color:var(--dim)}

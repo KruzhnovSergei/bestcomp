@@ -60,7 +60,7 @@ ${robots ? `<meta name="robots" content="${robots}">\n` : ''}<link rel="canonica
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="site.css?v=${CSSV}">
-<script>try{(function(d,L,q){if(/[?&]nd=0/.test(q))L.removeItem('bc_nd');else if(/[?&]nd=1/.test(q))L.setItem('bc_nd','1');if(!L.getItem('bc_nd'))return;var h=d.documentElement,t=L.getItem('bc_th');h.classList.add('nd');h.setAttribute('data-theme',t||'classic');h.setAttribute('data-bg',L.getItem('bc_bg')||'synth');d.write('<link rel="stylesheet" href="/nd.css?v=9">');d.addEventListener('DOMContentLoaded',function(){var D=d.createElement('div');D.className='decor';D.setAttribute('aria-hidden','true');D.innerHTML='<i class=\"g1\"></i><i class=\"g2\"></i><i class=\"floor\"></i><i class=\"bgx\"></i><i class=\"bgy\"></i>';d.body.insertBefore(D,d.body.firstChild);d.querySelectorAll('a[href]').forEach(function(a){if(a.host===location.host&&(a.pathname==='/'||a.pathname==='/index.html'))a.pathname='/new.html'})})})(document,localStorage,location.search)}catch(e){}</script>
+<script>try{(function(d,L,q){if(/[?&]nd=0/.test(q))L.setItem('bc_nd','0');else if(/[?&]nd=1/.test(q))L.removeItem('bc_nd');if(L.getItem('bc_nd')==='0')return;var h=d.documentElement,t=L.getItem('bc_th');h.classList.add('nd');h.setAttribute('data-theme',t||'classic');h.setAttribute('data-bg',L.getItem('bc_bg')||'circuit');d.write('<link rel="stylesheet" href="/nd.css?v=10">');d.addEventListener('DOMContentLoaded',function(){var D=d.createElement('div');D.className='decor';D.setAttribute('aria-hidden','true');D.innerHTML='<i class="g1"></i><i class="g2"></i><i class="floor"></i><i class="bgx"></i><i class="bgy"></i>';d.body.insertBefore(D,d.body.firstChild)})})(document,localStorage,location.search)}catch(e){}</script>
 ${ld.map(x => `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', ...x }).replace(/</g, '\\u003c')}</script>`).join('\n')}
 </head>
 <body>
@@ -221,17 +221,55 @@ for (const g of groups.values()) g.sort((a, b) => a.p - b.p);
 const waBuy = x => `https://wa.me/${WA}?text=` + encodeURIComponent(`Здравствуйте! Хочу заказать с сайта: ${x.n} — ${money(x.p)}. Есть в наличии?`);
 const rowHtml = x => `<a class="g-item${x.img ? ' has-th' : ''}" href="${pUrl(x)}">${x.img ? `<img class="g-th" src="${x.img}" alt="" loading="lazy" width="56" height="56">` : ''}<span class="g-n">${esc(x.n)}${x.st ? ' ' + STOCK : ''}</span><b class="g-p">${money(x.p)}</b></a>`;
 
+const SM_CORE = new Set(['Процессоры', 'Материнские платы', 'Оперативная память', 'Видеокарты', 'Накопители', 'Блоки питания', 'Охлаждение', 'Корпуса', 'Мониторы', 'Ноутбуки', 'Компьютеры и моноблоки']);
+// ---------- характеристики и совместимость на страницах товаров (разбор названия, как в конфигураторе) ----------
+const CFv = (() => { const ctx = { console }; vm.createContext(ctx); vm.runInContext(fs.readFileSync(path.join(ROOT, 'cfg-lib.js'), 'utf8'), ctx); return ctx.CFG; })();
+const FX = new Map();
+for (const x of items) { try { const f = CFv.parse({ n: x.raw, cat: x.cat }); if (f && !f.disc) FX.set(x, f); } catch (e) {} }
+const UP = s => String(s || '').toUpperCase();
+function specRows(x) {
+  const f = FX.get(x), R = [], add = (n, v) => { if (v !== '' && v != null && v !== 0) R.push([n, String(v)]); };
+  if (f) switch (f.slot) {
+    case 'cpu': add('Сокет', f.socket); if (f.igpu != null) add('Встроенная графика', f.igpu ? 'есть' : 'нет — нужна видеокарта');
+      if (f.needCooler != null && !f.used) add('Кулер в комплекте', f.needCooler ? 'нет' : 'есть'); break;
+    case 'mb': add('Сокет', f.socket); add('Чипсет', UP(f.chipset)); add('Тип памяти', f.ddr); add('Форм-фактор', f.ff); add('Слотов памяти', f.ramSlots);
+      if (f.m2 === 'yes') add('Слот M.2 для SSD', f.m2n > 1 ? 'есть, ' + f.m2n + ' шт.' : 'есть'); else if (f.m2 === 'no') add('Слот M.2 для SSD', 'нет'); break;
+    case 'ram': add('Тип', f.ddr); add('Объём', f.sticks > 1 ? `${f.gb} ГБ (${f.sticks} × ${f.gb / f.sticks} ГБ)` : f.gb + ' ГБ'); if (f.mhz) add('Частота', f.mhz + ' МГц'); break;
+    case 'gpu': { add('Графический чип', f.chip); const l = String(x.raw).toLowerCase(), vm2 = l.match(/(\d{1,2})\s?gb/), mt = l.match(/g?ddr\s?(\d)x?/); add('Видеопамять', vm2 ? vm2[1] + ' ГБ' + (mt ? ' ' + UP(mt[0]).replace(/\s/g, '') : '') : ''); break; }
+    case 'disk': add('Тип', f.type === 'NVMe' ? 'SSD M.2 NVMe' : f.type === 'SATA' ? 'SSD SATA' : f.type === 'HDD' ? 'Жёсткий диск HDD' : f.type); add('Объём', f.gb >= 1000 ? (f.gb / 1000) + ' ТБ' : f.gb ? f.gb + ' ГБ' : ''); break;
+    case 'psu': add('Мощность', f.w ? f.w + ' Вт' : ''); add('Сертификат', f.cert ? '80 PLUS ' + f.cert.replace(/^80\s?plus\s?/i, '').replace(/^./, c => c.toUpperCase()) : ''); add('Модульные кабели', f.modular ? 'да' : ''); add('Формат', f.sfx ? 'SFX (компактный)' : ''); break;
+    case 'case': add('Материнские платы до', f.ff); add('Блок питания в комплекте', f.psuW ? f.psuW + ' Вт' : ''); break;
+    case 'cooler': add('Тип', f.aio ? 'Водяное охлаждение' + (f.rad ? ` ${f.rad} мм` : '') : 'Воздушный кулер'); add('Отводит тепла', f.tdp ? 'до ' + f.tdp + ' Вт' : ''); add('Сокеты', (f.socks || []).join(', ')); break;
+    case 'mon': add('Диагональ', f.inch ? f.inch + '″' : ''); add('Частота обновления', f.hz ? f.hz + ' Гц' : ''); add('Разрешение', f.res); break;
+  }
+  if (!f && x.cat === 'Ноутбуки') { const n = nbParse(x.raw); if (n && isLaptop(x.raw, n)) { add('Процессор', n.cpu); add('Видеокарта', n.gpu || 'встроенная'); add('Оперативная память', n.ram ? n.ram + ' ГБ' : ''); add('SSD', n.ssd ? (n.ssd >= 1000 ? n.ssd / 1000 + ' ТБ' : n.ssd + ' ГБ') : ''); add('Экран', n.inch ? n.inch + '″' + (n.hz > 60 ? ', ' + n.hz + ' Гц' : '') + (n.oled ? ', OLED' : '') : ''); } }
+  return R.filter(r => r[1] && !/undefined|NaN/.test(r[1]));
+}
+const pick = (pred, k) => items.filter(y => { const g = FX.get(y); return g && !g.used && pred(y, g); }).sort((a, b) => (b.st - a.st) || a.p - b.p).slice(0, k);
+function compat(x) {
+  const f = FX.get(x); if (!f || f.used) return [];
+  const B = (slot, g, b) => !CFv.blocks(slot, g, b);
+  if (f.slot === 'cpu') return [[`Подходящие материнские платы (${f.socket})`, pick((y, g) => g.slot === 'mb' && B('mb', g, { cpu: { f } }), 6)]];
+  if (f.slot === 'mb') return [[`Подходящие процессоры (${f.socket})`, pick((y, g) => g.slot === 'cpu' && B('mb', f, { cpu: { f: g } }), 6)], [`Подходящая оперативная память (${f.ddr || ''})`, pick((y, g) => g.slot === 'ram' && B('ram', g, { mb: { f } }), 4)]];
+  if (f.slot === 'ram') return [['Материнские платы под эту память', pick((y, g) => g.slot === 'mb' && B('ram', f, { mb: { f: g } }), 6)]];
+  return [];
+}
+const specHtml = R => R.length ? `<section class="g-sec"><h2 class="spec-h">Характеристики</h2><table class="g-spec"><tbody>${R.map(([n, v]) => `<tr><th>${esc(n)}</th><td>${esc(v)}</td></tr>`).join('')}</tbody></table><p class="g-spec-n">Определены по названию товара у поставщика — точную комплектацию подтвердим при заказе.</p></section>` : '';
+const compatHtml = L => L.filter(([, a]) => a.length).map(([t, a]) => `<section class="g-sec"><h2 class="spec-h">${esc(t)}</h2><div class="g-list">${a.map(rowHtml).join('')}</div></section>`).join('');
+
 for (const x of items) {
   const g = groups.get(x.c + '|' + x.sub) || [];
   const i = g.indexOf(x);
   const sim = g.filter(y => y !== x && !(x.twins || []).includes(y)).sort((a, b) => Math.abs(a.p - x.p) - Math.abs(b.p - x.p)).slice(0, 8).sort((a, b) => a.p - b.p);
   const C = [['Главная', ''], ['Каталог', 'catalog.html'], [x.cat, catUrl(x.c)], ...(x.sub ? [[x.sub, subUrl(x.c, x.sub)]] : []), [short(x.n, 60), pUrl(x)]];
+  const SPEC = specRows(x), CMP = compat(x), spS = SPEC.slice(0, 3).map(([n, v]) => n + ': ' + v).join(', ');
   const title = `${shortName(x)} — купить в Бишкеке, цена ${money(x.p)}`;
-  const desc = `${short(x.n, 110)}. Цена ${money(x.p)}. ${x.st ? 'В наличии в магазине' : 'Привезём в магазин за 3–4 часа'} — Bestcomp, Бишкек, ул. Сыдыкова 178.`;
+  const desc = `${short(x.n, 110)}.${spS ? ' ' + spS + '.' : ''} Цена ${money(x.p)}. ${x.st ? 'В наличии в магазине' : 'Привезём в магазин за 3–4 часа'} — Bestcomp, Бишкек, ул. Сыдыкова 178.`;
   const br = brandOf(x.raw);
   const prod = { '@type': 'Product', name: x.n, sku: 'BC-' + x.s.slice(-6).toUpperCase(), category: x.cat + (x.sub ? ' / ' + x.sub : ''),
     description: `${x.n}. Раздел: ${x.cat}${x.sub ? ' / ' + x.sub : ''}. ${x.st ? 'В наличии в магазине' : 'Под заказ: привезём в магазин за 3–4 часа'}. Bestcomp, Бишкек, ул. Сыдыкова 178.`,
     ...(br ? { brand: { '@type': 'Brand', name: br } } : {}),
+    ...(SPEC.length ? { additionalProperty: SPEC.map(([n, v]) => ({ '@type': 'PropertyValue', name: n, value: v })) } : {}),
     ...(x.img ? { image: SITE + '/' + x.img } : {}),
     offers: { '@type': 'Offer', url: SITE + '/' + pUrl(x), priceCurrency: 'KGS', price: x.p, availability: 'https://schema.org/' + (x.st ? 'InStock' : 'BackOrder'),
       itemCondition: 'https://schema.org/' + (used(x.raw) ? 'UsedCondition' : 'NewCondition'), seller: STORE } };
@@ -252,6 +290,8 @@ for (const x of items) {
       <p class="g-more">Раздел: <a href="${catUrl(x.c)}">${esc(x.cat)}</a>${x.sub ? ` · <a href="${subUrl(x.c, x.sub)}">${esc(x.sub)}</a>` : ''}</p>
     </div>
   </div>
+  ${specHtml(SPEC)}
+  ${compatHtml(CMP)}
   ${x.twins ? `<section class="g-sec"><h2 class="spec-h">Этот же товар у других поставщиков</h2><div class="g-list">${x.twins.filter(y => y !== x).map(rowHtml).join('')}</div></section>` : ''}
   ${sim.length ? `<section class="g-sec"><h2 class="spec-h">Похожие товары</h2><div class="g-list">${sim.map(rowHtml).join('')}</div></section>` : ''}
 </main>
@@ -263,7 +303,8 @@ for (const x of items) {
 </script>`;
   const canon = x.main && x.main !== x ? pUrl(x.main) : pUrl(x);
   write(pUrl(x), page({ url: pUrl(x), canon, title, desc, body, ld: [prod, crumbLd(C)], ...(x.img ? { og: SITE + '/' + x.img } : {}) }));
-  if (canon === pUrl(x)) urls.push([pUrl(x), 0.5]);
+  // в карту сайта — основное: комплектующие, ноутбуки, мониторы, ПК; остальное только с фото или в наличии (страницы всё равно доступны по ссылкам)
+  if (canon === pUrl(x) && (SM_CORE.has(x.cat) || x.img || x.st)) urls.push([pUrl(x), 0.5]);
 }
 
 // категории и подгруппы

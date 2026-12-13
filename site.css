@@ -211,3 +211,11 @@ button.pcd-main{width:100%;padding:0;cursor:zoom-in;font:inherit}
 @media (max-width:600px){.g-item.has-th{grid-template-columns:56px minmax(0,1fr)}.g-item.has-th .g-th{grid-row:span 2;align-self:start}.g-item.has-th .g-p{grid-column:2}}
 
 .nav-cfg small{display:block;font-size:11px;opacity:.75;text-transform:none}
+
+/* характеристики товара */
+.g-spec{width:100%;max-width:680px;border-collapse:collapse;font-size:15px}
+.g-spec th,.g-spec td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+.g-spec th{width:45%;font-weight:500;color:var(--muted)}
+.g-spec td{font-weight:700}
+.g-spec tr:last-child th,.g-spec tr:last-child td{border-bottom:0}
+.g-spec-n{margin:4px 0 0;font-size:13px;color:var(--muted)}
