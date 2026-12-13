@@ -78,6 +78,9 @@ const STOCK = '<span class="instock">В наличии</span>';
 
 // ---------- сборка ----------
 const data = await loadData();
+// уценка (полурабочие товары одного поставщика) на сайт не попадает: ни в каталог, ни в конфигуратор, ни ИИ-консультанту
+const DISC = /уценк/i;
+if (data.rows) data.rows = data.rows.filter(r => !(r && DISC.test(String(r.n))));
 const CATS = data.meta?.cats || [];
 // категории сайта после сортировки ботом (build/classify.mjs): дерево build/taxonomy.json + разметка data/classes.json
 const TAX = JSON.parse(fs.readFileSync(path.join(ROOT, 'build', 'taxonomy.json'), 'utf8')).cats;

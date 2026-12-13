@@ -364,7 +364,7 @@
       const meta=m.data();CATS=meta.cats||[];CNT=meta.cnt||[];
       const parts=await Promise.all(Array.from({length:meta.chunks||0},(_,k)=>db.doc('sitecat/c'+k).get()));
       let id=0;ITEMS=[];
-      for(const d of parts)if(d.exists)for(const r of (d.data().rows||[])){const l=String(r.n).toLowerCase();ITEMS.push({id:'i'+(id++),n:r.n,c:r.c,p:r.p,l,s:subOf(r.c,l),st:r.st?1:0})}
+      for(const d of parts)if(d.exists)for(const r of (d.data().rows||[])){const l=String(r.n).toLowerCase();if(/уценк/.test(l))continue;ITEMS.push({id:'i'+(id++),n:r.n,c:r.c,p:r.p,l,s:subOf(r.c,l),st:r.st?1:0})}
       // если цены обновились, держим корзину в актуальном виде
       const byName=new Map(ITEMS.map(x=>[x.n,x]));const nc={};
       for(const x of Object.values(cart)){const f=byName.get(x.n);if(f)nc[f.id]={id:f.id,n:f.n,p:f.p,q:x.q}}cart=nc;saveCart();
