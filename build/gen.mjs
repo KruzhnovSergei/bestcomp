@@ -60,7 +60,7 @@ ${robots ? `<meta name="robots" content="${robots}">\n` : ''}<link rel="canonica
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="site.css?v=${CSSV}">
-<script>try{(function(d,L,q){if(/[?&]nd=0/.test(q))L.removeItem('bc_nd');else if(/[?&]nd=1/.test(q))L.setItem('bc_nd','1');if(!L.getItem('bc_nd'))return;var h=d.documentElement,t=L.getItem('bc_th');h.classList.add('nd');h.setAttribute('data-theme',t||'classic');d.write('<link rel="stylesheet" href="/nd.css?v=1">');d.addEventListener('DOMContentLoaded',function(){d.querySelectorAll('a[href]').forEach(function(a){if(a.host===location.host&&(a.pathname==='/'||a.pathname==='/index.html'))a.pathname='/new.html'})})})(document,localStorage,location.search)}catch(e){}</script>
+<script>try{(function(d,L,q){if(/[?&]nd=0/.test(q))L.removeItem('bc_nd');else if(/[?&]nd=1/.test(q))L.setItem('bc_nd','1');if(!L.getItem('bc_nd'))return;var h=d.documentElement,t=L.getItem('bc_th');h.classList.add('nd');h.setAttribute('data-theme',t||'classic');d.write('<link rel="stylesheet" href="/nd.css?v=2">');d.addEventListener('DOMContentLoaded',function(){d.querySelectorAll('a[href]').forEach(function(a){if(a.host===location.host&&(a.pathname==='/'||a.pathname==='/index.html'))a.pathname='/new.html'})})})(document,localStorage,location.search)}catch(e){}</script>
 ${ld.map(x => `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', ...x }).replace(/</g, '\\u003c')}</script>`).join('\n')}
 </head>
 <body>

@@ -7,7 +7,7 @@ html.nd[data-theme=classic]{--bg:#14161A;--panel:#1D2026;--slot:#262A31;--line:#
 html.nd{--paper:var(--bg);--paper2:var(--bg);--card:var(--panel);--ink:var(--text);--ink2:var(--muted);--accent:var(--a1);--dmuted:var(--muted);--dline:var(--line);--dark2:var(--slot);--f-display:var(--display);--f-body:var(--body)}
 /* блоки, которые в старом дизайне были тёмными: внутри них --paper = цвет текста */
 html.nd :is(.dark,.top,.hero,.cat-head,.pk-head,.bar,.buybar,.ai,.tier.inv,.foot,.lb){--paper:var(--text);--dark:var(--panel)}
-html.nd body{background-color:var(--bg);background-image:radial-gradient(var(--dot) 1px,transparent 1.5px);background-size:26px 26px;color:var(--text)}
+html.nd body{background-color:var(--bg);color:var(--text)}
 html.nd a{color:inherit}
 html.nd :is(.h2,.cat-head h1,.g-info h1,.pcd-info h1,.hero h1){font-family:var(--display);font-weight:var(--dw);text-transform:uppercase;letter-spacing:.5px}
 html.nd :is(.btn,.g-pages a,.g-pages span,.sl-a select,.ic,.pk-tools input,.pk-tools select,.ai-f textarea,.chk li,.pw,.th,.g-img,.g-th,.pcd-thumbs button){border-radius:var(--r)}
