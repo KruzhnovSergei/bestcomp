@@ -39,9 +39,9 @@ img{max-width:100%}
 .hero-zone{position:relative}
 .sun{position:absolute;display:block;right:-50px;top:-70px;width:82%;aspect-ratio:1/1;border-radius:50%;pointer-events:none;background:linear-gradient(180deg,var(--a2),var(--a1));opacity:.9;-webkit-mask-image:repeating-linear-gradient(180deg,#000 0 26px,transparent 26px 34px);mask-image:repeating-linear-gradient(180deg,#000 0 26px,transparent 26px 34px)}
 .sidepick{position:fixed;right:0;top:50%;transform:translateY(-50%);z-index:60;display:flex;align-items:flex-start;font-family:'JetBrains Mono',monospace}
-.sp-tab{writing-mode:vertical-rl;transform:rotate(180deg);display:flex;align-items:center;gap:6px;padding:12px 6px;background:var(--panel);color:var(--muted);border:1.5px solid var(--line);border-left:0;border-radius:0 8px 8px 0;font:600 11px 'JetBrains Mono',monospace;letter-spacing:1px;text-transform:uppercase;cursor:pointer}
-.sp-tab:hover,.sidepick.open .sp-tab{color:var(--text);border-color:var(--a1)}
-.sp-tab i{width:10px;height:10px;border-radius:50%;background:linear-gradient(135deg,var(--a1) 50%,var(--a2) 50%)}
+.sp-tab{writing-mode:vertical-rl;transform:rotate(180deg);display:flex;align-items:center;gap:8px;padding:16px 9px;background:var(--a1);color:var(--onA);border:0;border-radius:0 10px 10px 0;font:700 13px 'JetBrains Mono',monospace;letter-spacing:2px;text-transform:uppercase;cursor:pointer;box-shadow:0 0 18px var(--glow1)}
+.sp-tab:hover,.sidepick.open .sp-tab{filter:brightness(1.12)}
+.sp-tab i{width:12px;height:12px;border-radius:50%;background:var(--onA);opacity:.85}
 .sp-body{display:none;width:170px;max-height:78vh;overflow:auto;background:var(--panel);border:1.5px solid var(--line);border-right:0;border-radius:8px 0 0 8px;padding:6px;scrollbar-width:thin}
 .sidepick.open .sp-body{display:block}
 .sp-h{font-size:10px;color:var(--dim);text-transform:uppercase;letter-spacing:1px;margin:6px 6px 3px}
@@ -214,7 +214,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 36px;justify-content:space-bet
 <div class="test">Тестовая версия главной — клиенты её не видят. <a href="index.html">Текущая главная →</a></div>
 
 <aside class="sidepick" aria-label="Оформление сайта">
-  <button class="sp-tab" type="button" aria-expanded="false"><i aria-hidden="true"></i>Стиль</button>
+  <button class="sp-tab" type="button" aria-expanded="false"><i aria-hidden="true"></i>Стиль и фон</button>
   <div class="sp-body">
     <div class="sp-h">Стиль</div>
     <button class="tb" type="button" data-t="classic"><s style="background:linear-gradient(135deg,#F5B700 50%,#FFD95C 50%)"></s>Bestcomp</button>
