@@ -100,6 +100,8 @@ nav.nav a.nav-cat svg{width:16px;height:16px;fill:none;stroke:currentColor;strok
 .old summary b{color:var(--text);font-family:var(--display);font-weight:var(--dw)}
 .old summary span{color:var(--a2);text-decoration:underline}
 .ai.on{display:flex}
+/* на телефоне переписка не зажата в окошко: растёт вместе со страницей */
+@media (max-width:899px){.ai{max-height:none}#log{overflow:visible;flex:none}}
 .msg{max-width:100%;padding:10px 14px;border-radius:var(--r);white-space:pre-wrap;word-break:break-word;font-size:15.5px}
 .msg.u{align-self:flex-end;background:var(--a2);color:var(--onA);max-width:85%}
 .msg.a{background:var(--slot)}
@@ -229,7 +231,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 36px;justify-content:space-bet
 @keyframes cabs{0%,59%{stroke-dashoffset:260;opacity:0}66%,92%{stroke-dashoffset:0;opacity:.22}100%{opacity:0}}
 @keyframes rgb{0%,72%{opacity:.12}77%,92%{opacity:1}100%{opacity:.12}}
 @media (prefers-reduced-motion:reduce){.build .st,.build .rgb,.build .ring,.build .chev,.build .hubdot,.build .strip{animation:none;opacity:1}.build .cable{animation:none;stroke-dashoffset:0}.build .spin{animation:none}.build .st9,.build .st10{opacity:1}}
-@media (max-width:640px){.wrap{padding:0 16px}.hero{padding-top:20px;padding-bottom:70px}.chips>span{width:100%}.sun{right:-20px;top:-40px}.plate{left:8px}.tasks,.contacts{padding:20px}nav.nav{order:3;width:100%;font-size:12px;gap:6px 14px}.blist li span:first-child{width:86px}}
+@media (max-width:640px){.wrap{padding:0 16px}.hero{padding-top:20px;padding-bottom:70px}.chips>span{width:100%}.sun{right:-20px;top:-40px}.plate{left:8px}.tasks,.contacts{padding:20px}nav.nav{order:3;width:100%;font-size:12px;gap:6px 14px}.blist li{display:grid;grid-template-columns:1fr auto;gap:2px 10px}.blist li span:first-child{grid-column:1/-1;width:auto;font-size:12px}.blist li span:last-child{white-space:nowrap}}
 </style>
 </head>
 <body>
@@ -492,7 +494,9 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 36px;justify-content:space-bet
     renderKit();
     const L=$('log'),ms=L.querySelectorAll('.msg'),lm=ms[ms.length-1],pu=ms[ms.length-2];
     if(lm)L.scrollTop=Math.max(0,(busy||!pu?lm:pu).offsetTop-L.offsetTop-6);
+    if(lm&&hist.length*2+(busy?1:0)!==seenN){seenN=hist.length*2+(busy?1:0);if(innerWidth<900){const t=busy||!pu?lm:pu;scrollTo({top:Math.max(0,t.getBoundingClientRect().top+scrollY-16),behavior:'smooth'})}}
   }
+  let seenN=0;
   function kitTotal(){return (lastB?lastB.total:0)+kit.reduce((a,x)=>a+x.p,0)}
   function waKit(){const L=['Здравствуйте! Хочу с сайта:'];
     if(lastB)L.push('• Сборка ПК — '+money(lastB.total)+': https://bestcomp.kg/'+lastB.url);
