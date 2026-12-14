@@ -37,7 +37,7 @@ const tplSrc = fs.readFileSync(path.join(ROOT, 'builds.html'), 'utf8');
 const HEADER = tplSrc.slice(tplSrc.indexOf('<header class="top">'), tplSrc.indexOf('</script>', tplSrc.indexOf('<header class="top">')) + 9).replace(/ aria-current="page"/g, '');
 const FOOTER = tplSrc.slice(tplSrc.indexOf('<footer class="foot">'), tplSrc.indexOf('</footer>') + 9);
 const CSSV = (tplSrc.match(/site\.css\?v=(\d+)/) || [])[1] || '1';
-const SCRIPTS = (tplSrc.match(/<script src="(?:https:\/\/www\.gstatic|config\.js|stats\.js|notice\.js)[^"]*"><\/script>/g) || []).join('\n');
+const SCRIPTS = (tplSrc.match(/<script src="(?:https:\/\/www\.gstatic|config\.js|stats\.js|notice\.js|tg\.js)[^"]*"><\/script>/g) || []).join('\n');
 function page({ url, title, desc, body, ld = [], og = SITE + '/logo-600.jpg?v=3', robots = '', canon = url }) {
   return `<!doctype html>
 <html lang="ru">
