@@ -52,11 +52,12 @@
   function fromWa(w){var d=w.getAttribute('data-order');if(d){try{return JSON.parse(d)}catch(e){}}
     var t='';try{t=new URL(w.href,location.href).searchParams.get('text')||''}catch(e){}
     if(!t)return{title:'Перезвоните мне',text:'Обратный звонок: подскажем, подберём, ответим на вопросы.'};
+    if(!/\d\s*сом/.test(t)){var q=t.replace(/^Здравствуйте!\s*/,'');return{title:'Перезвоните мне',text:q,items:[{n:q.slice(0,300),p:0,q:1}],total:0}}
     var m=t.match(/(\d[\d\s ]{2,})\s*сом(?![\s\S]*\d[\d\s ]{2,}\s*сом)/);var tot=m?+m[1].replace(/\D/g,''):0;
     return{text:t.replace(/^Здравствуйте!\s*/,''),items:[{n:t.replace(/^Здравствуйте!\s*/,'').slice(0,300),p:tot,q:1}],total:tot}}
   document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-order-btn]');if(!b)return;e.preventDefault();var w=b.previousElementSibling;while(w&&!(w.matches&&w.matches('a[href*="wa.me/996707198806"]')))w=w.previousElementSibling;open(w?fromWa(w):{title:'Перезвоните мне'})});
   function add(root){(root.querySelectorAll?root:document).querySelectorAll('a.btn[href*="wa.me/996707198806"]').forEach(function(w){
-    if(w.closest('.buybar')||w.hasAttribute('data-ordx'))return;w.setAttribute('data-ordx','');var t=w.getAttribute('href')||'';var hasText=/[?&]text=/.test(t)||w.hasAttribute('data-order');
+    if(w.closest('.buybar')||w.hasAttribute('data-ordx'))return;w.setAttribute('data-ordx','');var t=w.getAttribute('href')||'';var tx='';try{tx=new URL(t,location.href).searchParams.get('text')||''}catch(e){}var hasText=w.hasAttribute('data-order')||/\d\s*сом/.test(tx);
     var b=document.createElement('button');b.type='button';b.setAttribute('data-order-btn','');
     b.className=w.className.replace(/\bbtn-(accent|a|ok|dark)\b/g,'').trim()+' btn-line';b.style.cssText='display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer';
     b.innerHTML=ICON+'<span>'+(hasText?'Заказать онлайн':'Перезвоните мне')+'</span>';
