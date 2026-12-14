@@ -19,7 +19,7 @@
     var txt=a.getAttribute('data-tg-text')||(src?waText(src.href):'');if(txt)window.BC_TG_SEND(txt,false)});
   // кнопка «Telegram» рядом с каждой кнопкой WhatsApp (кроме нижней плашки на телефоне)
   function add(root){(root.querySelectorAll?root:document).querySelectorAll('a.btn[href*="wa.me/996707198806"]').forEach(function(w){
-    if(w.closest('.buybar')||(w.nextElementSibling&&w.nextElementSibling.hasAttribute('data-tg')))return;
+    if(w.closest('.buybar')||w.hasAttribute('data-tgx'))return;w.setAttribute('data-tgx','');
     var t=document.createElement('a');t.href=TG;t.target='_blank';t.rel='noopener';t.setAttribute('data-tg','');
     t.className=w.className.replace(/\bbtn-(accent|a|ok|dark)\b/g,'').trim()+' btn-line btn-tg';
     t.style.cssText='display:inline-flex;align-items:center;justify-content:center;gap:8px'+(w.getAttribute('style')?';'+w.getAttribute('style'):'');

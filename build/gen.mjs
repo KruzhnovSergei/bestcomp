@@ -37,7 +37,7 @@ const tplSrc = fs.readFileSync(path.join(ROOT, 'builds.html'), 'utf8');
 const HEADER = tplSrc.slice(tplSrc.indexOf('<header class="top">'), tplSrc.indexOf('</script>', tplSrc.indexOf('<header class="top">')) + 9).replace(/ aria-current="page"/g, '');
 const FOOTER = tplSrc.slice(tplSrc.indexOf('<footer class="foot">'), tplSrc.indexOf('</footer>') + 9);
 const CSSV = (tplSrc.match(/site\.css\?v=(\d+)/) || [])[1] || '1';
-const SCRIPTS = (tplSrc.match(/<script src="(?:https:\/\/www\.gstatic|config\.js|stats\.js|notice\.js|tg\.js)[^"]*"><\/script>/g) || []).join('\n');
+const SCRIPTS = (tplSrc.match(/<script src="(?:https:\/\/www\.gstatic|config\.js|stats\.js|notice\.js|tg\.js|order\.js)[^"]*"><\/script>/g) || []).join('\n');
 function page({ url, title, desc, body, ld = [], og = SITE + '/logo-600.jpg?v=3', robots = '', canon = url }) {
   return `<!doctype html>
 <html lang="ru">
@@ -281,7 +281,7 @@ for (const x of items) {
       <div class="row" style="gap:8px">${x.st ? STOCK : '<span class="g-order">Под заказ · привезём за 3–4 часа</span>'}${used(x.raw) ? '<span class="g-used">Б/у или уценка</span>' : ''}</div>
       <h1>${esc(x.n)}</h1>
       <div class="pcd-price">${money(x.p)}</div>
-      <div class="row" id="buyRow"><a class="btn btn-accent btn-lg" target="_blank" rel="noopener" href="${waBuy(x)}">Заказать в WhatsApp</a><button class="btn btn-dark btn-lg" id="toCart" data-n="${esc(x.raw)}" data-p="${x.p}">В корзину</button><a class="btn btn-line btn-lg" href="tel:+996707198806">Позвонить</a></div>
+      <div class="row" id="buyRow"><a class="btn btn-accent btn-lg" target="_blank" rel="noopener" data-order="${esc(JSON.stringify({ items: [{ n: x.raw, p: x.p, q: 1, st: x.st ? 1 : 0 }], total: x.p }))}" href="${waBuy(x)}">Заказать в WhatsApp</a><button class="btn btn-dark btn-lg" id="toCart" data-n="${esc(x.raw)}" data-p="${x.p}">В корзину</button><a class="btn btn-line btn-lg" href="tel:+996707198806">Позвонить</a></div>
       <ul class="g-facts">
         <li>${x.st ? 'Есть у нас на складе — можно забрать сегодня.' : 'Привезём в магазин в течение 3–4 часов после оформления заказа.'}</li>
         <li>Забрать: Бишкек, ул. Сыдыкова 178 (между Киевской и Токтогула), Пн–Сб 8:00–18:00, обед 13:00–14:00.</li>

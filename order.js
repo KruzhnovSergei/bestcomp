@@ -1,0 +1,66 @@
+/* Bestcomp — «Заказать онлайн»: заявка без мессенджера. Покупатель оставляет телефон, заявка попадает
+   в программу магазина («Заказы с сайта», коллекция siteorders), продавец перезванивает.
+   Кнопка добавляется рядом с каждой кнопкой WhatsApp; состав берётся из data-order у ссылки WhatsApp
+   ({items:[{n,p,q}], total}) или из её текста. */
+(function(){
+  var NF=new Intl.NumberFormat('ru-RU');var money=function(v){return NF.format(Math.round(v||0))+' сом'};
+  var esc=function(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})};
+  var ICON='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>';
+  var css='#bcOrd{position:fixed;inset:0;z-index:10001;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px}'+
+    '#bcOrd[hidden]{display:none}#bcOrd .box{width:min(100%,460px);max-height:calc(100vh - 32px);overflow:auto;background:var(--panel,var(--paper,#fff));color:var(--text,var(--ink,#111));border:1.5px solid var(--line,#ddd);border-radius:var(--rb,16px);padding:20px;display:flex;flex-direction:column;gap:12px;font-family:var(--body,var(--f-body,system-ui,sans-serif))}'+
+    '#bcOrd h2{margin:0;font:400 22px/1.2 var(--display,var(--f-display,sans-serif));text-transform:uppercase}#bcOrd p{margin:0;color:var(--muted,#666);font-size:15px;line-height:1.4}'+
+    '#bcOrd .sum{border:1px dashed var(--line,#ccc);border-radius:var(--r,10px);padding:10px 12px;font-size:14px;max-height:180px;overflow:auto}#bcOrd .sum li{display:flex;justify-content:space-between;gap:10px;padding:2px 0}#bcOrd .sum ul{margin:0;padding:0;list-style:none}#bcOrd .sum b{display:flex;justify-content:space-between;margin-top:6px}'+
+    '#bcOrd label{display:flex;flex-direction:column;gap:5px;font-size:14px;font-weight:600}#bcOrd input,#bcOrd textarea{font:500 16px var(--body,system-ui);padding:12px;border-radius:var(--r,10px);border:1.5px solid var(--line,#ccc);background:var(--bg,#fff);color:inherit;min-height:48px;box-sizing:border-box;width:100%}'+
+    '#bcOrd .err{color:#E5484D;font-size:14px;min-height:0;margin:0}#bcOrd .row2{display:flex;gap:10px;flex-wrap:wrap}#bcOrd .row2 .btn{flex:1 1 140px}#bcOrd .x{position:absolute;right:10px;top:8px;border:0;background:none;color:inherit;font-size:28px;cursor:pointer;line-height:1}'+
+    '#bcOrd .ok[hidden]{display:none}#bcOrd .ok{font-size:16px;color:var(--text,#111);line-height:1.45}';
+  var root=null,cur=null;
+  function el(){if(root)return root;var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
+    root=document.createElement('div');root.id='bcOrd';root.hidden=true;root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-labelledby','bcOrdH');
+    root.innerHTML='<div class="box" style="position:relative"><button type="button" class="x" aria-label="Закрыть">×</button><h2 id="bcOrdH">Заказать онлайн</h2>'+
+      '<div class="stage" style="display:flex;flex-direction:column;gap:12px"><p>Оставьте телефон — мы перезвоним, подтвердим наличие и цену. Рабочее время: Пн–Сб 8:00–18:00.</p><div class="sum" id="bcOrdSum"></div><form novalidate style="display:flex;flex-direction:column;gap:12px;margin:0">'+
+      '<label>Телефон *<input id="bcOrdPh" type="tel" inputmode="tel" autocomplete="tel" placeholder="+996 ___ ___ ___" maxlength="30" required></label>'+
+      '<label>Имя<input id="bcOrdNm" autocomplete="name" maxlength="80" placeholder="Как к вам обращаться"></label>'+
+      '<label>Комментарий<input id="bcOrdCm" maxlength="250" placeholder="Например: удобно звонить после 14:00"></label>'+
+      '<p class="err" id="bcOrdErr" role="alert"></p><div class="row2"><button class="btn btn-accent btn-a btn-lg" type="submit" id="bcOrdGo">Отправить заявку</button><button class="btn btn-line btn-lg" type="button" data-close>Отмена</button></div></form></div><div class="ok" hidden></div></div>';
+    document.body.appendChild(root);
+    root.addEventListener('click',function(e){if(e.target===root||e.target.closest('.x,[data-close]'))close()});
+    document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!root.hidden)close()});
+    root.querySelector('form').addEventListener('submit',function(e){e.preventDefault();send()});
+    try{var w=JSON.parse(localStorage.getItem('bc_who')||'{}');if(w.n)root.querySelector('#bcOrdNm').value=w.n;if(w.p)root.querySelector('#bcOrdPh').value=w.p}catch(e){}
+    return root}
+  function close(){if(root){root.hidden=true;document.body.style.overflow=''}}
+  function open(o){el();cur=o||{};var items=(cur.items||[]).filter(function(x){return x&&x.n});var s=root.querySelector('#bcOrdSum');
+    s.innerHTML=items.length?'<ul>'+items.map(function(x){return '<li><span>'+esc(String(x.n).slice(0,90))+(x.q>1?' ×'+x.q:'')+'</span><span style="white-space:nowrap">'+(x.p?money(x.p*(x.q||1)):'')+'</span></li>'}).join('')+'</ul>'+(cur.total?'<b><span>Итого</span><span>'+money(cur.total)+'</span></b>':''):esc(cur.text||'Обратный звонок: подскажем, подберём, ответим на вопросы.');
+    var H=root.querySelector('#bcOrdH');H.hidden=false;H.textContent=cur.title||'Заказать онлайн';
+    root.querySelector('#bcOrdErr').textContent='';root.querySelector('.stage').style.display='flex';root.querySelector('.ok').hidden=true;
+    root.querySelector('#bcOrdGo').disabled=false;root.hidden=false;document.body.style.overflow='hidden';setTimeout(function(){root.querySelector('#bcOrdPh').focus()},50)}
+  function send(){var ph=root.querySelector('#bcOrdPh').value.trim(),nm=root.querySelector('#bcOrdNm').value.trim(),cm=root.querySelector('#bcOrdCm').value.trim(),er=root.querySelector('#bcOrdErr');
+    if(ph.replace(/\D/g,'').length<9){er.textContent='Укажите телефон — по нему мы вам перезвоним';root.querySelector('#bcOrdPh').focus();return}
+    er.textContent='';try{localStorage.setItem('bc_who',JSON.stringify({n:nm,p:ph}))}catch(e){}
+    var items=(cur.items||[]).filter(function(x){return x&&x.n}).slice(0,100).map(function(x){return{n:String(x.n).slice(0,300),p:+x.p||0,q:Math.max(1,+x.q||1),st:x.st?1:0}});
+    if(!items.length)items=[{n:String(cur.text||'Обратный звонок').slice(0,300),p:+cur.total||0,q:1,st:0}];
+    var total=+cur.total||items.reduce(function(a,x){return a+x.p*x.q},0);
+    var comment=('Заявка «Заказать онлайн» — перезвонить. '+(cur.note?cur.note+' ':'')+(cm?'Комментарий: '+cm+' ':'')+'Страница: '+location.pathname).slice(0,500);
+    var go=root.querySelector('#bcOrdGo');go.disabled=true;go.textContent='Отправляем…';
+    var done=function(no){go.textContent='Отправить заявку';var d=root.querySelector('.ok');
+      var html=no?'<h2 style="margin:0 0 8px">Заявка '+esc(no)+' принята</h2>Мы перезвоним на '+esc(ph)+' в рабочее время (Пн–Сб 8:00–18:00) и подтвердим наличие и цену.<div class="row2" style="margin-top:14px"><button class="btn btn-line btn-lg" type="button" data-close>Готово</button></div>'
+        :'<h2 style="margin:0 0 8px">Не удалось отправить</h2>Проверьте интернет и попробуйте ещё раз — или позвоните нам: <a href="tel:+996707198806">+996 707 198 806</a>.<div class="row2" style="margin-top:14px"><button class="btn btn-line btn-lg" type="button" data-close>Закрыть</button></div>';
+      if(no){d.innerHTML=html;d.hidden=false;root.querySelector('.stage').style.display='none';root.querySelector('#bcOrdH').hidden=true}else{go.disabled=false;er.innerHTML=html.replace(/<h2[^>]*>.*?<\/h2>/,'').replace(/<div class="row2".*$/,'')}};
+    try{if(!window.firebase)throw 0;if(!firebase.apps.length)firebase.initializeApp(window.SK_CONFIG.firebase);var ref=firebase.firestore().collection('siteorders').doc();var no='С-'+ref.id.slice(-5).toUpperCase();
+      ref.set({at:firebase.firestore.FieldValue.serverTimestamp(),name:nm.slice(0,80),phone:ph.slice(0,30),comment:comment,items:items,total:Math.round(total)||0,st:'new'}).then(function(){done(no)},function(e){console.warn('order',e);done('')})}catch(e){done('')}}
+  window.BC_ORDER={open:open};
+  function fromWa(w){var d=w.getAttribute('data-order');if(d){try{return JSON.parse(d)}catch(e){}}
+    var t='';try{t=new URL(w.href,location.href).searchParams.get('text')||''}catch(e){}
+    if(!t)return{title:'Перезвоните мне',text:'Обратный звонок: подскажем, подберём, ответим на вопросы.'};
+    var m=t.match(/(\d[\d\s ]{2,})\s*сом(?![\s\S]*\d[\d\s ]{2,}\s*сом)/);var tot=m?+m[1].replace(/\D/g,''):0;
+    return{text:t.replace(/^Здравствуйте!\s*/,''),items:[{n:t.replace(/^Здравствуйте!\s*/,'').slice(0,300),p:tot,q:1}],total:tot}}
+  document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-order-btn]');if(!b)return;e.preventDefault();var w=b.previousElementSibling;while(w&&!(w.matches&&w.matches('a[href*="wa.me/996707198806"]')))w=w.previousElementSibling;open(w?fromWa(w):{title:'Перезвоните мне'})});
+  function add(root){(root.querySelectorAll?root:document).querySelectorAll('a.btn[href*="wa.me/996707198806"]').forEach(function(w){
+    if(w.closest('.buybar')||w.hasAttribute('data-ordx'))return;w.setAttribute('data-ordx','');var t=w.getAttribute('href')||'';var hasText=/[?&]text=/.test(t)||w.hasAttribute('data-order');
+    var b=document.createElement('button');b.type='button';b.setAttribute('data-order-btn','');
+    b.className=w.className.replace(/\bbtn-(accent|a|ok|dark)\b/g,'').trim()+' btn-line';b.style.cssText='display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer';
+    b.innerHTML=ICON+'<span>'+(hasText?'Заказать онлайн':'Перезвоните мне')+'</span>';
+    var after=w.nextElementSibling&&w.nextElementSibling.hasAttribute('data-tg')?w.nextElementSibling:w;after.insertAdjacentElement('afterend',b)})}
+  function start(){add(document);new MutationObserver(function(m){for(var i=0;i<m.length;i++)for(var j=0;j<m[i].addedNodes.length;j++){var n=m[i].addedNodes[j];if(n.nodeType===1&&n.id!=='bcOrd')add(n.parentNode||n)}}).observe(document.body,{childList:true,subtree:true})}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
+})();

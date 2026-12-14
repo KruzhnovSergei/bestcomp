@@ -489,7 +489,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 36px;justify-content:space-bet
       const isLast=m===lastA;
       if(m.lines&&!isLast)h+=`<details class="old"><summary><b>${money(m.total)}</b> сборка · <span>показать состав</span></summary><ul class="blist">${m.lines.map(l=>`<li><span>${esc(l[0])}</span><span>${esc(l[1])}</span><span>${l[2]}</span></li>`).join('')}</ul><div class="btot"><a class="btn btn-line" href="${esc(m.url)}">Открыть в конфигураторе</a></div></details>`;
       if(m.lines&&isLast)h+=`<ul class="blist">${m.lines.map(l=>`<li><span>${esc(l[0])}</span><span>${esc(l[1])}</span><span>${l[2]}</span></li>`).join('')}</ul>
-        <div class="btot"><b>${money(m.total)}</b><a class="btn btn-a" href="${esc(m.url)}">Открыть в конфигураторе</a><a class="btn btn-line" target="_blank" rel="noopener" href="https://wa.me/996707198806?text=${encodeURIComponent('Здравствуйте! Хочу такую сборку с сайта ('+money(m.total)+'): https://bestcomp.kg/'+m.url)}">В WhatsApp</a></div>`;
+        <div class="btot"><b>${money(m.total)}</b><a class="btn btn-a" href="${esc(m.url)}">Открыть в конфигураторе</a><a class="btn btn-line" target="_blank" rel="noopener" data-order="${esc(JSON.stringify({items:m.items||[],total:m.total,note:'Сборка: https://bestcomp.kg/'+m.url}))}" href="https://wa.me/996707198806?text=${encodeURIComponent('Здравствуйте! Хочу такую сборку с сайта ('+money(m.total)+'): https://bestcomp.kg/'+m.url)}">В WhatsApp</a></div>`;
       if(m.laptops)h+=`<div class="nbs">${m.laptops.map(x=>{const on=kit.some(y=>y.k===x.k);return `<div class="nb"><a href="${esc(x.u)}" target="_blank" rel="noopener" style="display:flex;flex-direction:column;gap:4px;text-decoration:none">${PHOTO[x.k]?`<img src="${esc(PHOTO[x.k])}" alt="" loading="lazy">`:''}<span>${esc(x.n.slice(0,90))}</span><span class="muted" style="font-size:12.5px">${esc(x.spec||'')}</span><b>${money(x.p)}</b></a><button class="add" type="button" data-add="${esc(x.k)}" aria-pressed="${on}">${on?'✓ В наборе':'+ В набор'}</button></div>`}).join('')}</div>`;
       return h+'</div>'}).join('')+(busy?'<div class="msg a"><span class="dots" aria-label="Подбираю"><i></i><i></i><i></i></span> Подбираю…</div>':'');
     renderKit();
@@ -506,7 +506,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 36px;justify-content:space-bet
   function renderKit(){const K=$('kit');if(!lastB&&!kit.length){K.hidden=true;return}K.hidden=false;
     K.innerHTML=`<div class="row"><b>Ваш набор</b>${lastB?`<details><summary>сборка ПК — ${money(lastB.total)}</summary><ul>${lastB.lines.map(l=>`<li><span>${esc(l[0])}: ${esc(l[1])}</span><span>${l[2]}</span></li>`).join('')}</ul></details>`:''}<span class="tot"><b>${money(kitTotal())}</b></span></div>`+
       (kit.length?`<ul>${kit.map(x=>`<li><span>${esc(x.n.slice(0,70))}</span><span>${money(x.p)}</span><button class="x" type="button" data-del="${esc(x.k)}" aria-label="Убрать">×</button></li>`).join('')}</ul>`:'')+
-      `<div class="row">${lastB?`<a class="btn btn-line" href="${esc(lastB.url)}">Сборка в конфигураторе</a>`:''}<a class="btn btn-a" target="_blank" rel="noopener" href="${esc(waKit())}">Отправить набор в WhatsApp</a><button class="btn btn-line" type="button" data-reset>Начать заново</button></div>`}
+      `<div class="row">${lastB?`<a class="btn btn-line" href="${esc(lastB.url)}">Сборка в конфигураторе</a>`:''}<a class="btn btn-a" target="_blank" rel="noopener" data-order="${esc(JSON.stringify({items:[].concat(lastB&&lastB.items||[],kit.map(x=>({n:x.n,p:x.p,q:1}))),total:kitTotal(),note:lastB?'Сборка: https://bestcomp.kg/'+lastB.url:''}))}" href="${esc(waKit())}">Отправить набор в WhatsApp</a><button class="btn btn-line" type="button" data-reset>Начать заново</button></div>`}
   $('ai').addEventListener('click',e=>{const a=e.target.closest('[data-add]'),d=e.target.closest('[data-del]'),r=e.target.closest('[data-reset]');
     if(a){const k=a.dataset.add,i=kit.findIndex(x=>x.k===k);if(i>=0)kit.splice(i,1);else if(CARDS.has(k))kit.push(CARDS.get(k));render()}
     if(d){kit=kit.filter(x=>x.k!==d.dataset.del);render()}
@@ -523,6 +523,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 36px;justify-content:space-bet
       const m={role:'assistant',text:j.reply};
       if(j.build){last=j.build;lastB=m;const P=await parts().catch(()=>new Map());
         m.lines=Object.keys(SN).filter(id=>j.build[id]).map(id=>{const x=P.get(j.build[id]);const q=id==='ram'&&j.build.ram_qty>1?' ×'+j.build.ram_qty:'';return [SN[id],(x?x.n:'—')+q,x?money(x.p*(id==='ram'?(j.build.ram_qty||1):1)):'']});
+        m.items=Object.keys(SN).filter(id=>j.build[id]).map(id=>{const x=P.get(j.build[id]);return x?{n:x.n,p:x.p,q:id==='ram'?(j.build.ram_qty||1):1,st:x.st?1:0}:null}).filter(Boolean);
         m.total=j.total;m.url=cfgUrl(j.build);$('plB').textContent=money(j.total);$('plS').textContent='последний подбор';}
       const cards=[].concat(j.laptops||[],j.items||[]).filter(x=>x&&/^p\/[\w.-]+$/.test(x.u)).slice(0,3);if(cards.length){m.laptops=cards;cards.forEach(x=>CARDS.set(x.k,x))}
       hist.push(m);
@@ -550,6 +551,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 36px;justify-content:space-bet
   }catch(e){}
 })();
 </script>
-<script src="tg.js?v=1"></script>
+<script src="tg.js?v=2"></script>
+<script src="order.js?v=1"></script>
 </body>
 </html>
