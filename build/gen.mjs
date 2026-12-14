@@ -80,7 +80,9 @@ const STOCK = '<span class="instock">В наличии</span>';
 const data = await loadData();
 // уценка (полурабочие товары одного поставщика) на сайт не попадает: ни в каталог, ни в конфигуратор, ни ИИ-консультанту
 const DISC = /уценк/i;
-if (data.rows) data.rows = data.rows.filter(r => !(r && DISC.test(String(r.n))));
+// товары, скрытые вручную (hide.js — тот же список читают каталог и конфигуратор)
+const HIDE = (() => { const ctx = { window: {} }; vm.createContext(ctx); vm.runInContext(fs.readFileSync(path.join(ROOT, 'hide.js'), 'utf8'), ctx); return ctx.window.BC_HIDDEN; })();
+if (data.rows) { const n0 = data.rows.length; data.rows = data.rows.filter(r => !(r && (DISC.test(String(r.n)) || HIDE(r.n)))); console.log('Скрыто с сайта (уценка и hide.js):', n0 - data.rows.length); }
 const CATS = data.meta?.cats || [];
 // категории сайта после сортировки ботом (build/classify.mjs): дерево build/taxonomy.json + разметка data/classes.json
 const TAX = JSON.parse(fs.readFileSync(path.join(ROOT, 'build', 'taxonomy.json'), 'utf8')).cats;

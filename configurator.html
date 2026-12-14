@@ -223,6 +223,7 @@
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="hide.js?v=1"></script>
 <script src="config.js?v=2"></script>
 <script src="cfg-lib.js?v=9"></script>
 <script>
@@ -421,7 +422,7 @@
       const meta=m.data(),CATS=meta.cats||[];
       const parts=await Promise.all(Array.from({length:meta.chunks||0},(_,k)=>db.doc('sitecat/c'+k).get()));
       const want=new Set(C.SLOTS.map(s=>s.cat));
-      for(const d of parts)if(d.exists)for(const r of (d.data().rows||[])){if(/уценк/i.test(String(r.n)))continue;const cat=CATS[r.c];if(!want.has(cat)||!(r.p>0))continue;
+      for(const d of parts)if(d.exists)for(const r of (d.data().rows||[])){if(/уценк/i.test(String(r.n))||(window.BC_HIDDEN&&BC_HIDDEN(r.n)))continue;const cat=CATS[r.c];if(!want.has(cat)||!(r.p>0))continue;
         const x={i:ITEMS.length,n:r.n,cat,p:r.p,st:r.st?1:0,l:String(r.n).toLowerCase()};x.f=C.parse(x);if(x.f)ITEMS.push(x)}
       for(const s of C.SLOTS)BY[s.id]=ITEMS.filter(x=>inSlot(s.id,x));
       $('upd').textContent=`${NF.format(ITEMS.length)} комплектующих · цены обновлены ${new Date(meta.at).toLocaleString('ru-RU',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'})}`;
