@@ -6,6 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT, loadData, clean, used, brandOf, strongOf, modelToks, markTwins, shortName, photoKey } from './lib.mjs';
+import { isLaptop } from '../ai/laptop.mjs';
 
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
 const LIMIT = +arg('--limit', process.env.PHOTO_LIMIT || 30);         // товаров за один запуск
@@ -49,11 +50,26 @@ const triedRecently = x => { const t = idx.tried[photoKey(x.raw)]; return t && n
 // «фото-группа»: та же категория, бренд и редкий код модели, без учёта памяти, SSD и цены —
 // например, один ноутбук в разных конфигурациях. Ищем один раз, фото получает вся группа.
 const DF = {}; for (const x of items) for (const t of new Set(modelToks(x))) DF[t] = (DF[t] || 0) + 1;
+// ноутбук: одна модель в разных комплектациях (память, SSD, процессор, цвет) выглядит одинаково —
+// ключ = бренд + код модели (15-fa2013dx, x1504va, 16irh10…) или, если кода нет, серия до упоминания процессора
+const NB_RU = /(ноутбук|ультрабук|игровой|черный|чёрный|серый|серебристый|белый|синий)/g; // \b не работает с кириллицей
+const NB_NOISE = /\b(laptop|notebook|gaming|copilot\+?pc|black|white|silver|grey|gray|blue|green|luna|arctic|abyss_blue|abyss|gentle|business|cosmic|mica|eclipse|shadow|mecha|graphite|platinum)\b/g;
+const nbKey = x => {
+  const br = brandOf(x.raw); if (!br) return '';
+  let l = String(x.raw).toLowerCase().replace(/\[[^\]]*\]|\([^)]*\)/g, ' ');
+  l = l.split(/\b(intel|amd|core|ryzen|celeron|pentium|athlon|ultra|snapdragon|apple|m[1-4]\b|i[3579]-\d|n\d{2,3}\b|\d+\s?(gb|гб|tb)\b)/)[0];
+  l = l.replace(br.toLowerCase(), ' ').replace(NB_NOISE, ' ').replace(NB_RU, ' ').replace(/[,;:/|]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const code = l.split(' ').find(t => t.length >= 5 && /\d/.test(t) && /[a-z]/.test(t) && !/^\d+(hz|gb|tb)$/.test(t) && !/^\d-in-\d$/.test(t));
+  if (code) return br.toLowerCase() + ' ' + code.replace(/^([a-z]{1,4}\d{3,4}[a-z]{0,4})-[a-z]{1,3}\d{2,5}[a-z]?$/, '$1');
+  return l.split(' ').length >= 2 ? br.toLowerCase() + ' ' + l : '';
+};
 const groupOf = new Map(); {
   const par = items.map((_, i) => i); const f = i => par[i] === i ? i : (par[i] = f(par[i]));
   const by = new Map();
   items.forEach((x, i) => { for (const t of new Set(modelToks(x))) { if (DF[t] > 40) continue; const k = x.c + '|' + (brandOf(x.raw) || '') + '|' + t;
     if (by.has(k)) par[f(i)] = f(by.get(k)); else by.set(k, i); } });
+  items.forEach((x, i) => { if (x.cat !== 'Ноутбуки' && !isLaptop(x.raw)) return; const k = 'NB|' + nbKey(x); if (k === 'NB|') return;
+    if (by.has(k)) par[f(i)] = f(by.get(k)); else by.set(k, i); });
   const g = new Map(); items.forEach((x, i) => { const r = f(i); if (!g.has(r)) g.set(r, []); g.get(r).push(x); });
   for (const L of g.values()) for (const x of L) groupOf.set(x, L);
 }
@@ -67,6 +83,14 @@ const groupOf = new Map(); {
     if (groupOf.get(a) !== groupOf.get(b) && !(a.twins || []).includes(b)) { delete idx.items[k]; fixed++; }
   }
   if (fixed) { console.log(`Убрал ${fixed} фото, доставшихся другим моделям`); save(); }
+}
+// ноутбуки: фото, уже найденное для одной комплектации модели, отдаём остальным комплектациям той же модели
+{
+  const nb = new Map(); for (const x of items) { if (x.cat !== 'Ноутбуки' && !isLaptop(x.raw)) continue; const k = nbKey(x); if (!k) continue; if (!nb.has(k)) nb.set(k, []); nb.get(k).push(x); }
+  let shared = 0;
+  for (const L of nb.values()) { if (L.length < 2) continue; const src = L.map(y => idx.items[photoKey(y.raw)]).find(Boolean); if (!src) continue;
+    for (const y of L) { const k = photoKey(y.raw); if (!idx.items[k]) { idx.items[k] = { ...src, at: new Date().toISOString(), n: y.n.slice(0, 120) }; delete idx.tried[k]; shared++; } } }
+  if (shared) { console.log(`Ноутбуки: фото модели отдано ещё ${shared} комплектациям`); save(); }
 }
 const ORDER = ['Процессоры', 'Видеокарты', 'Материнские платы', 'Мониторы', 'Ноутбуки'];
 const rankCat = x => { const i = ORDER.indexOf(x.cat); return i < 0 ? 99 : i; };
