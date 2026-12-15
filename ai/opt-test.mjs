@@ -3,7 +3,7 @@ import { indexParts } from './core.mjs';
 import { autoBuild, cpuGame } from './optimizer.mjs';
 const NF = new Intl.NumberFormat('ru-RU');
 const cat = indexParts(await (await fetch(process.env.PARTS_URL || 'https://bestcomp.kg/data/parts.json')).json());
-const CASES = [
+const CASES = process.env.OPT_CASES ? JSON.parse(process.env.OPT_CASES) : [
   { profile: 'esports', budget: 70000 }, { profile: 'esports', budget: 55000 }, { profile: 'esports', budget: 45000 },
   { profile: 'office', budget: 30000 }, { profile: 'office', budget: 25000 },
   { profile: 'work', budget: 150000 }, { profile: 'aaa', budget: 100000, monitor: 'fhd144' }, { profile: 'aaa', budget: 100000, monitor: 'fhd144', case_color: 'white' },

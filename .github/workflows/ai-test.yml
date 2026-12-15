@@ -6,6 +6,7 @@ on:
       thinking: { description: 'thinking: minimal/low/medium/high', default: 'low' }
       opt_only: { description: 'только подбор без нейросети', type: boolean, default: false }
       dialogs: { description: 'диалоги JSON (пусто — стандартные)', default: '' }
+      cases: { description: 'варианты подбора JSON для opt-test (пусто — стандартные)', default: '' }
 permissions:
   contents: read
 jobs:
@@ -20,6 +21,7 @@ jobs:
           AI_MODEL: ${{ inputs.model }}
           AI_THINKING: ${{ inputs.thinking }}
           DIALOGS: ${{ inputs.dialogs }}
+          OPT_CASES: ${{ inputs.cases }}
         run: |
           node ai/opt-test.mjs
           if [ "${{ inputs.opt_only }}" != "true" ]; then node ai/test.mjs; fi
