@@ -34,7 +34,7 @@ const fpsE = (c, g) => Math.min(c * 55, g * 75);  // CS2 / Valorant на низ�
 const fpsA = (c, g) => Math.min(c * 20, g * 14);  // тяжёлые игры на высоких
 const PROFILES = {
   esports: { name: 'киберспорт (CS2, Valorant, Dota 2)', score: (c, g) => fpsE(c, g) },
-  aaa: { name: 'тяжёлые игры', score: (c, g) => fpsA(c, g) * 4 },
+  aaa: { name: 'тяжёлые игры', score: (c, g) => fpsA(c, g) * 4 + fpsE(c, g) * 0.3 }, // + запас процессора: ровнее кадры и задел под апгрейд видеокарты
   gaming: { name: 'игры вообще', score: (c, g) => fpsE(c, g) / 2 + fpsA(c, g) * 2 },
   work: { name: 'монтаж, 3D, работа', score: (c, g, t, B, cw) => (0.6 * cw + 0.4 * Math.min(g, 7)) * 40 },
   office: { name: 'офис, учёба', igpu: true, score: (c, g, t, B) => Math.min(c, 6) * 40 - 120 * t / B },
