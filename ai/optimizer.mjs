@@ -87,6 +87,9 @@ export function autoBuild(cat, o) {
   if (o.cpu_brand === 'intel' || o.cpu_brand === 'amd') cpus = cpus.filter(x => (x.f.md && x.f.md.brand) === o.cpu_brand || (!x.f.md && o.cpu_brand === 'intel' && /intel|xeon/i.test(x.n)));
   if (prof.igpu) cpus = cpus.filter(x => x.f.igpu === true);
   let gpus = prof.igpu || o.gpu === 'none' ? [] : uniq(S('gpu'), x => x.f.chip + '|' + ((C.low(x.n).match(/(\d{1,2})\s?gb/) || [])[1] || ''));
+  // клиент назвал конкретные детали — подбираем остальное вокруг них
+  if (o.cpu_key) { const c = S('cpu').filter(x => x.k === o.cpu_key); if (c.length) cpus = c; }
+  if (o.gpu_key) { const g = S('gpu').filter(x => x.k === o.gpu_key); if (g.length) gpus = g; }
   const mbs = S('mb'), coolers = S('cooler');
 
   let best = null, cheapestTotal = Infinity;

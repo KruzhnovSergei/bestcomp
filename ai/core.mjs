@@ -175,7 +175,9 @@ const TOOLS = [
       used_ok: { type: 'boolean', description: 'клиент согласен на б/у детали' },
       ram_gb: { type: 'number', description: 'нужный объём памяти, ГБ (0 — по задаче)' },
       ssd_gb: { type: 'number', description: 'нужный объём SSD, ГБ (0 — по задаче)' },
-      cpu_brand: { type: 'string', enum: ['any', 'intel', 'amd'], description: 'предпочтение по процессору' } },
+      cpu_brand: { type: 'string', enum: ['any', 'intel', 'amd'], description: 'предпочтение по процессору' },
+      cpu_key: { type: 'string', description: 'ключ процессора из search_parts, если клиент назвал конкретный процессор' },
+      gpu_key: { type: 'string', description: 'ключ видеокарты из search_parts, если клиент назвал конкретную видеокарту' } },
     required: ['profile', 'budget'] } },
   { name: 'search_parts', description: 'Поиск комплектующих в каталоге магазина по шагу и словам (модель, цвет, бренд). Используй, если в витрине нет подходящего.',
     parameters: { type: 'object', properties: {
@@ -232,6 +234,7 @@ function systemText(cat) {
 Подсказки:
 - Если клиент назвал цель по FPS, сравни её с оценкой; если не дотягивает — честно скажи и назови, какой бюджет нужен (вызови auto_build с бюджетом побольше, чтобы узнать). Если оценка близка к цели (например, цель 300, оценка 300–350) — скажи, что в среднем цель достигается, но в тяжёлые моменты будет ниже, а для более ровных кадров нужен процессор мощнее.
 - В auto_build передавай ВЕСЬ бюджет клиента (монитор входит в него, если клиент его просит). Не откладывай деньги «на потом» и не урезай бюджет сам; если клиент просит ещё клавиатуру/мышь/наушники/колонки — всё равно передай весь бюджет: программа сама оставит на них нужную сумму. Затем подбери их через search_catalog и передай ключи в propose_build (extra_keys).
+- Клиент назвал конкретный процессор или видеокарту — найди их через search_parts и вызови auto_build с cpu_key / gpu_key (бюджет 0, если клиент его не назвал): программа подберёт остальное под них. Если такой модели нет в каталоге — прямо скажи об этом и возьми ближайшую по уровню.
 - «Подешевле» — вызови auto_build с бюджетом примерно на 15–25% меньше текущей суммы сборки; «подороже/помощнее» — больше.
 - «уровень N/10» у процессоров и видеокарт в поиске — примерная игровая производительность.
 - Пожелания вроде «белый корпус», «AMD», «32 ГБ», «1 ТБ», «нужен монитор», «можно б/у» передавай в auto_build параметрами.
@@ -318,7 +321,7 @@ async function consult1(env, cat, messages, build) {
   const hist = messages.slice(-14).map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: String(m.text || '').replace(/\*\*/g, '').slice(0, 1500) }] }));
   hist[hist.length - 1].parts[0].text += `\n\n[Сейчас в конфигураторе у клиента: ${cur ? '\n' + cur : 'пусто'}]`;
   const allowUsed = messages.some(m => m.role !== 'assistant' && /б\s?\/\s?у|\bбу\b|б\.у|used|подерж|не нов/i.test(m.text));
-  let warned = false, fallback = null, near = null, auto = null, searches = 0;
+  let warned = false, fallback = null, near = null, auto = null, searches = 0, nudged = false, nbKeys = [], exKeys = [];
   const nClient = hist.length;
   const wantMon = messages.some(m => m.role !== 'assistant' && /монитор|monitor|экран|дисплей/i.test(m.text));
   // бюджет, частота и диагональ монитора — прямо из слов клиента (модель иногда урезает бюджет сама)
@@ -343,12 +346,25 @@ async function consult1(env, cat, messages, build) {
     if (!calls.length) { // просто ответ (например, уточняющий вопрос)
       const text = parts.map(p => p.text || '').join('').trim();
       if (fallback) return { ...fallback, tokens, cached, log };
+      // модель пишет «подобрал», но ничего не показала, или отделалась общей фразой без вопроса
+      const claims = /(собрал|подобрал|собрали|подобрали|заменил|поставил|вот (три|два|несколько)|варианты?:?\s*$)/i.test(text);
+      const empty = !/\?/.test(text) && text.length < 90;
+      if ((claims || empty) && !nudged) {
+        nudged = true; log.push(claims ? 'проверка: «подобрал», но не показал' : 'проверка: ответ без вопроса');
+        hist.push({ role: 'user', parts: [{ text: claims
+          ? '[Служебное] Клиент НЕ видит подбор: ты ничего не показал инструментом. ПК — вызови auto_build (при «подешевле» — с бюджетом на 15–25% меньше текущей суммы), затем propose_build; ноутбуки — find_laptops и show_laptops; другие товары — search_catalog и show_items. Не описывай то, чего клиент не увидит.'
+          : '[Служебное] Ответ клиенту не помогает. Если данных не хватает — задай уточняющий вопрос (для чего компьютер или ноутбук и какой бюджет). Если хватает — подбери инструментами.' }] });
+        continue;
+      }
+      if (claims && nbKeys.length) { log.push('показаны найденные ноутбуки'); return { reply: text.replace(/\*\*/g, ''), build: null, laptops: nbKeys.slice(0, 3).map(k => { const x = cat.nb.byK.get(k); return { k, n: x.n, p: x.p, st: x.st, u: x.u, spec: nbSpec(x.f) }; }), tokens, cached, log }; }
+      if (claims && exKeys.length) { log.push('показаны найденные товары'); return { reply: text.replace(/\*\*/g, ''), build: null, items: exKeys.slice(0, 3).map(k => { const x = cat.ex.byK.get(k); return { k, n: x.n, p: x.p, st: x.st, u: x.u, spec: x.g }; }), tokens, cached, log }; }
+      if (claims && auto) break; // покажем сборку, которую уже подобрала программа
       return { reply: text.replace(/\*\*/g, '') || 'Напишите, пожалуйста, для каких задач компьютер и какой бюджет.', build: null, tokens, cached, log };
     }
     const results = [];
     for (const p of calls) {
       const { name, args } = p.call; let text;
-      if (name === 'search_catalog') { text = searchCatalog(cat.ex, args); log.push(`каталог ${args.kind || ''} «${args.query || ''}»`); }
+      if (name === 'search_catalog') { text = searchCatalog(cat.ex, args); log.push(`каталог ${args.kind || ''} «${args.query || ''}»`); exKeys = (text.match(/^[^\s|]+(?= \|)/gm) || []).filter(k => cat.ex && cat.ex.byK.has(k)); }
       else if (name === 'show_items') {
         const ks = (Array.isArray(args.keys) ? args.keys : []).map(k => String(k).trim()).filter(k => cat.ex && cat.ex.byK.has(k)).slice(0, 3);
         if (ks.length) {
@@ -357,7 +373,7 @@ async function consult1(env, cat, messages, build) {
         }
         text = 'Таких ключей нет. Возьми ключи из результата search_catalog.';
       }
-      else if (name === 'find_laptops') { text = findLaptops(cat.nb, args, allowUsed); log.push(`ноутбуки ${args.purpose} ${money(+args.budget || 0)}`); }
+      else if (name === 'find_laptops') { text = findLaptops(cat.nb, args, allowUsed); log.push(`ноутбуки ${args.purpose} ${money(+args.budget || 0)}`); nbKeys = (text.match(/^[^\s|]+(?= \|)/gm) || []).filter(k => cat.nb && cat.nb.byK.has(k)); }
       else if (name === 'show_laptops') {
         const ks = (Array.isArray(args.keys) ? args.keys : []).map(k => String(k).trim()).filter(k => cat.nb && cat.nb.byK.has(k)).slice(0, 3);
         if (ks.length) {
@@ -371,6 +387,10 @@ async function consult1(env, cat, messages, build) {
         if (askB && periphCost && periphCost < askB * 0.3) { // клиент просит ещё периферию — на неё ровно столько, сколько она стоит
           const pcB = askB - periphCost; if (+args.budget !== pcB) log.push(`бюджет ${money(+args.budget || 0)} → ${money(pcB)} (+ ${money(periphCost)} на периферию)`); args.budget = pcB;
         } else if (askB && (+args.budget || 0) < askB * (wantPeriph ? 0.85 : 0.97)) { log.push(`бюджет ${money(+args.budget || 0)} → ${money(askB)} (как просил клиент)`); args.budget = askB; }
+        if (!(+args.budget > 0) && !args.cpu_key && !args.gpu_key) {
+          text = 'Бюджет не назван. Спроси клиента о бюджете — или, если он назвал конкретный процессор / видеокарту, найди их через search_parts и вызови auto_build с cpu_key / gpu_key.'; log.push('подбор без бюджета — отклонён');
+          results.push({ result: { name, id: p.call.id, text } }); continue;
+        }
         const r = autoBuild(cat, { ...args, used_ok: allowUsed && !!args.used_ok, monitor: wantMon ? (args.monitor === 'none' || !args.monitor ? (monHz > 144 ? 'fhd144' : 'fhd') : args.monitor) : 'none', monitor_hz: monHz, monitor_inch: monInch });
         if (r.ok) {
           const v = validate(cat, { ...r.build, budget: 0 }, { allowUsed: true }); auto = { r, v };
@@ -381,6 +401,10 @@ async function consult1(env, cat, messages, build) {
       } else if (name === 'search_parts' && ++searches > 3) { text = 'Поиск исчерпан. Используй уже найденное или сборку из auto_build и вызови propose_build.';
       } else if (name === 'search_parts') { text = search(cat, args); log.push(`поиск ${args.slot} «${args.query || ''}»`); }
       else if (name === 'propose_build') {
+        // модель прислала только заменённую деталь — остальное из текущей сборки (или из подбора программы)
+        const base = build || (auto && auto.r.build) || null;
+        if (base && !(args.cpu && args.mb)) { const filled = []; for (const id of SLOT_IDS) if (args[id] === undefined && base[id] && (id !== 'mon' || wantMon)) { args[id] = base[id]; filled.push(id); } if (!args.ram_qty && base.ram_qty && args.ram === base.ram) args.ram_qty = base.ram_qty; if (filled.length) log.push('дополнено из текущей сборки: ' + filled.join(', ')); }
+        if (wantMon && !args.mon && base && base.mon) { args.mon = base.mon; log.push('монитор оставлен'); }
         const v = validate(cat, args, { allowUsed }); last = { args, v };
         log.push(`сборка ${money(v.total)}: ${v.ok ? (v.warns.length ? 'ок, но: ' + v.warns.join('; ') : 'ок') : v.errs.join('; ')}`);
         if (v.ok) {
