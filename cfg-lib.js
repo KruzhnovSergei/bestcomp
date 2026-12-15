@@ -100,7 +100,7 @@
   };
   function mbChipset(l) {
     for (const [s, list] of Object.entries(CHIPSETS)) for (const c of list) {
-      const re = new RegExp('(^|[^a-z0-9])' + c + '(m|e|i|a|-|\\s|[^a-z0-9]|$)');
+      const re = new RegExp('(^|[^a-z0-9])' + c + '([a-z]{0,4})(?![0-9])'); // b460gtq, h610m-f, b760max
       if (re.test(l)) return { socket: s, chipset: c };
     }
     return null;
