@@ -274,12 +274,15 @@ async function callOpenAI(env, system, hist, noTools) {
         ...(calls.length ? { tool_calls: calls.map(p => ({ id: p.call.id, type: 'function', function: { name: p.call.name, arguments: JSON.stringify(p.call.args) } })) } : {}) });
     }
   }
-  const r = await fetch((env.AI_BASE_URL || 'http://localhost:8000/v1').replace(/\/$/, '') + '/chat/completions', { method: 'POST', signal: AbortSignal.timeout(+env.AI_TIMEOUT_MS || 40000),
+  const r = await fetch((env.AI_BASE_URL || 'http://localhost:8000/v1').replace(/\/$/, '') + '/chat/completions', { method: 'POST', signal: AbortSignal.timeout(+env.AI_TIMEOUT_MS || 25000),
     headers: { 'content-type': 'application/json', ...(env.AI_API_KEY ? { authorization: 'Bearer ' + env.AI_API_KEY } : {}) },
-    body: JSON.stringify({ model: env.AI_MODEL, messages: msgs, ...(noTools ? {} : { tools: TOOLS.map(f => ({ type: 'function', function: f })) }), temperature: 0.4 }) });
+    // AI_THINKING=off — без «размышлений» (Qwen отвечает в разы быстрее; подбор всё равно считает программа)
+    body: JSON.stringify({ model: env.AI_MODEL, messages: msgs, ...(noTools ? {} : { tools: TOOLS.map(f => ({ type: 'function', function: f })) }), temperature: 0.4,
+      ...(/^(off|none|minimal)$/i.test(env.AI_THINKING || '') ? { chat_template_kwargs: { enable_thinking: false } } : {}) }) });
   if (!r.ok) throw new Error(`AI ${r.status}: ${(await r.text()).slice(0, 300)}`);
   const j = await r.json(), m = j.choices?.[0]?.message || {}, out = [];
-  if (m.content) out.push({ text: m.content });
+  const content = String(m.content || '').replace(/<think>[\s\S]*?(<\/think>|$)/g, '').trim(); // «размышления» клиенту не показываем
+  if (content) out.push({ text: content });
   for (const c of m.tool_calls || []) { let args = {}; try { args = JSON.parse(c.function.arguments || '{}'); } catch (e) {} out.push({ call: { id: c.id, name: c.function.name, args } }); }
   return { parts: out, usage: j.usage };
 }
@@ -299,7 +302,10 @@ export async function consult(env, cat, messages, build) {
     }
   }
   if (!env.GEMINI_API_KEY || env.AI_FALLBACK === 'off') return consult1(env, cat, messages, build);
-  try { return await consult1(env, cat, messages, build); }
+  try { // свой сервер занят (например, Cline) или выключен — через AI_DEADLINE_MS отвечает Gemini
+    let tm; const dl = new Promise((_, rej) => { tm = setTimeout(() => rej(new Error('нет ответа за ' + ((+env.AI_DEADLINE_MS || 35000) / 1000) + ' с')), +env.AI_DEADLINE_MS || 35000); });
+    try { return await Promise.race([consult1(env, cat, messages, build), dl]); } finally { clearTimeout(tm); }
+  }
   catch (e) {
     console.log('свой сервер не ответил, отвечает Gemini:', String(e && e.message || e).slice(0, 200));
     const out = await consult1({ ...env, AI_PROVIDER: 'gemini', AI_MODEL: env.FALLBACK_MODEL || 'gemini-3.5-flash-lite' }, cat, messages, build);

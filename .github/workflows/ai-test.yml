@@ -2,7 +2,9 @@ name: ИИ-консультант — проверка
 on:
   workflow_dispatch:
     inputs:
-      model: { description: 'модель', default: 'gemini-3.1-flash-lite' }
+      model: { description: 'модель', default: 'gemini-3.8-flash' }
+      provider: { description: 'gemini или openai (свой сервер, например Qwen)', default: 'gemini' }
+      base_url: { description: 'адрес своего сервера, например https://qwen.bestcomp.kg/v1', default: '' }
       thinking: { description: 'thinking: minimal/low/medium/high', default: 'low' }
       opt_only: { description: 'только подбор без нейросети', type: boolean, default: false }
       dialogs: { description: 'диалоги JSON (пусто — стандартные)', default: '' }
@@ -19,6 +21,10 @@ jobs:
       - env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           AI_MODEL: ${{ inputs.model }}
+          AI_PROVIDER: ${{ inputs.provider }}
+          AI_BASE_URL: ${{ inputs.base_url }}
+          AI_API_KEY: ${{ secrets.QWEN_API_KEY }}
+          FALLBACK_MODEL: gemini-3.8-flash
           AI_THINKING: ${{ inputs.thinking }}
           DIALOGS: ${{ inputs.dialogs }}
           OPT_CASES: ${{ inputs.cases }}
