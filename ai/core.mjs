@@ -387,6 +387,10 @@ async function consult1(env, cat, messages, build) {
         if (askB && periphCost && periphCost < askB * 0.3) { // клиент просит ещё периферию — на неё ровно столько, сколько она стоит
           const pcB = askB - periphCost; if (+args.budget !== pcB) log.push(`бюджет ${money(+args.budget || 0)} → ${money(pcB)} (+ ${money(periphCost)} на периферию)`); args.budget = pcB;
         } else if (askB && (+args.budget || 0) < askB * (wantPeriph ? 0.85 : 0.97)) { log.push(`бюджет ${money(+args.budget || 0)} → ${money(askB)} (как просил клиент)`); args.budget = askB; }
+        if (!(+args.budget > 0) && args.cpu_key && !args.gpu_key && args.profile !== 'office') { // без бюджета программа поставила бы самую дорогую видеокарту
+          text = 'Бюджет не назван, а видеокарта не закреплена — программа поставила бы самую дорогую. Передай gpu_key: видеокарту, которую назвал клиент, а если её нет в каталоге — ближайшую по уровню из search_parts (и скажи клиенту о замене). Либо спроси бюджет.'; log.push('подбор без бюджета и видеокарты — отклонён');
+          results.push({ result: { name, id: p.call.id, text } }); continue;
+        }
         if (!(+args.budget > 0) && !args.cpu_key && !args.gpu_key) {
           text = 'Бюджет не назван. Спроси клиента о бюджете — или, если он назвал конкретный процессор / видеокарту, найди их через search_parts и вызови auto_build с cpu_key / gpu_key.'; log.push('подбор без бюджета — отклонён');
           results.push({ result: { name, id: p.call.id, text } }); continue;
