@@ -25,10 +25,16 @@ export function indexExtras(json) {
   const items = (json && json.items || []).filter(x => x && x.k && x.p > 0);
   return { items, byK: new Map(items.map(x => [x.k, x])) };
 }
+const KIND = { ups: /^ups\.ups/, stab: /^ups\.stab/, monitor: /^mon\./, keyboard: /^per\.(kb|set)/, mouse: /^per\.(mouse|set)/, headset: /^per\.head/, speakers: /^per\.spk/, webcam: /^per\.cam/, mic: /^per\.mic/, gamepad: /^per\.game/, pad: /^per\.pad/,
+  router: /^net\.(rtr|ap)/, wifi: /^net\.nic/, chair: /^chair\./, windows: /^soft\.os/, antivirus: /^soft\.av/, filter: /^acc\.pwr/, cable: /^acc\.(vid|hub)/, flash: /^disk\.(usb|ext)/, printer: /^off\.(prn|scan)/, projector: /^off\.proj/ };
+// сколько обычно стоит недорогой, но нормальный товар этого вида (нижняя четверть цен)
+function typicalPrice(ex, kind) {
+  const re = KIND[kind]; if (!ex || !re) return 0;
+  const p = ex.items.filter(x => re.test(x.c)).map(x => x.p).sort((a, b) => a - b);
+  return p.length ? p[Math.floor(p.length * 0.25)] : 0;
+}
 function searchCatalog(ex, a) {
   if (!ex || !ex.items.length) return 'Каталог сейчас недоступен — предложи посмотреть https://bestcomp.kg/catalog.html';
-  const KIND = { ups: /^ups\.ups/, stab: /^ups\.stab/, monitor: /^mon\./, keyboard: /^per\.(kb|set)/, mouse: /^per\.(mouse|set)/, headset: /^per\.head/, speakers: /^per\.spk/, webcam: /^per\.cam/, mic: /^per\.mic/, gamepad: /^per\.game/, pad: /^per\.pad/,
-    router: /^net\.(rtr|ap)/, wifi: /^net\.nic/, chair: /^chair\./, windows: /^soft\.os/, antivirus: /^soft\.av/, filter: /^acc\.pwr/, cable: /^acc\.(vid|hub)/, flash: /^disk\.(usb|ext)/, printer: /^off\.(prn|scan)/, projector: /^off\.proj/ };
   const re = KIND[a.kind] || null, words = String(a.query || '').toLowerCase().split(/\s+/).filter(Boolean);
   const list = ex.items.filter(x => (!re || re.test(x.c)) && (!a.max_price || x.p <= a.max_price) && (!a.min_price || x.p >= a.min_price) && words.every(w => x.n.toLowerCase().includes(w)));
   if (!list.length) return 'Ничего не найдено — попробуй другой вид товара или другие слова.';
@@ -186,6 +192,7 @@ const TOOLS = [
       cooler: { type: 'string', description: 'ключ кулера (обязательно, если процессор без кулера в комплекте)' },
       psu: { type: 'string', description: 'ключ блока питания' }, case: { type: 'string', description: 'ключ корпуса' },
       mon: { type: 'string', description: 'ключ монитора, только если клиент просил' },
+      extra_keys: { type: 'array', items: { type: 'string' }, description: 'до 3 ключей из search_catalog (клавиатура, мышь, наушники, колонки…), если клиент просил их вместе со сборкой' },
       budget: { type: 'number', description: 'бюджет клиента в сомах (0, если не назван)' },
       reply: { type: 'string', description: 'ответ клиенту по-русски: почему такая сборка, ориентировочный FPS/производительность для его задачи, что можно улучшить или на чём сэкономлено. 3–6 предложений, без таблиц и без перечисления всех деталей с ценами (сборку клиент увидит в конфигураторе).' } },
     required: ['cpu', 'mb', 'ram', 'ssd', 'psu', 'case', 'budget', 'reply'] } },
@@ -224,7 +231,7 @@ function systemText(cat) {
 
 Подсказки:
 - Если клиент назвал цель по FPS, сравни её с оценкой; если не дотягивает — честно скажи и назови, какой бюджет нужен (вызови auto_build с бюджетом побольше, чтобы узнать). Если оценка близка к цели (например, цель 300, оценка 300–350) — скажи, что в среднем цель достигается, но в тяжёлые моменты будет ниже, а для более ровных кадров нужен процессор мощнее.
-- В auto_build передавай ВЕСЬ бюджет клиента (монитор входит в него, если клиент его просит). Не откладывай деньги «на потом» и не урезай бюджет сам; если клиент просит ещё клавиатуру/мышь/наушники — отложи на них не больше 10–15%.
+- В auto_build передавай ВЕСЬ бюджет клиента (монитор входит в него, если клиент его просит). Не откладывай деньги «на потом» и не урезай бюджет сам; если клиент просит ещё клавиатуру/мышь/наушники/колонки — всё равно передай весь бюджет: программа сама оставит на них нужную сумму. Затем подбери их через search_catalog и передай ключи в propose_build (extra_keys).
 - «Подешевле» — вызови auto_build с бюджетом примерно на 15–25% меньше текущей суммы сборки; «подороже/помощнее» — больше.
 - «уровень N/10» у процессоров и видеокарт в поиске — примерная игровая производительность.
 - Пожелания вроде «белый корпус», «AMD», «32 ГБ», «1 ТБ», «нужен монитор», «можно б/у» передавай в auto_build параметрами.
@@ -281,7 +288,17 @@ async function callOpenAI(env, system, hist, noTools) {
 // messages: [{role:'user'|'assistant', text}], build: {slot: key, ram_qty}
 // свой сервер (openai) не ответил — тот же разговор отдаём Gemini, чтобы клиент не остался без ответа
 export async function consult(env, cat, messages, build) {
-  if ((env.AI_PROVIDER || 'gemini') !== 'openai' || !env.GEMINI_API_KEY || env.AI_FALLBACK === 'off') return consult1(env, cat, messages, build);
+  if ((env.AI_PROVIDER || 'gemini') !== 'openai') { // Gemini: если основная модель не ответила — отвечает резервная (дешёвая)
+    const fb = env.FALLBACK_MODEL;
+    if (!fb || fb === env.AI_MODEL || env.AI_FALLBACK === 'off') return consult1(env, cat, messages, build);
+    try { return await consult1(env, cat, messages, build); }
+    catch (e) {
+      console.log(`${env.AI_MODEL} не ответила, отвечает ${fb}:`, String(e && e.message || e).slice(0, 200));
+      const out = await consult1({ ...env, AI_MODEL: fb }, cat, messages, build);
+      out.log = [`(резерв: ${fb})`].concat(out.log || []); return out;
+    }
+  }
+  if (!env.GEMINI_API_KEY || env.AI_FALLBACK === 'off') return consult1(env, cat, messages, build);
   try { return await consult1(env, cat, messages, build); }
   catch (e) {
     console.log('свой сервер не ответил, отвечает Gemini:', String(e && e.message || e).slice(0, 200));
@@ -304,6 +321,10 @@ async function consult1(env, cat, messages, build) {
     for (const m of t.matchAll(/(\d{2,4})\s*(к|тыс)(?![а-яё])/gi)) { const v = +m[1] * 1000; if (v >= 15000 && v <= 2000000) b = v; } return b; };
   const lastU = userMsgs[userMsgs.length - 1] || '', askB = budgetOf(lastU);
   const wantPeriph = userMsgs.some(t => /клавиатур|мыш|наушник|гарнитур|колонк|коврик|периферi?/i.test(t));
+  // какую периферию просил клиент и сколько на неё оставить из бюджета (по ценам каталога)
+  const PERIPH = { keyboard: /клавиатур/i, mouse: /мыш/i, headset: /наушник|гарнитур/i, speakers: /колонк|акустик/i, pad: /коврик/i };
+  const periphKinds = Object.keys(PERIPH).filter(k => userMsgs.some(t => PERIPH[k].test(t)));
+  const periphCost = Math.ceil(periphKinds.reduce((s, k) => s + typicalPrice(cat.ex, k), 0) * 1.25 / 500) * 500;
   const monHz = (() => { for (const t of userMsgs.slice().reverse()) { const m = t.match(/(\d{2,3})\s?(гц|hz|герц)/i); if (m && +m[1] >= 60 && +m[1] <= 540) return +m[1]; } return 0; })();
   const monInch = (() => { for (const t of userMsgs.slice().reverse()) { const m = t.match(/\b(2[1-9]|3[0-4])(?:[.,]\d)?\s?("|”|″|дюйм|inch)/i); if (m) return +m[1]; } return 0; })();
   const call = (env.AI_PROVIDER || 'gemini') === 'openai' ? callOpenAI : callGemini;
@@ -341,12 +362,15 @@ async function consult1(env, cat, messages, build) {
       }
       else if (name === 'auto_build') {
         // бюджет из запроса клиента: модель не должна сама урезать его (кроме «подешевле» и запаса на периферию до 15%)
-        if (askB && (+args.budget || 0) < askB * (wantPeriph ? 0.85 : 0.97)) { log.push(`бюджет ${money(+args.budget || 0)} → ${money(askB)} (как просил клиент)`); args.budget = askB; }
+        if (askB && periphCost && periphCost < askB * 0.3) { // клиент просит ещё периферию — на неё ровно столько, сколько она стоит
+          const pcB = askB - periphCost; if (+args.budget !== pcB) log.push(`бюджет ${money(+args.budget || 0)} → ${money(pcB)} (+ ${money(periphCost)} на периферию)`); args.budget = pcB;
+        } else if (askB && (+args.budget || 0) < askB * (wantPeriph ? 0.85 : 0.97)) { log.push(`бюджет ${money(+args.budget || 0)} → ${money(askB)} (как просил клиент)`); args.budget = askB; }
         const r = autoBuild(cat, { ...args, used_ok: allowUsed && !!args.used_ok, monitor: wantMon ? (args.monitor === 'none' || !args.monitor ? (monHz > 144 ? 'fhd144' : 'fhd') : args.monitor) : 'none', monitor_hz: monHz, monitor_inch: monInch });
         if (r.ok) {
           const v = validate(cat, { ...r.build, budget: 0 }, { allowUsed: true }); auto = { r, v };
           text = `Лучший вариант (${r.profile}) за ${money(r.total)}:\n` + buildLines(v.b) + `\nОриентировочно (FHD): CS2/Valorant в среднем ~${r.fps.esports} fps на низких-средних (в тяжёлые моменты ниже), тяжёлые игры ~${r.fps.aaa} fps на высоких. Это грубая оценка ±20%.\nЧтобы показать клиенту, вызови propose_build с этими ключами (ram_qty: ${r.build.ram_qty}); можешь заменить отдельные детали по пожеланиям клиента.`;
           log.push(`подбор ${args.profile} ${money(+args.budget || 0)} → ${money(r.total)}`);
+          if (askB && periphKinds.length) text += `\nКлиент просил ещё: ${periphKinds.join(', ')}. На них остаётся ${money(askB - r.total)}: найди по одному товару каждого вида через search_catalog (max_price по этой сумме) и передай их ключи в propose_build в extra_keys — клиент увидит их карточками рядом со сборкой.`;
         } else { text = r.min ? `В ${money(+args.budget || 0)} собрать не получится: минимум около ${money(r.min)}.` : 'Не удалось собрать — в каталоге нет подходящих деталей.'; log.push(`подбор ${args.profile} ${money(+args.budget || 0)} → не влезает (мин. ${money(r.min || 0)})`); }
       } else if (name === 'search_parts' && ++searches > 3) { text = 'Поиск исчерпан. Используй уже найденное или сборку из auto_build и вызови propose_build.';
       } else if (name === 'search_parts') { text = search(cat, args); log.push(`поиск ${args.slot} «${args.query || ''}»`); }
@@ -357,6 +381,8 @@ async function consult1(env, cat, messages, build) {
           const out = {}; for (const id of SLOT_IDS) if (v.b[id]) out[id] = v.b[id].x.k;
           if (v.b.ram) out.ram_qty = v.b.ram.q;
           const res = { reply: String(args.reply || '').replace(/\*\*/g, '').trim(), build: out, total: v.total, warns: v.warns, tokens, cached, log };
+          const ek = (Array.isArray(args.extra_keys) ? args.extra_keys : []).map(k => String(k).trim()).filter(k => cat.ex && cat.ex.byK.has(k)).slice(0, 3);
+          if (ek.length) { res.items = ek.map(k => { const x = cat.ex.byK.get(k); return { k, n: x.n, p: x.p, st: x.st, u: x.u, spec: x.g }; }); log.push('к сборке товары: ' + ek.length); }
           if (!v.warns.length || warned) return res;
           warned = true; fallback = res; // один раз даём модели шанс убрать предупреждения
           text = 'Сборка совместима и в бюджете, но есть предупреждения:\n- ' + v.warns.join('\n- ') + '\nЕсли можешь устранить их в рамках бюджета — предложи исправленную сборку через propose_build. Если нет — вызови propose_build с той же сборкой ещё раз (в reply можно упомянуть предупреждение).';
