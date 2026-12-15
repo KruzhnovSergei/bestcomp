@@ -529,7 +529,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 36px;justify-content:space-bet
     hist.push({role:'user',text});busy=true;render();
     try{
       const r=await fetch(AI.replace(/\/$/,'')+'/chat',{method:'POST',headers:{'content-type':'application/json'},
-        body:JSON.stringify({messages:hist.filter(m=>m.role!=='err').map(m=>({role:m.role,text:m.text})),build:last,cid:(()=>{try{let c=localStorage.getItem('bc_cid');if(!c){c=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('bc_cid',c)}return c}catch(e){return ''}})()})});
+        body:JSON.stringify({messages:hist.filter(m=>m.role!=='err').map(m=>({role:m.role,text:m.text})),build:last,cid:(()=>{try{let c=localStorage.getItem('bc_cid');if(!c){c=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('bc_cid',c)}return c}catch(e){return ''}})(),page:location.pathname})});
       const j=await r.json().catch(()=>({}));
       if(!r.ok||!j.reply)throw new Error(j.error||'Консультант не ответил — попробуйте ещё раз.');
       const m={role:'assistant',text:j.reply};

@@ -45,6 +45,38 @@ const LIMIT_MSG = {
   cid: 'Вы сегодня уже задали много вопросов консультанту — продолжим завтра. А сейчас можно написать нам в WhatsApp или Telegram: +996 707 198 806, подберём вручную.',
 };
 
+// Журнал разговоров — в базу «Склад и касса» (Firestore, коллекция aichats; правила разрешают только создание новых записей)
+const fv = x => typeof x === 'number' ? { doubleValue: x } : typeof x === 'string' ? { stringValue: x } : typeof x === 'boolean' ? { booleanValue: x }
+  : Array.isArray(x) ? { arrayValue: { values: x.map(fv) } } : x && typeof x === 'object' ? { mapValue: { fields: Object.fromEntries(Object.entries(x).map(([k, y]) => [k, fv(y)])) } } : { nullValue: null };
+async function saveChat(env, cat, body, messages, out, err) {
+  const P = env.FS_PROJECT, K = env.FS_API_KEY; if (!P || !K) return;
+  try {
+    const C = globalThis.CFG, SN = Object.fromEntries((C && C.SLOTS || []).map(x => [x.id, x.name]));
+    const b = out && out.build || null, log = out && out.log || [];
+    const parts = b ? Object.keys(SN).filter(id => b[id]).map(id => { const x = cat.byK.get(b[id]); const q = id === 'ram' ? (+b.ram_qty || 1) : 1; return { s: SN[id], n: String(x ? x.n : b[id]).slice(0, 160), p: x ? x.p : 0, q }; }).slice(0, 14) : [];
+    const cards = [].concat(out && out.laptops || [], out && out.items || []).slice(0, 3).map(x => ({ n: String(x.n).slice(0, 160), p: +x.p || 0, u: String(x.u || '').slice(0, 120) }));
+    const reply = String(out ? out.reply : err || '');
+    const flags = [];
+    if (b) flags.push('сборка'); if (out && out.laptops) flags.push('ноутбуки'); if (out && out.items) flags.push('товары');
+    if (log.some(x => /резерв/.test(x))) flags.push('резерв');
+    if (log.some(x => /^проверка/.test(x))) flags.push('исправлено');
+    if (err || /^Не получилось быстро подобрать|^Консультант сейчас недоступен/.test(reply)) flags.push('ошибка');
+    if (/нет в каталоге|в каталоге (сейчас )?нет|нет в наличии|не нашл/i.test(reply)) flags.push('нет в каталоге');
+    const rec = {
+      cid: String(body.cid || '').replace(/[^a-z0-9]/gi, '').slice(0, 40), page: String(body.page || '').slice(0, 120),
+      turn: messages.filter(m => m.role !== 'assistant').length, q: String(messages[messages.length - 1].text).slice(0, 2000), a: reply.slice(0, 3000),
+      total: out && +out.total || 0, parts, cards, flags: flags.slice(0, 8), steps: log.join(' → ').slice(0, 800),
+      model: String((log.some(x => /резерв/.test(x)) ? env.FALLBACK_MODEL : env.AI_MODEL) || '').slice(0, 40),
+      cfg: b ? ('https://bestcomp.kg/configurator.html#' + Object.keys(SN).filter(id => b[id]).map(id => id + '.' + b[id] + (id === 'ram' && b.ram_qty > 1 ? '.' + b.ram_qty : '')).join('~')).slice(0, 600) : '',
+    };
+    const id = crypto.randomUUID().replace(/-/g, '').slice(0, 20);
+    const name = `projects/${P}/databases/(default)/documents/aichats/${id}`;
+    const r = await fetch(`https://firestore.googleapis.com/v1/projects/${P}/databases/(default)/documents:commit?key=${K}`, { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ writes: [{ update: { name, fields: Object.fromEntries(Object.entries(rec).map(([k, x]) => [k, fv(x)])) }, updateTransforms: [{ fieldPath: 'at', setToServerValue: 'REQUEST_TIME' }], currentDocument: { exists: false } }] }) });
+    if (!r.ok) console.log('aichats', r.status, (await r.text()).slice(0, 300));
+  } catch (e) { console.log('aichats error', String(e && e.message || e)); }
+}
+
 const ORIGINS = ['https://bestcomp.kg', 'https://www.bestcomp.kg', 'https://kruzhnovsergei.github.io'];
 const cors = (req, env) => {
   const o = req.headers.get('origin') || '';
@@ -54,7 +86,7 @@ const cors = (req, env) => {
 const json = (obj, status, h) => new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json; charset=utf-8', ...h } });
 
 export default {
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const h = cors(req, env), url = new URL(req.url);
     if (req.method === 'OPTIONS') return new Response(null, { headers: h });
     if (url.pathname === '/health') return json({ ok: true, provider: env.AI_PROVIDER || 'gemini', model: env.AI_MODEL || '' }, 200, h);
@@ -72,9 +104,11 @@ export default {
       const cat = await catalog(env);
       const out = await consult(env, cat, messages, body.build && typeof body.build === 'object' ? body.build : null);
       console.log(JSON.stringify({ q: messages[messages.length - 1].text.slice(0, 200), log: out.log, tokens: out.tokens }));
+      if (ctx && ctx.waitUntil) ctx.waitUntil(saveChat(env, cat, body, messages, out));
       return json({ reply: out.reply, build: out.build, total: out.total || 0, warns: out.warns || [], laptops: out.laptops || null, items: out.items || null }, 200, h);
     } catch (e) {
       console.log('error', String(e && e.message || e));
+      if (ctx && ctx.waitUntil && CAT) ctx.waitUntil(saveChat(env, CAT, body, messages, null, 'Консультант сейчас недоступен: ' + String(e && e.message || e).slice(0, 200)));
       return json({ error: 'Консультант сейчас недоступен — попробуйте через минуту или напишите нам в WhatsApp.' }, 502, h);
     }
   },
