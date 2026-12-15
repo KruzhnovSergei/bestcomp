@@ -6,7 +6,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT, loadData, clean, used, brandOf, strongOf, modelToks, markTwins, shortName, photoKey } from './lib.mjs';
-import { isLaptop } from '../ai/laptop.mjs';
+import { isLaptop, nbParse } from '../ai/laptop.mjs';
+const isNB = x => x.cat === 'Ноутбуки' || (() => { try { return isLaptop(x.raw, nbParse(x.raw)); } catch (e) { return false; } })();
 
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
 const LIMIT = +arg('--limit', process.env.PHOTO_LIMIT || 30);         // товаров за один запуск
@@ -68,7 +69,7 @@ const groupOf = new Map(); {
   const by = new Map();
   items.forEach((x, i) => { for (const t of new Set(modelToks(x))) { if (DF[t] > 40) continue; const k = x.c + '|' + (brandOf(x.raw) || '') + '|' + t;
     if (by.has(k)) par[f(i)] = f(by.get(k)); else by.set(k, i); } });
-  items.forEach((x, i) => { if (x.cat !== 'Ноутбуки' && !isLaptop(x.raw)) return; const k = 'NB|' + nbKey(x); if (k === 'NB|') return;
+  items.forEach((x, i) => { if (!isNB(x)) return; const k = 'NB|' + nbKey(x); if (k === 'NB|') return;
     if (by.has(k)) par[f(i)] = f(by.get(k)); else by.set(k, i); });
   const g = new Map(); items.forEach((x, i) => { const r = f(i); if (!g.has(r)) g.set(r, []); g.get(r).push(x); });
   for (const L of g.values()) for (const x of L) groupOf.set(x, L);
@@ -86,7 +87,7 @@ const groupOf = new Map(); {
 }
 // ноутбуки: фото, уже найденное для одной комплектации модели, отдаём остальным комплектациям той же модели
 {
-  const nb = new Map(); for (const x of items) { if (x.cat !== 'Ноутбуки' && !isLaptop(x.raw)) continue; const k = nbKey(x); if (!k) continue; if (!nb.has(k)) nb.set(k, []); nb.get(k).push(x); }
+  const nb = new Map(); for (const x of items) { if (!isNB(x)) continue; const k = nbKey(x); if (!k) continue; if (!nb.has(k)) nb.set(k, []); nb.get(k).push(x); }
   let shared = 0;
   for (const L of nb.values()) { if (L.length < 2) continue; const src = L.map(y => idx.items[photoKey(y.raw)]).find(Boolean); if (!src) continue;
     for (const y of L) { const k = photoKey(y.raw); if (!idx.items[k]) { idx.items[k] = { ...src, at: new Date().toISOString(), n: y.n.slice(0, 120) }; delete idx.tried[k]; shared++; } } }
