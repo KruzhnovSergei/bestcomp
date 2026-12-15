@@ -14,13 +14,24 @@ AI_THINKING = "low"
 AI_BASE_URL = ""
 FALLBACK_MODEL = "gemini-3.5-flash-lite"
 PARTS_URL = "https://bestcomp.kg/data/parts.json"
-DAILY_LIMIT = "3000"
+DAILY_LIMIT = "1500"   # ответов в день на весь сайт
+CLIENT_LIMIT = "30"    # ответов в день одному клиенту (браузеру)
+IP_LIMIT = "150"       # ответов в день с одного IP (у мобильных операторов один IP на многих)
 
 # не больше 12 сообщений в минуту с одного IP
 [[ratelimits]]
 name = "RL"
 namespace_id = "1001"
 simple = { limit = 12, period = 60 }
+
+# общий счётчик дневных лимитов
+[[durable_objects.bindings]]
+name = "LIM"
+class_name = "Limits"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Limits"]
 
 [observability]
 enabled = true

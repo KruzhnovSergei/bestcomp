@@ -395,7 +395,7 @@
     try{
       await ready;
       const r=await fetch(AI.replace(/\/$/,'')+'/chat',{method:'POST',headers:{'content-type':'application/json'},signal:ctl.signal,
-        body:JSON.stringify({messages:AIC.filter(m=>m.role!=='err').map(m=>({role:m.role,text:m.text})),build:curBuild()})});
+        body:JSON.stringify({messages:AIC.filter(m=>m.role!=='err').map(m=>({role:m.role,text:m.text})),build:curBuild(),cid:(()=>{try{let c=localStorage.getItem('bc_cid');if(!c){c=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('bc_cid',c)}return c}catch(e){return ''}})()})});
       const j=await r.json().catch(()=>({}));
       if(!r.ok||!j.reply)throw new Error(j.error||'Консультант не ответил — попробуйте ещё раз.');
       let note='';if(j.build){const miss=applyBuild(j.build);if(miss)note='\n\n(Часть позиций только что обновилась в каталоге — проверьте сборку ниже.)'}
