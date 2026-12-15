@@ -27,11 +27,11 @@ export function indexExtras(json) {
 }
 const KIND = { ups: /^ups\.ups/, stab: /^ups\.stab/, monitor: /^mon\./, keyboard: /^per\.(kb|set)/, mouse: /^per\.(mouse|set)/, headset: /^per\.head/, speakers: /^per\.spk/, webcam: /^per\.cam/, mic: /^per\.mic/, gamepad: /^per\.game/, pad: /^per\.pad/,
   router: /^net\.(rtr|ap)/, wifi: /^net\.nic/, chair: /^chair\./, windows: /^soft\.os/, antivirus: /^soft\.av/, filter: /^acc\.pwr/, cable: /^acc\.(vid|hub)/, flash: /^disk\.(usb|ext)/, printer: /^off\.(prn|scan)/, projector: /^off\.proj/ };
-// сколько обычно стоит недорогой, но нормальный товар этого вида (нижняя четверть цен)
+// сколько стоит недорогой товар этого вида (нижние 15% цен) — столько оставляем из бюджета, остальное идёт в системник
 function typicalPrice(ex, kind) {
   const re = KIND[kind]; if (!ex || !re) return 0;
   const p = ex.items.filter(x => re.test(x.c)).map(x => x.p).sort((a, b) => a - b);
-  return p.length ? p[Math.floor(p.length * 0.25)] : 0;
+  return p.length ? p[Math.floor(p.length * 0.15)] : 0;
 }
 function searchCatalog(ex, a) {
   if (!ex || !ex.items.length) return 'Каталог сейчас недоступен — предложи посмотреть https://bestcomp.kg/catalog.html';
@@ -324,7 +324,7 @@ async function consult1(env, cat, messages, build) {
   // какую периферию просил клиент и сколько на неё оставить из бюджета (по ценам каталога)
   const PERIPH = { keyboard: /клавиатур/i, mouse: /мыш/i, headset: /наушник|гарнитур/i, speakers: /колонк|акустик/i, pad: /коврик/i };
   const periphKinds = Object.keys(PERIPH).filter(k => userMsgs.some(t => PERIPH[k].test(t)));
-  const periphCost = Math.ceil(periphKinds.reduce((s, k) => s + typicalPrice(cat.ex, k), 0) * 1.25 / 500) * 500;
+  const periphCost = Math.ceil(periphKinds.reduce((s, k) => s + typicalPrice(cat.ex, k), 0) / 500) * 500;
   const monHz = (() => { for (const t of userMsgs.slice().reverse()) { const m = t.match(/(\d{2,3})\s?(гц|hz|герц)/i); if (m && +m[1] >= 60 && +m[1] <= 540) return +m[1]; } return 0; })();
   const monInch = (() => { for (const t of userMsgs.slice().reverse()) { const m = t.match(/\b(2[1-9]|3[0-4])(?:[.,]\d)?\s?("|”|″|дюйм|inch)/i); if (m) return +m[1]; } return 0; })();
   const call = (env.AI_PROVIDER || 'gemini') === 'openai' ? callOpenAI : callGemini;
