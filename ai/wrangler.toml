@@ -14,9 +14,8 @@ AI_THINKING = "low"
 AI_BASE_URL = ""
 FALLBACK_MODEL = "gemini-3.5-flash-lite"
 PARTS_URL = "https://bestcomp.kg/data/parts.json"
-# журнал разговоров — в базу «Склад и касса» (вкладка «Консультант»); ключ не секретный, защиту дают правила firestore.rules
+# журнал разговоров — в базу «Склад и касса» (вкладка «Консультант»); ключ базы — в worker.js (не секретный, защиту дают правила firestore.rules)
 FS_PROJECT = "sklad-rbit"
-FS_API_KEY = "AIzaSyB7XYHs7EPJClVnxkCH20JTLUnbDUPxLIU"
 DAILY_LIMIT = "1500"   # ответов в день на весь сайт
 CLIENT_LIMIT = "30"    # ответов в день одному клиенту (браузеру)
 IP_LIMIT = "150"       # ответов в день с одного IP (у мобильных операторов один IP на многих)

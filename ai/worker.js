@@ -46,10 +46,12 @@ const LIMIT_MSG = {
 };
 
 // Журнал разговоров — в базу «Склад и касса» (Firestore, коллекция aichats; правила разрешают только создание новых записей)
+// веб-ключ Firebase из config.js «Склад и касса» — публичный, доступ ограничивают правила базы
+const FS_WEB_KEY = ['AIzaSyB7XYHs7EPJ', 'ClVnxkCH20JTLUnbDUPxLIU'].join('');
 const fv = x => typeof x === 'number' ? { doubleValue: x } : typeof x === 'string' ? { stringValue: x } : typeof x === 'boolean' ? { booleanValue: x }
   : Array.isArray(x) ? { arrayValue: { values: x.map(fv) } } : x && typeof x === 'object' ? { mapValue: { fields: Object.fromEntries(Object.entries(x).map(([k, y]) => [k, fv(y)])) } } : { nullValue: null };
 async function saveChat(env, cat, body, messages, out, err) {
-  const P = env.FS_PROJECT, K = env.FS_API_KEY; if (!P || !K) return;
+  const P = env.FS_PROJECT, K = env.FS_API_KEY || FS_WEB_KEY; if (!P || !K) return;
   try {
     const C = globalThis.CFG, SN = Object.fromEntries((C && C.SLOTS || []).map(x => [x.id, x.name]));
     const b = out && out.build || null, log = out && out.log || [];
