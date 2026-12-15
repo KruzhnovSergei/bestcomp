@@ -53,7 +53,9 @@ export function autoBuild(cat, o) {
   let mon = null;
   if (o.monitor && o.monitor !== 'none') {
     const m = o.monitor;
-    mon = cheapest(S('mon'), x => x.f.inch >= 23 && (m === 'qhd' ? /2560/.test(x.f.res) : /1920/.test(x.f.res) || !x.f.res) && (m === 'fhd144' ? x.f.hz >= 144 : m === 'qhd' ? x.f.hz >= 120 : true));
+    const hz = +o.monitor_hz || 0, inch = +o.monitor_inch || 23;
+    mon = cheapest(S('mon'), x => x.f.inch >= inch - 0.5 && (m === 'qhd' ? /2560/.test(x.f.res) : /1920/.test(x.f.res) || !x.f.res) && (m === 'fhd144' ? x.f.hz >= 144 : m === 'qhd' ? x.f.hz >= 120 : true) && (!hz || x.f.hz >= hz))
+      || (hz ? cheapest(S('mon'), x => x.f.inch >= inch - 0.5 && x.f.hz >= hz) : null);
   }
   const left = B - (mon ? mon.p : 0);
 
@@ -65,7 +67,7 @@ export function autoBuild(cat, o) {
     if (f.sticks >= 2 && f.gb >= ramGb) opts.push(1);
     if (f.sticks === 1 && f.gb * 2 >= ramGb) opts.push(2);
     if (f.sticks === 1 && f.gb >= ramGb && ramGb <= 8) opts.push(1);
-    for (const q of opts) { const cost = val(x) * q, cur = RAM[f.ddr]; if (!cur || cost < cur.cost) RAM[f.ddr] = { x, q, cost, sticks: f.sticks * q }; }
+    for (const q of opts) { const sticks = f.sticks * q, cost = val(x) * q * (sticks < 2 && ramGb > 8 ? 1.25 : 1), cur = RAM[f.ddr]; if (!cur || cost < cur.cost) RAM[f.ddr] = { x, q, cost, sticks }; } // одна планка = одноканал, медленнее в играх
   }
   // SSD
   const ssdGb = +o.ssd_gb || (o.profile === 'work' ? 1000 : o.profile === 'office' || left < 50000 ? 256 : 512);
@@ -117,6 +119,7 @@ export function autoBuild(cat, o) {
       if (total < cheapestTotal) cheapestTotal = total;
       if (B && total > left) continue;
       const gT = gpu ? gpu.f.tier : 0.6;
+      if (gpu && gT >= 3.5 && cpuG < Math.min(5, gT * 0.95)) continue; // процессор слабоват для такой видеокарты — упрётся в него
       const score = prof.score(cpuG, gT, total, left || total, cpuW);
       // при разнице в производительности меньше 3% берём дешевле
       if (!best || score > best.score * 1.03 || (score >= best.score * 0.97 && total < best.total))
@@ -124,6 +127,15 @@ export function autoBuild(cat, o) {
     }
   }
   if (!best) return { ok: false, min: isFinite(cheapestTotal) ? cheapestTotal + (mon ? mon.p : 0) : 0 };
+  if (B) {
+    const P = best.parts; let slack = left - best.total;
+    const swap = (id, x) => { if (!x || x === P[id]) return; slack -= x.p - P[id].p; best.total += x.p - P[id].p; P[id] = x; };
+    const cf = P.cpu.f;
+    if (P.cooler && slack >= 1500) swap('cooler', cheapest(coolers, x => !C.blocks('cooler', x.f, { cpu: { f: cf } }) && x.f.tdp >= Math.max(150, cf.w * 1.1) && x.p - P.cooler.p <= slack * 0.3 && x.p > P.cooler.p));
+    if (P.ssd && P.ssd.f.gb < 1000 && slack >= 6000) swap('ssd', cheapest(S('ssd'), x => x.f.gb >= 1000 && x.f.gb < 4000 && (P.mb.f.m2 === 'no' ? !/^(NVMe|M\.2)/.test(x.f.type) : /^NVMe/.test(x.f.type) || P.mb.f.m2 === '?') && x.p - P.ssd.p <= slack * 0.5));
+    if (slack >= 4000) swap('case', cheapest(cases, x => /argb|rgb|\bfans?\b|вентил|[2-6]\s?[x×*]\s?120|\b[3-6]f\b/i.test(x.n) && !C.blocks('case', x.f, { mb: { f: { ff: P.mb.f.ff } } }) && x.p > P.case.p && x.p - P.case.p <= slack * 0.4));
+    if (!P.psu.f.cert && slack >= 800) swap('psu', cheapest(psus, x => x.f.cert && x.f.w >= P.psu.f.w && x.p - P.psu.p <= slack));
+  }
   const build = {}; for (const [id, x] of Object.entries(best.parts)) if (x) build[id] = x.k;
   if (mon) build.mon = mon.k;
   build.ram_qty = best.ramQ;

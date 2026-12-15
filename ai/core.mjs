@@ -224,6 +224,7 @@ function systemText(cat) {
 
 Подсказки:
 - Если клиент назвал цель по FPS, сравни её с оценкой; если не дотягивает — честно скажи и назови, какой бюджет нужен (вызови auto_build с бюджетом побольше, чтобы узнать). Если оценка близка к цели (например, цель 300, оценка 300–350) — скажи, что в среднем цель достигается, но в тяжёлые моменты будет ниже, а для более ровных кадров нужен процессор мощнее.
+- В auto_build передавай ВЕСЬ бюджет клиента (монитор входит в него, если клиент его просит). Не откладывай деньги «на потом» и не урезай бюджет сам; если клиент просит ещё клавиатуру/мышь/наушники — отложи на них не больше 10–15%.
 - «Подешевле» — вызови auto_build с бюджетом примерно на 15–25% меньше текущей суммы сборки; «подороже/помощнее» — больше.
 - «уровень N/10» у процессоров и видеокарт в поиске — примерная игровая производительность.
 - Пожелания вроде «белый корпус», «AMD», «32 ГБ», «1 ТБ», «нужен монитор», «можно б/у» передавай в auto_build параметрами.
@@ -297,6 +298,14 @@ async function consult1(env, cat, messages, build) {
   let warned = false, fallback = null, near = null, auto = null, searches = 0;
   const nClient = hist.length;
   const wantMon = messages.some(m => m.role !== 'assistant' && /монитор|monitor|экран|дисплей/i.test(m.text));
+  // бюджет, частота и диагональ монитора — прямо из слов клиента (модель иногда урезает бюджет сама)
+  const userMsgs = messages.filter(m => m.role !== 'assistant').map(m => String(m.text || ''));
+  const budgetOf = t => { let b = 0; for (const m of t.matchAll(/(\d{1,3}(?:[\s\u00a0]\d{3})+|\d{4,7})\s*(к(?![а-яё])|тыс|сом|som|с(?![а-яё]))?/gi)) { let v = +m[1].replace(/\D/g, ''); if (/к|тыс/i.test(m[2] || '') && v < 1000) v *= 1000; if (v >= 15000 && v <= 2000000) b = v; }
+    for (const m of t.matchAll(/(\d{2,4})\s*(к|тыс)(?![а-яё])/gi)) { const v = +m[1] * 1000; if (v >= 15000 && v <= 2000000) b = v; } return b; };
+  const lastU = userMsgs[userMsgs.length - 1] || '', askB = budgetOf(lastU);
+  const wantPeriph = userMsgs.some(t => /клавиатур|мыш|наушник|гарнитур|колонк|коврик|периферi?/i.test(t));
+  const monHz = (() => { for (const t of userMsgs.slice().reverse()) { const m = t.match(/(\d{2,3})\s?(гц|hz|герц)/i); if (m && +m[1] >= 60 && +m[1] <= 540) return +m[1]; } return 0; })();
+  const monInch = (() => { for (const t of userMsgs.slice().reverse()) { const m = t.match(/\b(2[1-9]|3[0-4])(?:[.,]\d)?\s?("|”|″|дюйм|inch)/i); if (m) return +m[1]; } return 0; })();
   const call = (env.AI_PROVIDER || 'gemini') === 'openai' ? callOpenAI : callGemini;
   const log = []; let tokens = 0, cached = 0, last = null;
   for (let turn = 0; turn < MAX_TURNS; turn++) {
@@ -331,7 +340,9 @@ async function consult1(env, cat, messages, build) {
         text = 'Таких ключей нет. Возьми ключи из результата find_laptops.';
       }
       else if (name === 'auto_build') {
-        const r = autoBuild(cat, { ...args, used_ok: allowUsed && !!args.used_ok, monitor: wantMon ? args.monitor : 'none' });
+        // бюджет из запроса клиента: модель не должна сама урезать его (кроме «подешевле» и запаса на периферию до 15%)
+        if (askB && (+args.budget || 0) < askB * (wantPeriph ? 0.85 : 0.97)) { log.push(`бюджет ${money(+args.budget || 0)} → ${money(askB)} (как просил клиент)`); args.budget = askB; }
+        const r = autoBuild(cat, { ...args, used_ok: allowUsed && !!args.used_ok, monitor: wantMon ? (args.monitor === 'none' || !args.monitor ? (monHz > 144 ? 'fhd144' : 'fhd') : args.monitor) : 'none', monitor_hz: monHz, monitor_inch: monInch });
         if (r.ok) {
           const v = validate(cat, { ...r.build, budget: 0 }, { allowUsed: true }); auto = { r, v };
           text = `Лучший вариант (${r.profile}) за ${money(r.total)}:\n` + buildLines(v.b) + `\nОриентировочно (FHD): CS2/Valorant в среднем ~${r.fps.esports} fps на низких-средних (в тяжёлые моменты ниже), тяжёлые игры ~${r.fps.aaa} fps на высоких. Это грубая оценка ±20%.\nЧтобы показать клиенту, вызови propose_build с этими ключами (ram_qty: ${r.build.ram_qty}); можешь заменить отдельные детали по пожеланиям клиента.`;
