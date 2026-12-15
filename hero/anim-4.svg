@@ -1,0 +1,68 @@
+<svg class="bv4" viewBox="0 0 400 470" preserveAspectRatio="xMidYMin meet" role="img" aria-label="Анимация: сборка компьютера по чертежу">
+<defs><clipPath id="bv4K"><rect x="0" y="16" width="400" height="440" rx="14"/></clipPath></defs><style>.bv4{width:100%;height:100%;padding:3% 4% 0;box-sizing:border-box;display:block}
+.bv4 .s-a1{stop-color:var(--a1)}.bv4 .s-a2{stop-color:var(--a2)}
+.bv4 .spin{transform-box:view-box;animation:bv4spin .8s linear infinite}
+@keyframes bv4spin{to{transform:rotate(360deg)}}
+.bv4 .rgb{animation:bv4rgb 11s infinite}
+@keyframes bv4rgb{0%,72%{opacity:.12}77%,92%{opacity:1}100%{opacity:.12}}
+.bv4 .cab{fill:none;stroke-linecap:round;stroke-dasharray:300;stroke-dashoffset:300;animation:bv4cab 11s infinite}
+@keyframes bv4cab{0%,58%{stroke-dashoffset:300}66%,92%{stroke-dashoffset:0}100%{stroke-dashoffset:0;opacity:0}}
+.bv4 .okbg{fill:var(--ok)}.bv4 .oktx{fill:var(--onA);font:700 10px 'JetBrains Mono',monospace;letter-spacing:1px}
+@media (prefers-reduced-motion:reduce){.bv4 .st,.bv4 .rgb{animation:none;opacity:1}.bv4 .cab{animation:none;stroke-dashoffset:0}.bv4 .spin{animation:none}}
+.bv4 .paper{fill:var(--panel,#10151d)}.bv4 .g{stroke:var(--a2);stroke-opacity:.07;stroke-width:.6}.bv4 .g2{stroke:var(--a2);stroke-opacity:.16;stroke-width:.8}
+.bv4 .ln{fill:none;stroke:var(--text,#e8eef5);stroke-opacity:.85;stroke-width:1.6;stroke-linejoin:round}.bv4 .ln .thin,.bv4 .thin{stroke-width:.9;stroke-opacity:.6;fill:none}
+.bv4 .acc{stroke:var(--a2);stroke-opacity:1}
+.bv4 .lb{fill:var(--a2);font:700 9px 'JetBrains Mono',monospace;letter-spacing:.5px}
+.bv4 .ttl{fill:var(--text,#e8eef5);font:700 11px 'JetBrains Mono',monospace;letter-spacing:2px;opacity:.85}.bv4 .ttl2{fill:var(--dim,#8893a0);font:700 9px 'JetBrains Mono',monospace;letter-spacing:1px}
+.bv4 .dim{stroke:var(--dim,#8893a0);stroke-width:1;fill:none}
+.bv4 .wire{stroke:var(--a1);stroke-width:2.5;stroke-dasharray:300}
+.bv4 .stamp{fill:none;stroke:var(--ok);stroke-width:2.5}.bv4 .stx{fill:var(--ok);font:700 15px 'JetBrains Mono',monospace;letter-spacing:4px}.bv4 .stx2{fill:var(--ok);font:700 7px 'JetBrains Mono',monospace;letter-spacing:1px}
+.bv4 .st{opacity:0;animation:11s infinite cubic-bezier(.2,.8,.2,1)}
+.bv4 .s1{animation-name:bv4s1}
+@keyframes bv4s1{0%,3%{opacity:0;transform:translate(-90px,-30px)}10%,92%{opacity:1;transform:none}100%{opacity:0}}
+.bv4 .s2{animation-name:bv4s2}
+@keyframes bv4s2{0%,11%{opacity:0;transform:translate(-60px,-90px)}17%,92%{opacity:1;transform:none}100%{opacity:0}}
+.bv4 .s3{animation-name:bv4s3}
+@keyframes bv4s3{0%,18%{opacity:0;transform:translate(70px,-90px)}25%,92%{opacity:1;transform:none}100%{opacity:0}}
+.bv4 .s4{animation-name:bv4s4}
+@keyframes bv4s4{0%,26%{opacity:0;transform:translate(90px,-60px)}32%,92%{opacity:1;transform:none}100%{opacity:0}}
+.bv4 .s5{animation-name:bv4s5}
+@keyframes bv4s5{0%,33%{opacity:0;transform:translate(-100px,60px)}41%,92%{opacity:1;transform:none}100%{opacity:0}}
+.bv4 .s6{animation-name:bv4s6}
+@keyframes bv4s6{0%,42%{opacity:0;transform:translate(-80px,40px)}47%,92%{opacity:1;transform:none}100%{opacity:0}}
+.bv4 .s7{animation-name:bv4s7}
+@keyframes bv4s7{0%,48%{opacity:0;transform:translate(0,70px)}55%,92%{opacity:1;transform:none}100%{opacity:0}}
+.bv4 .s8{animation-name:bv4s8}
+@keyframes bv4s8{0%,56%{opacity:0;transform:translate(70px,0)}62%,92%{opacity:1;transform:none}100%{opacity:0}}
+.bv4 .s9{animation-name:bv4s9}
+@keyframes bv4s9{0%,78%{opacity:0;transform:scale(1.4)}83%,92%{opacity:1;transform:none}100%{opacity:0}}
+.bv4 .s9{transform-origin:306px 404px;transform-box:view-box}</style>
+<g clip-path="url(#bv4K)"><rect x="0" y="16" width="400" height="440" class="paper"/><path d="M10 20V450" class="g"/><path d="M20 20V450" class="g"/><path d="M30 20V450" class="g"/><path d="M40 20V450" class="g"/><path d="M50 20V450" class="g2"/><path d="M60 20V450" class="g"/><path d="M70 20V450" class="g"/><path d="M80 20V450" class="g"/><path d="M90 20V450" class="g"/><path d="M100 20V450" class="g2"/><path d="M110 20V450" class="g"/><path d="M120 20V450" class="g"/><path d="M130 20V450" class="g"/><path d="M140 20V450" class="g"/><path d="M150 20V450" class="g2"/><path d="M160 20V450" class="g"/><path d="M170 20V450" class="g"/><path d="M180 20V450" class="g"/><path d="M190 20V450" class="g"/><path d="M200 20V450" class="g2"/><path d="M210 20V450" class="g"/><path d="M220 20V450" class="g"/><path d="M230 20V450" class="g"/><path d="M240 20V450" class="g"/><path d="M250 20V450" class="g2"/><path d="M260 20V450" class="g"/><path d="M270 20V450" class="g"/><path d="M280 20V450" class="g"/><path d="M290 20V450" class="g"/><path d="M300 20V450" class="g2"/><path d="M310 20V450" class="g"/><path d="M320 20V450" class="g"/><path d="M330 20V450" class="g"/><path d="M340 20V450" class="g"/><path d="M350 20V450" class="g2"/><path d="M360 20V450" class="g"/><path d="M370 20V450" class="g"/><path d="M380 20V450" class="g"/><path d="M390 20V450" class="g"/><path d="M0 20H400" class="g"/><path d="M0 30H400" class="g"/><path d="M0 40H400" class="g"/><path d="M0 50H400" class="g2"/><path d="M0 60H400" class="g"/><path d="M0 70H400" class="g"/><path d="M0 80H400" class="g"/><path d="M0 90H400" class="g"/><path d="M0 100H400" class="g2"/><path d="M0 110H400" class="g"/><path d="M0 120H400" class="g"/><path d="M0 130H400" class="g"/><path d="M0 140H400" class="g"/><path d="M0 150H400" class="g2"/><path d="M0 160H400" class="g"/><path d="M0 170H400" class="g"/><path d="M0 180H400" class="g"/><path d="M0 190H400" class="g"/><path d="M0 200H400" class="g2"/><path d="M0 210H400" class="g"/><path d="M0 220H400" class="g"/><path d="M0 230H400" class="g"/><path d="M0 240H400" class="g"/><path d="M0 250H400" class="g2"/><path d="M0 260H400" class="g"/><path d="M0 270H400" class="g"/><path d="M0 280H400" class="g"/><path d="M0 290H400" class="g"/><path d="M0 300H400" class="g2"/><path d="M0 310H400" class="g"/><path d="M0 320H400" class="g"/><path d="M0 330H400" class="g"/><path d="M0 340H400" class="g"/><path d="M0 350H400" class="g2"/><path d="M0 360H400" class="g"/><path d="M0 370H400" class="g"/><path d="M0 380H400" class="g"/><path d="M0 390H400" class="g"/><path d="M0 400H400" class="g2"/><path d="M0 410H400" class="g"/><path d="M0 420H400" class="g"/><path d="M0 430H400" class="g"/><path d="M0 440H400" class="g"/><path d="M0 450H400" class="g2"/></g>
+<text class="ttl" x="20" y="40">BESTCOMP · СХЕМА СБОРКИ</text><text class="ttl2" x="380" y="40" text-anchor="end">ЛИСТ 1/1</text>
+<!-- корпус -->
+<g class="ln"><rect x="70" y="70" width="260" height="350" rx="10"/><rect x="82" y="82" width="190" height="326" rx="4" class="thin"/>
+  <rect x="278" y="82" width="40" height="326" rx="3" class="thin"/></g>
+<path class="dim" d="M70 432h260M70 427v10M330 427v10"/><text class="lb" x="200" y="446" text-anchor="middle">450 мм</text>
+<!-- 1 плата -->
+<g class="st s1"><g class="ln"><rect x="94" y="96" width="160" height="200" rx="3"/><path d="M94 96h18v80h-18" class="thin"/><path d="M110 230h132M110 268h132" class="thin"/></g><text class="lb" x="100" y="92" text-anchor="start">① ПЛАТА</text></g>
+<!-- 2 процессор -->
+<g class="st s2"><g class="ln"><rect x="152" y="130" width="40" height="40" rx="3"/><rect x="160" y="138" width="24" height="24" class="thin"/></g><text class="lb" x="148" y="126" text-anchor="end">② CPU</text></g>
+<!-- 3 кулер -->
+<g class="st s3"><g class="ln acc"><rect x="142" y="120" width="60" height="60" rx="8"/><circle cx="172" cy="150" r="24"/><circle cx="172" cy="150" r="6"/>
+  <g class="spin" style="transform-origin:172px 150px"><path d="M172 150 L194.0 150.0" class="thin"/><path d="M172 150 L187.6 165.6" class="thin"/><path d="M172 150 L172.0 172.0" class="thin"/><path d="M172 150 L156.4 165.6" class="thin"/><path d="M172 150 L150.0 150.0" class="thin"/><path d="M172 150 L156.4 134.4" class="thin"/><path d="M172 150 L172.0 128.0" class="thin"/><path d="M172 150 L187.6 134.4" class="thin"/></g></g><text class="lb" x="100" y="196" text-anchor="start">③ КУЛЕР</text></g>
+<!-- 4 память -->
+<g class="st s4"><g class="ln"><rect x="214" y="110" width="10" height="96" rx="2"/><rect x="230" y="110" width="10" height="96" rx="2"/></g><text class="lb" x="212" y="104" text-anchor="start">④ RAM</text></g>
+<!-- 5 видеокарта -->
+<g class="st s5"><g class="ln acc"><path d="M100 236h170l6 6v40l-6 6H100l-4-6v-40z"/><circle cx="136" cy="262" r="16" class="thin"/><circle cx="136" cy="262" r="4"/><circle cx="186" cy="262" r="16" class="thin"/><circle cx="186" cy="262" r="4"/><circle cx="236" cy="262" r="16" class="thin"/><circle cx="236" cy="262" r="4"/></g><text class="lb" x="100" y="302" text-anchor="start">⑤ ВИДЕОКАРТА</text></g>
+<!-- 6 SSD -->
+<g class="st s6"><g class="ln"><rect x="118" y="212" width="56" height="10" rx="2"/></g><text class="lb" x="178" y="220" text-anchor="start">⑥ SSD</text></g>
+<!-- 7 блок питания -->
+<g class="st s7"><g class="ln"><rect x="88" y="330" width="178" height="68" rx="4"/><circle cx="130" cy="364" r="22" class="thin"/><path d="M180 350h70M180 360h70M180 370h70" class="thin"/></g><text class="lb" x="92" y="326" text-anchor="start">⑦ БЛОК ПИТАНИЯ</text></g>
+<!-- 8 вентиляторы -->
+<g class="st s8"><g class="ln acc"><circle cx="298" cy="130" r="16"/><circle cx="298" cy="130" r="4"/><circle cx="298" cy="200" r="16"/><circle cx="298" cy="200" r="4"/><circle cx="298" cy="270" r="16"/><circle cx="298" cy="270" r="4"/></g><text class="lb" x="298" y="304" text-anchor="middle">⑧ ВЕНТИЛЯТОРЫ</text></g>
+<!-- провода -->
+<path class="cab wire" d="M254 140 C268 160 268 220 262 236"/><path class="cab wire" d="M200 330 C200 300 230 292 262 290"/>
+<!-- штамп -->
+<g class="st s9"><rect class="stamp" x="236" y="382" width="140" height="44" rx="4" transform="rotate(-6 306 404)"/>
+  <text class="stx" x="306" y="400" text-anchor="middle" transform="rotate(-6 306 404)">СОБРАНО</text><text class="stx2" x="306" y="416" text-anchor="middle" transform="rotate(-6 306 404)">ПРОВЕРЕНО · BESTCOMP</text></g>
+</svg>

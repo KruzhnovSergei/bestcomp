@@ -267,6 +267,11 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 36px;justify-content:space-bet
     <button class="tb bgb" type="button" data-bg="waves">Волны</button>
     <button class="tb bgb" type="button" data-bg="cubes">Кубы</button>
     <button class="tb bgb" type="button" data-bg="rings">Кольца</button>
+    <div class="sp-h">Анимация</div>
+    <button class="tb anb" type="button" data-an="1">Корпус</button>
+    <button class="tb anb" type="button" data-an="2">Аквариум</button>
+    <button class="tb anb" type="button" data-an="3">Белый мини</button>
+    <button class="tb anb" type="button" data-an="4">Чертёж</button>
   </div>
 </aside>
 
@@ -457,6 +462,13 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 36px;justify-content:space-bet
   const markBg=g=>document.querySelectorAll('.bgb').forEach(b=>b.setAttribute('aria-pressed',b.dataset.bg===g));
   document.querySelectorAll('.bgb').forEach(b=>b.onclick=()=>{const g=b.dataset.bg;document.documentElement.dataset.bg=g;try{localStorage.setItem('bc_bg',g)}catch(e){}markBg(g)});
   markBg(document.documentElement.dataset.bg||'circuit');
+  // вариант анимации сборки: 1 — встроенный, 2–4 — подгружаются из hero/anim-N.svg
+  const shotEl=document.getElementById('shot'),anim1=shotEl&&shotEl.innerHTML,ANIM={};
+  const setAnim=n=>{n=String(n||'1');document.querySelectorAll('.anb').forEach(b=>b.setAttribute('aria-pressed',b.dataset.an===n));if(!shotEl)return;
+    if(n==='1'){shotEl.innerHTML=anim1;return}
+    (ANIM[n]||(ANIM[n]=fetch('hero/anim-'+n+'.svg?v=1').then(r=>r.ok?r.text():Promise.reject()))).then(t=>{const keep=[...shotEl.children].filter(e=>e.tagName.toLowerCase()!=='svg');shotEl.innerHTML=t;keep.forEach(e=>shotEl.appendChild(e))}).catch(()=>{shotEl.innerHTML=anim1})};
+  document.querySelectorAll('.anb').forEach(b=>b.onclick=()=>{try{localStorage.setItem('bc_an',b.dataset.an)}catch(e){}setAnim(b.dataset.an)});
+  {let a0='1';try{a0=localStorage.getItem('bc_an')||'1'}catch(e){}setAnim(a0)}
   const sp=document.querySelector('.sidepick'),spT=sp.querySelector('.sp-tab');
   spT.onclick=e=>{e.stopPropagation();spT.setAttribute('aria-expanded',sp.classList.toggle('open'))};
   document.addEventListener('click',e=>{if(!sp.contains(e.target)){sp.classList.remove('open');spT.setAttribute('aria-expanded','false')}});

@@ -1,0 +1,89 @@
+<svg class="bv2" viewBox="0 0 400 470" preserveAspectRatio="xMidYMin meet" role="img" aria-label="Анимация: сборка компьютера в корпусе-аквариуме">
+<defs><filter id="bv2G" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter><filter id="bv2S" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="3" stdDeviation="3" flood-color="#000" flood-opacity=".5"/></filter><linearGradient id="bv2R" x1="0" y1="0" x2="1" y2="0"><stop offset="0" class="s-a1"/><stop offset="1" class="s-a2"/></linearGradient><linearGradient id="bv2RV" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="s-a2"/><stop offset="1" class="s-a1"/></linearGradient>
+<linearGradient id="bv2M" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a2d34"/><stop offset="1" stop-color="#101115"/></linearGradient>
+<linearGradient id="bv2A" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8d949e"/><stop offset=".45" stop-color="#e4e8ee"/><stop offset="1" stop-color="#7c838d"/></linearGradient>
+<radialGradient id="bv2C" cx=".5" cy=".45" r=".8"><stop offset="0" stop-color="#151820"/><stop offset="1" stop-color="#06070a"/></radialGradient>
+<linearGradient id="bv2GL" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".2"/><stop offset=".3" stop-color="#fff" stop-opacity=".02"/><stop offset=".6" stop-color="#fff" stop-opacity=".1"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+<pattern id="bv2P" width="14" height="14" patternUnits="userSpaceOnUse"><path d="M0 4h5v5h9M3 14v-3h7" fill="none" stroke="#2a3440" stroke-width=".7"/></pattern></defs><style>.bv2{width:100%;height:100%;padding:3% 4% 0;box-sizing:border-box;display:block}
+.bv2 .s-a1{stop-color:var(--a1)}.bv2 .s-a2{stop-color:var(--a2)}
+.bv2 .spin{transform-box:view-box;animation:bv2spin .8s linear infinite}
+@keyframes bv2spin{to{transform:rotate(360deg)}}
+.bv2 .rgb{animation:bv2rgb 11s infinite}
+@keyframes bv2rgb{0%,72%{opacity:.12}77%,92%{opacity:1}100%{opacity:.12}}
+.bv2 .cab{fill:none;stroke-linecap:round;stroke-dasharray:300;stroke-dashoffset:300;animation:bv2cab 11s infinite}
+@keyframes bv2cab{0%,58%{stroke-dashoffset:300}66%,92%{stroke-dashoffset:0}100%{stroke-dashoffset:0;opacity:0}}
+.bv2 .okbg{fill:var(--ok)}.bv2 .oktx{fill:var(--onA);font:700 10px 'JetBrains Mono',monospace;letter-spacing:1px}
+@media (prefers-reduced-motion:reduce){.bv2 .st,.bv2 .rgb{animation:none;opacity:1}.bv2 .cab{animation:none;stroke-dashoffset:0}.bv2 .spin{animation:none}}
+.bv2 .ff{fill:#0c0d10;stroke:#262930}.bv2 .fh{fill:#050608}.bv2 .bl{fill:#2a2d34;stroke:#454a54;stroke-width:.6}.bv2 .hub{fill:#1a1c21;stroke:#3a3e47}
+.bv2 .ring{fill:none;stroke:var(--a2);stroke-width:3;filter:url(#bv2G);animation:bv2rgb 11s infinite}.bv2 .ringd{fill:none;stroke:#2a2d34;stroke-width:2}
+.bv2 .efb{fill:#0c0d10;stroke:#2a2d34}.bv2 .efr{fill:none;stroke:var(--a2);stroke-width:2.5;filter:url(#bv2G)}.bv2 .efh{fill:#1a1c21}
+.bv2 .tube{fill:none;stroke:#1b1d22;stroke-width:9;stroke-linecap:round}.bv2 .tubeh{fill:none;stroke:#3a3e47;stroke-width:2;stroke-linecap:round;transform:translate(-2px,0)}
+.bv2 .pring{fill:none;stroke:url(#bv2R);stroke-width:4}.bv2 .plogo{fill:#5a606b;font:700 8px 'JetBrains Mono',monospace;letter-spacing:1px}
+.bv2 .gtx{fill:#4a4f59;font:700 6px 'JetBrains Mono',monospace;letter-spacing:2px}
+.bv2 .c1{stroke:var(--a1)}.bv2 .c2{stroke:var(--a2)}
+.bv2 .glass{fill:#9fb4cc;opacity:.05;stroke:#9fb4cc;stroke-opacity:.4;stroke-width:1.5}.bv2 .glint{stroke:#fff;stroke-opacity:.16;stroke-width:6;stroke-linecap:round}
+.bv2 .st{opacity:0;animation:11s infinite cubic-bezier(.2,.8,.2,1)}
+.bv2 .s1{animation-name:bv2s1}
+@keyframes bv2s1{0%,4%{opacity:0;transform:translateX(-70px)}11%,92%{opacity:1;transform:none}100%{opacity:0}}
+.bv2 .s2{animation-name:bv2s2}
+@keyframes bv2s2{0%,12%{opacity:0;transform:translateY(-40px)}17%,92%{opacity:1;transform:none}100%{opacity:0}}
+.bv2 .s3{animation-name:bv2s3}
+@keyframes bv2s3{0%,18%{opacity:0;transform:translateY(-60px)}26%,92%{opacity:1;transform:none}100%{opacity:0}}
+.bv2 .s4{animation-name:bv2s4}
+@keyframes bv2s4{0%,27%{opacity:0;transform:translateY(-50px)}33%,92%{opacity:1;transform:none}100%{opacity:0}}
+.bv2 .s5{animation-name:bv2s5}
+@keyframes bv2s5{0%,34%{opacity:0;transform:translateY(-50px)}39%,92%{opacity:1;transform:none}100%{opacity:0}}
+.bv2 .s6{animation-name:bv2s6}
+@keyframes bv2s6{0%,40%{opacity:0;transform:translateX(120px)}47%,92%{opacity:1;transform:none}100%{opacity:0}}
+.bv2 .s7{animation-name:bv2s7}
+@keyframes bv2s7{0%,48%{opacity:0;transform:translateY(40px)}54%,92%{opacity:1;transform:none}100%{opacity:0}}
+.bv2 .s8{animation-name:bv2s8}
+@keyframes bv2s8{0%,55%{opacity:0;transform:translateX(60px)}61%,92%{opacity:1;transform:none}100%{opacity:0}}
+.bv2 .s9{animation-name:bv2s9}
+@keyframes bv2s9{0%,67%{opacity:0;transform:translate(60px,-20px)}73%,92%{opacity:1;transform:none}100%{opacity:0}}
+.bv2 .s10{animation-name:bv2s10}
+@keyframes bv2s10{0%,80%{opacity:0;transform:translateY(8px)}84%,92%{opacity:1;transform:none}100%{opacity:0}}</style>
+<ellipse cx="200" cy="452" rx="180" ry="12" fill="#000" opacity=".45"/>
+<!-- корпус-аквариум: тонкая рама, стекло спереди и сбоку -->
+<rect x="26" y="30" width="348" height="410" rx="10" fill="url(#bv2M)" stroke="#3a3e47" stroke-width="1.5"/>
+<rect x="36" y="40" width="328" height="388" rx="5" fill="url(#bv2C)"/>
+<rect x="36" y="40" width="250" height="388" fill="url(#bv2P)" opacity=".35"/>
+<rect x="290" y="40" width="74" height="388" fill="#0b0d11"/>
+<rect class="rgb" x="288" y="44" width="3" height="380" rx="1.5" fill="url(#bv2RV)" filter="url(#bv2G)"/>
+<rect x="50" y="440" width="40" height="8" rx="3" fill="#0b0c0f"/><rect x="310" y="440" width="40" height="8" rx="3" fill="#0b0c0f"/>
+<!-- материнская плата -->
+<g class="st s1" filter="url(#bv2S)"><rect x="60" y="100" width="190" height="236" rx="4" fill="#141b24" stroke="#2c3a48"/><rect x="60" y="100" width="190" height="236" rx="4" fill="url(#bv2P)"/>
+  <rect x="60" y="100" width="22" height="92" fill="#1b1e24"/><rect class="rgb" x="62" y="104" width="3" height="84" rx="1.5" fill="url(#bv2RV)" filter="url(#bv2G)"/>
+  <rect x="90" y="250" width="150" height="7" rx="2" fill="#0a0b0d" stroke="#9aa1ab" stroke-width=".8"/>
+  <rect x="104" y="300" width="80" height="16" rx="2" fill="url(#bv2A)" opacity=".8"/>
+  <path d="M100 114h40M100 122h40M100 130h40" stroke="#3a3e47" stroke-width="3"/></g>
+<!-- процессор + помпа СЖО -->
+<g class="st s2"><rect x="138" y="138" width="44" height="44" rx="3" fill="#0a0b0d" stroke="#4a4f59"/><rect x="144" y="144" width="32" height="32" rx="3" fill="url(#bv2A)"/></g>
+<g class="st s3"><g filter="url(#bv2S)"><path class="tube" d="M150 150 C150 120 120 110 118 82"/><path class="tube" d="M168 150 C170 118 200 108 204 82"/><path class="tubeh" d="M150 150 C150 120 120 110 118 82"/><path class="tubeh" d="M168 150 C170 118 200 108 204 82"/></g>
+  <circle cx="160" cy="160" r="26" fill="#14161b" stroke="#3a3e47" stroke-width="2"/>
+  <circle class="rgb pring" cx="160" cy="160" r="21" filter="url(#bv2G)"/>
+  <circle cx="160" cy="160" r="15" fill="#0b0c0f"/><text x="160" y="164" text-anchor="middle" class="plogo">BEST</text></g>
+<!-- радиатор СЖО сверху -->
+<g class="st s4" filter="url(#bv2S)"><rect x="56" y="52" width="226" height="26" rx="3" fill="url(#bv2M)" stroke="#3a3e47"/>
+  <path d="M62 56v18 M66 56v18 M70 56v18 M74 56v18 M78 56v18 M82 56v18 M86 56v18 M90 56v18 M94 56v18 M98 56v18 M102 56v18 M106 56v18 M110 56v18 M114 56v18 M118 56v18 M122 56v18 M126 56v18 M130 56v18 M134 56v18 M138 56v18 M142 56v18 M146 56v18 M150 56v18 M154 56v18 M158 56v18 M162 56v18 M166 56v18 M170 56v18 M174 56v18 M178 56v18 M182 56v18 M186 56v18 M190 56v18 M194 56v18 M198 56v18 M202 56v18 M206 56v18 M210 56v18 M214 56v18 M218 56v18 M222 56v18 M226 56v18 M230 56v18 M234 56v18 M238 56v18 M242 56v18 M246 56v18 M250 56v18 M254 56v18 M258 56v18 M262 56v18 M266 56v18 M270 56v18 M274 56v18" stroke="#2c3038" stroke-width="1.6"/>
+  <g><ellipse class="efb" cx="98" cy="86" rx="34" ry="7"/><ellipse class="efr rgb" cx="98" cy="86" rx="34" ry="7"/><ellipse class="efh" cx="98" cy="86" rx="9.5" ry="3.5"/></g><g><ellipse class="efb" cx="170" cy="86" rx="34" ry="7"/><ellipse class="efr rgb" cx="170" cy="86" rx="34" ry="7"/><ellipse class="efh" cx="170" cy="86" rx="9.5" ry="3.5"/></g><g><ellipse class="efb" cx="242" cy="86" rx="34" ry="7"/><ellipse class="efr rgb" cx="242" cy="86" rx="34" ry="7"/><ellipse class="efh" cx="242" cy="86" rx="9.5" ry="3.5"/></g></g>
+<!-- память -->
+<g class="st s5" filter="url(#bv2S)"><rect x="206" y="122" width="11" height="104" rx="2" fill="url(#bv2M)"/><rect x="222" y="122" width="11" height="104" rx="2" fill="url(#bv2M)"/>
+  <rect class="rgb" x="206" y="116" width="11" height="10" rx="2" fill="url(#bv2RV)" filter="url(#bv2G)"/><rect class="rgb" x="222" y="116" width="11" height="10" rx="2" fill="url(#bv2RV)" filter="url(#bv2G)"/></g>
+<!-- видеокарта на вертикальном креплении -->
+<g class="st s6" filter="url(#bv2S)"><rect x="96" y="262" width="176" height="62" rx="6" fill="url(#bv2M)" stroke="#3a3e47"/>
+  <g><circle class="fh" cx="130" cy="293" r="19.6"/><g class="spin" style="transform-origin:130px 293px"><g transform="translate(130 293)"><path class="bl" transform="rotate(0.0)" d="M0 -4.4 C7.6 -10.0 13.2 -5.6 14.8 2.4 C9.2 -0.4 4.8 -1.2 0 -4.4Z"/><path class="bl" transform="rotate(51.4)" d="M0 -4.4 C7.6 -10.0 13.2 -5.6 14.8 2.4 C9.2 -0.4 4.8 -1.2 0 -4.4Z"/><path class="bl" transform="rotate(102.9)" d="M0 -4.4 C7.6 -10.0 13.2 -5.6 14.8 2.4 C9.2 -0.4 4.8 -1.2 0 -4.4Z"/><path class="bl" transform="rotate(154.3)" d="M0 -4.4 C7.6 -10.0 13.2 -5.6 14.8 2.4 C9.2 -0.4 4.8 -1.2 0 -4.4Z"/><path class="bl" transform="rotate(205.7)" d="M0 -4.4 C7.6 -10.0 13.2 -5.6 14.8 2.4 C9.2 -0.4 4.8 -1.2 0 -4.4Z"/><path class="bl" transform="rotate(257.1)" d="M0 -4.4 C7.6 -10.0 13.2 -5.6 14.8 2.4 C9.2 -0.4 4.8 -1.2 0 -4.4Z"/><path class="bl" transform="rotate(308.6)" d="M0 -4.4 C7.6 -10.0 13.2 -5.6 14.8 2.4 C9.2 -0.4 4.8 -1.2 0 -4.4Z"/></g></g><circle class="hub" cx="130" cy="293" r="4.8"/><circle class="ringd" cx="130" cy="293" r="19.8"/></g><g><circle class="fh" cx="184" cy="293" r="19.6"/><g class="spin" style="transform-origin:184px 293px"><g transform="translate(184 293)"><path class="bl" transform="rotate(0.0)" d="M0 -4.4 C7.6 -10.0 13.2 -5.6 14.8 2.4 C9.2 -0.4 4.8 -1.2 0 -4.4Z"/><path class="bl" transform="rotate(51.4)" d="M0 -4.4 C7.6 -10.0 13.2 -5.6 14.8 2.4 C9.2 -0.4 4.8 -1.2 0 -4.4Z"/><path class="bl" transform="rotate(102.9)" d="M0 -4.4 C7.6 -10.0 13.2 -5.6 14.8 2.4 C9.2 -0.4 4.8 -1.2 0 -4.4Z"/><path class="bl" transform="rotate(154.3)" d="M0 -4.4 C7.6 -10.0 13.2 -5.6 14.8 2.4 C9.2 -0.4 4.8 -1.2 0 -4.4Z"/><path class="bl" transform="rotate(205.7)" d="M0 -4.4 C7.6 -10.0 13.2 -5.6 14.8 2.4 C9.2 -0.4 4.8 -1.2 0 -4.4Z"/><path class="bl" transform="rotate(257.1)" d="M0 -4.4 C7.6 -10.0 13.2 -5.6 14.8 2.4 C9.2 -0.4 4.8 -1.2 0 -4.4Z"/><path class="bl" transform="rotate(308.6)" d="M0 -4.4 C7.6 -10.0 13.2 -5.6 14.8 2.4 C9.2 -0.4 4.8 -1.2 0 -4.4Z"/></g></g><circle class="hub" cx="184" cy="293" r="4.8"/><circle class="ringd" cx="184" cy="293" r="19.8"/></g><g><circle class="fh" cx="238" cy="293" r="19.6"/><g class="spin" style="transform-origin:238px 293px"><g transform="translate(238 293)"><path class="bl" transform="rotate(0.0)" d="M0 -4.4 C7.6 -10.0 13.2 -5.6 14.8 2.4 C9.2 -0.4 4.8 -1.2 0 -4.4Z"/><path class="bl" transform="rotate(51.4)" d="M0 -4.4 C7.6 -10.0 13.2 -5.6 14.8 2.4 C9.2 -0.4 4.8 -1.2 0 -4.4Z"/><path class="bl" transform="rotate(102.9)" d="M0 -4.4 C7.6 -10.0 13.2 -5.6 14.8 2.4 C9.2 -0.4 4.8 -1.2 0 -4.4Z"/><path class="bl" transform="rotate(154.3)" d="M0 -4.4 C7.6 -10.0 13.2 -5.6 14.8 2.4 C9.2 -0.4 4.8 -1.2 0 -4.4Z"/><path class="bl" transform="rotate(205.7)" d="M0 -4.4 C7.6 -10.0 13.2 -5.6 14.8 2.4 C9.2 -0.4 4.8 -1.2 0 -4.4Z"/><path class="bl" transform="rotate(257.1)" d="M0 -4.4 C7.6 -10.0 13.2 -5.6 14.8 2.4 C9.2 -0.4 4.8 -1.2 0 -4.4Z"/><path class="bl" transform="rotate(308.6)" d="M0 -4.4 C7.6 -10.0 13.2 -5.6 14.8 2.4 C9.2 -0.4 4.8 -1.2 0 -4.4Z"/></g></g><circle class="hub" cx="238" cy="293" r="4.8"/><circle class="ringd" cx="238" cy="293" r="19.8"/></g>
+  <rect class="rgb" x="96" y="262" width="176" height="3" rx="1.5" fill="url(#bv2R)" filter="url(#bv2G)"/>
+  <text x="184" y="320" text-anchor="middle" class="gtx">GEFORCE RTX</text></g>
+<!-- нижние вентиляторы -->
+<g class="st s7"><g><ellipse class="efb" cx="92" cy="404" rx="38" ry="9"/><ellipse class="efr rgb" cx="92" cy="404" rx="38" ry="9"/><ellipse class="efh" cx="92" cy="404" rx="10.6" ry="4.5"/></g><g><ellipse class="efb" cx="176" cy="404" rx="38" ry="9"/><ellipse class="efr rgb" cx="176" cy="404" rx="38" ry="9"/><ellipse class="efh" cx="176" cy="404" rx="10.6" ry="4.5"/></g><g><ellipse class="efb" cx="260" cy="404" rx="38" ry="9"/><ellipse class="efr rgb" cx="260" cy="404" rx="38" ry="9"/><ellipse class="efh" cx="260" cy="404" rx="10.6" ry="4.5"/></g></g>
+<!-- боковые вентиляторы -->
+<g class="st s8"><g><rect class="ff" x="301.1" y="104.1" width="51.8" height="51.8" rx="5.3"/><circle class="fh" cx="327" cy="130" r="23.5"/><g class="spin" style="transform-origin:327px 130px"><g transform="translate(327 130)"><path class="bl" transform="rotate(0.0)" d="M0 -5.3 C9.1 -12.0 15.8 -6.7 17.8 2.9 C11.0 -0.5 5.8 -1.4 0 -5.3Z"/><path class="bl" transform="rotate(51.4)" d="M0 -5.3 C9.1 -12.0 15.8 -6.7 17.8 2.9 C11.0 -0.5 5.8 -1.4 0 -5.3Z"/><path class="bl" transform="rotate(102.9)" d="M0 -5.3 C9.1 -12.0 15.8 -6.7 17.8 2.9 C11.0 -0.5 5.8 -1.4 0 -5.3Z"/><path class="bl" transform="rotate(154.3)" d="M0 -5.3 C9.1 -12.0 15.8 -6.7 17.8 2.9 C11.0 -0.5 5.8 -1.4 0 -5.3Z"/><path class="bl" transform="rotate(205.7)" d="M0 -5.3 C9.1 -12.0 15.8 -6.7 17.8 2.9 C11.0 -0.5 5.8 -1.4 0 -5.3Z"/><path class="bl" transform="rotate(257.1)" d="M0 -5.3 C9.1 -12.0 15.8 -6.7 17.8 2.9 C11.0 -0.5 5.8 -1.4 0 -5.3Z"/><path class="bl" transform="rotate(308.6)" d="M0 -5.3 C9.1 -12.0 15.8 -6.7 17.8 2.9 C11.0 -0.5 5.8 -1.4 0 -5.3Z"/></g></g><circle class="hub" cx="327" cy="130" r="5.8"/><circle class="ring" cx="327" cy="130" r="23.8"/></g><g><rect class="ff" x="301.1" y="194.1" width="51.8" height="51.8" rx="5.3"/><circle class="fh" cx="327" cy="220" r="23.5"/><g class="spin" style="transform-origin:327px 220px"><g transform="translate(327 220)"><path class="bl" transform="rotate(0.0)" d="M0 -5.3 C9.1 -12.0 15.8 -6.7 17.8 2.9 C11.0 -0.5 5.8 -1.4 0 -5.3Z"/><path class="bl" transform="rotate(51.4)" d="M0 -5.3 C9.1 -12.0 15.8 -6.7 17.8 2.9 C11.0 -0.5 5.8 -1.4 0 -5.3Z"/><path class="bl" transform="rotate(102.9)" d="M0 -5.3 C9.1 -12.0 15.8 -6.7 17.8 2.9 C11.0 -0.5 5.8 -1.4 0 -5.3Z"/><path class="bl" transform="rotate(154.3)" d="M0 -5.3 C9.1 -12.0 15.8 -6.7 17.8 2.9 C11.0 -0.5 5.8 -1.4 0 -5.3Z"/><path class="bl" transform="rotate(205.7)" d="M0 -5.3 C9.1 -12.0 15.8 -6.7 17.8 2.9 C11.0 -0.5 5.8 -1.4 0 -5.3Z"/><path class="bl" transform="rotate(257.1)" d="M0 -5.3 C9.1 -12.0 15.8 -6.7 17.8 2.9 C11.0 -0.5 5.8 -1.4 0 -5.3Z"/><path class="bl" transform="rotate(308.6)" d="M0 -5.3 C9.1 -12.0 15.8 -6.7 17.8 2.9 C11.0 -0.5 5.8 -1.4 0 -5.3Z"/></g></g><circle class="hub" cx="327" cy="220" r="5.8"/><circle class="ring" cx="327" cy="220" r="23.8"/></g><g><rect class="ff" x="301.1" y="284.1" width="51.8" height="51.8" rx="5.3"/><circle class="fh" cx="327" cy="310" r="23.5"/><g class="spin" style="transform-origin:327px 310px"><g transform="translate(327 310)"><path class="bl" transform="rotate(0.0)" d="M0 -5.3 C9.1 -12.0 15.8 -6.7 17.8 2.9 C11.0 -0.5 5.8 -1.4 0 -5.3Z"/><path class="bl" transform="rotate(51.4)" d="M0 -5.3 C9.1 -12.0 15.8 -6.7 17.8 2.9 C11.0 -0.5 5.8 -1.4 0 -5.3Z"/><path class="bl" transform="rotate(102.9)" d="M0 -5.3 C9.1 -12.0 15.8 -6.7 17.8 2.9 C11.0 -0.5 5.8 -1.4 0 -5.3Z"/><path class="bl" transform="rotate(154.3)" d="M0 -5.3 C9.1 -12.0 15.8 -6.7 17.8 2.9 C11.0 -0.5 5.8 -1.4 0 -5.3Z"/><path class="bl" transform="rotate(205.7)" d="M0 -5.3 C9.1 -12.0 15.8 -6.7 17.8 2.9 C11.0 -0.5 5.8 -1.4 0 -5.3Z"/><path class="bl" transform="rotate(257.1)" d="M0 -5.3 C9.1 -12.0 15.8 -6.7 17.8 2.9 C11.0 -0.5 5.8 -1.4 0 -5.3Z"/><path class="bl" transform="rotate(308.6)" d="M0 -5.3 C9.1 -12.0 15.8 -6.7 17.8 2.9 C11.0 -0.5 5.8 -1.4 0 -5.3Z"/></g></g><circle class="hub" cx="327" cy="310" r="5.8"/><circle class="ring" cx="327" cy="310" r="23.8"/></g></g>
+<!-- кабели -->
+<path class="cab c1" stroke-width="6" d="M250 150 C276 170 276 240 262 262"/>
+<path class="cab c2" stroke-width="6" d="M120 336 C120 360 160 372 200 372"/>
+<!-- стекло: панорама без стойки -->
+<g class="st s9"><rect x="32" y="36" width="336" height="396" rx="7" class="glass"/><rect x="32" y="36" width="336" height="396" rx="7" fill="url(#bv2GL)"/>
+  <path class="glint" d="M100 36 L50 150M140 36 L70 210M330 36 L300 120"/></g>
+<g class="st s10"><rect class="okbg" x="90" y="344" width="156" height="22" rx="11"/><text class="oktx" x="168" y="359" text-anchor="middle">СОБРАНО · ПРОВЕРЕНО</text></g>
+</svg>
