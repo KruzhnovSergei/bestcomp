@@ -318,7 +318,7 @@ async function consult1(env, cat, messages, build) {
   // бюджет, частота и диагональ монитора — прямо из слов клиента (модель иногда урезает бюджет сама)
   const userMsgs = messages.filter(m => m.role !== 'assistant').map(m => String(m.text || ''));
   const budgetOf = t => { let b = 0; for (const m of t.matchAll(/(\d{1,3}(?:[\s\u00a0]\d{3})+|\d{4,7})\s*(к(?![а-яё])|тыс|сом|som|с(?![а-яё]))?/gi)) { let v = +m[1].replace(/\D/g, ''); if (/к|тыс/i.test(m[2] || '') && v < 1000) v *= 1000; if (v >= 15000 && v <= 2000000) b = v; }
-    for (const m of t.matchAll(/(\d{2,4})\s*(к|тыс)(?![а-яё])/gi)) { const v = +m[1] * 1000; if (v >= 15000 && v <= 2000000) b = v; } return b; };
+    for (const m of t.matchAll(/(\d{2,4})\s*(к|тыс(?:яч[а-яё]*|\.)?)(?![а-яё])/gi)) { const v = +m[1] * 1000; if (v >= 15000 && v <= 2000000) b = v; } return b; };
   const lastU = userMsgs[userMsgs.length - 1] || '', askB = budgetOf(lastU);
   const wantPeriph = userMsgs.some(t => /клавиатур|мыш|наушник|гарнитур|колонк|коврик|периферi?/i.test(t));
   // какую периферию просил клиент и сколько на неё оставить из бюджета (по ценам каталога)
