@@ -99,8 +99,8 @@ async function saveChat(env, cat, body, messages, out, err, who) {
       model: String((log.some(x => /резерв/.test(x)) ? env.FALLBACK_MODEL : env.AI_MODEL) || '').slice(0, 40),
       cfg: b ? ('https://bestcomp.kg/configurator.html#' + Object.keys(SN).filter(id => b[id]).map(id => id + '.' + b[id] + (id === 'ram' && b.ram_qty > 1 ? '.' + b.ram_qty : '')).join('~')).slice(0, 600) : '',
     };
-    if (env.LIM) { try { await env.LIM.get(env.LIM.idFromName('global')).logChat({ ...rec, at: new Date().toISOString() }); } catch (e) { console.log('chat copy error', String(e && e.message || e)); } }
     if (who) Object.assign(rec, who);
+    if (env.LIM) { try { await env.LIM.get(env.LIM.idFromName('global')).logChat({ ...rec, at: new Date().toISOString() }); } catch (e) { console.log('chat copy error', String(e && e.message || e)); } }
     const id = crypto.randomUUID().replace(/-/g, '').slice(0, 20);
     const name = `projects/${P}/databases/(default)/documents/aichats/${id}`;
     const send = recx => fetch(`https://firestore.googleapis.com/v1/projects/${P}/databases/(default)/documents:commit?key=${K}`, { method: 'POST', headers: { 'content-type': 'application/json' },
