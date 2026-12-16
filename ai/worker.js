@@ -24,6 +24,16 @@ export class Limits extends DurableObject {
     for (const [k] of keys) this.sql.exec('INSERT INTO hits (day, k, n) VALUES (?, ?, 1) ON CONFLICT (day, k) DO UPDATE SET n = n + 1', day, k);
     return '';
   }
+  // копия журнала разговоров (30 дней) — для проверки ответов консультанта по закрытому ключу
+  logChat(rec) {
+    this.sql.exec('CREATE TABLE IF NOT EXISTS chats (at TEXT, cid TEXT, rec TEXT)');
+    this.sql.exec('INSERT INTO chats (at, cid, rec) VALUES (?, ?, ?)', rec.at, rec.cid || '', JSON.stringify(rec));
+    if (Math.random() < 0.02) this.sql.exec('DELETE FROM chats WHERE at < ?', new Date(Date.now() - 30 * 864e5).toISOString());
+  }
+  chats(since, limit) {
+    this.sql.exec('CREATE TABLE IF NOT EXISTS chats (at TEXT, cid TEXT, rec TEXT)');
+    return this.sql.exec('SELECT rec FROM chats WHERE at >= ? ORDER BY at LIMIT ?', since, Math.min(+limit || 2000, 5000)).toArray().map(r => JSON.parse(r.rec));
+  }
   stats(day) { // сколько ответов за день и сколько клиентов упёрлось в лимит
     const q = (sql, ...a) => this.sql.exec(sql, ...a).toArray()[0] || {};
     return { day, answers: q("SELECT n FROM hits WHERE day = ? AND k = 'all'", day).n || 0, clients: q("SELECT COUNT(*) c FROM hits WHERE day = ? AND k LIKE 'cid:%'", day).c || 0 };
@@ -51,6 +61,7 @@ const FS_WEB_KEY = ['AIzaSyB7XYHs7EPJ', 'ClVnxkCH20JTLUnbDUPxLIU'].join('');
 const fv = x => typeof x === 'number' ? { doubleValue: x } : typeof x === 'string' ? { stringValue: x } : typeof x === 'boolean' ? { booleanValue: x }
   : Array.isArray(x) ? { arrayValue: { values: x.map(fv) } } : x && typeof x === 'object' ? { mapValue: { fields: Object.fromEntries(Object.entries(x).map(([k, y]) => [k, fv(y)])) } } : { nullValue: null };
 async function saveChat(env, cat, body, messages, out, err) {
+  if (/^deploycheck/.test(String(body.cid || ''))) return; // проверка после выкладки — не клиент
   const P = env.FS_PROJECT, K = env.FS_API_KEY || FS_WEB_KEY; if (!P || !K) return;
   try {
     const C = globalThis.CFG, SN = Object.fromEntries((C && C.SLOTS || []).map(x => [x.id, x.name]));
@@ -64,6 +75,7 @@ async function saveChat(env, cat, body, messages, out, err) {
     if (log.some(x => /^проверка/.test(x))) flags.push('исправлено');
     if (err || /^Не получилось быстро подобрать|^Консультант сейчас недоступен/.test(reply)) flags.push('ошибка');
     if (/нет в каталоге|в каталоге (сейчас )?нет|нет в наличии|не нашл/i.test(reply)) flags.push('нет в каталоге');
+    if (/^claudetest/.test(String(body.cid || ''))) flags.unshift('тест');
     const rec = {
       cid: String(body.cid || '').replace(/[^a-z0-9]/gi, '').slice(0, 40), page: String(body.page || '').slice(0, 120),
       turn: messages.filter(m => m.role !== 'assistant').length, q: String(messages[messages.length - 1].text).slice(0, 2000), a: reply.slice(0, 3000),
@@ -71,6 +83,7 @@ async function saveChat(env, cat, body, messages, out, err) {
       model: String((log.some(x => /резерв/.test(x)) ? env.FALLBACK_MODEL : env.AI_MODEL) || '').slice(0, 40),
       cfg: b ? ('https://bestcomp.kg/configurator.html#' + Object.keys(SN).filter(id => b[id]).map(id => id + '.' + b[id] + (id === 'ram' && b.ram_qty > 1 ? '.' + b.ram_qty : '')).join('~')).slice(0, 600) : '',
     };
+    if (env.LIM) { try { await env.LIM.get(env.LIM.idFromName('global')).logChat({ ...rec, at: new Date().toISOString() }); } catch (e) { console.log('chat copy error', String(e && e.message || e)); } }
     const id = crypto.randomUUID().replace(/-/g, '').slice(0, 20);
     const name = `projects/${P}/databases/(default)/documents/aichats/${id}`;
     const r = await fetch(`https://firestore.googleapis.com/v1/projects/${P}/databases/(default)/documents:commit?key=${K}`, { method: 'POST', headers: { 'content-type': 'application/json' },
@@ -92,6 +105,12 @@ export default {
     const h = cors(req, env), url = new URL(req.url);
     if (req.method === 'OPTIONS') return new Response(null, { headers: h });
     if (url.pathname === '/health') return json({ ok: true, provider: env.AI_PROVIDER || 'gemini', model: env.AI_MODEL || '' }, 200, h);
+    if (url.pathname === '/chats') { // журнал разговоров — только с ключом LOG_KEY (его знает только задача проверки на GitHub)
+      const k = req.headers.get('x-log-key') || '';
+      if (!env.LOG_KEY || !env.LIM || k.length !== env.LOG_KEY.length || k !== env.LOG_KEY) return json({ error: 'forbidden' }, 403, h);
+      const hrs = Math.min(+url.searchParams.get('hours') || 24, 24 * 30);
+      return json(await env.LIM.get(env.LIM.idFromName('global')).chats(new Date(Date.now() - hrs * 3600e3).toISOString(), url.searchParams.get('limit')), 200, h);
+    }
     if (url.pathname === '/stats' && env.LIM) { try { return json(await env.LIM.get(env.LIM.idFromName('global')).stats(new Date(Date.now() + 6 * 3600e3).toISOString().slice(0, 10)), 200, h); } catch (e) { return json({ error: String(e.message || e) }, 500, h); } }
     if (req.method !== 'POST' || url.pathname !== '/chat') return json({ error: 'not found' }, 404, h);
     const ip = req.headers.get('cf-connecting-ip') || 'x';
