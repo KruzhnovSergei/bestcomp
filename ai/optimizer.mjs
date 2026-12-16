@@ -81,7 +81,7 @@ export function autoBuild(cat, o) {
   const good = left >= 100000;
   const cases = S('case').filter(x => !x.f.psuW && (!o.case_color || o.case_color !== 'white' || WHITE.test(C.low(x.n))) && (!good || x.p >= 2500));
   const caseFor = {}; for (const ff of ['ITX', 'mATX', 'ATX', 'E-ATX', '']) caseFor[ff] = cheapest(cases, x => !C.blocks('case', x.f, { mb: { f: { ff } } }));
-  // к видеокарте от ~120 Вт — только корпус с вентиляторами (учитывается сразу в цене, а не «если останутся деньги»)
+  // к видеокарте от ~150 Вт (RTX 2060 и мощнее) — только корпус с вентиляторами (учитывается сразу в цене, а не «если останутся деньги»)
   const caseFanFor = {}; for (const ff of ['ITX', 'mATX', 'ATX', 'E-ATX', '']) caseFanFor[ff] = cheapest(cases, x => hasFans(x.n) && !C.blocks('case', x.f, { mb: { f: { ff } } }));
   // блоки питания по мощности
   const psus = S('psu').filter(x => !good || x.f.cert);
@@ -127,7 +127,7 @@ export function autoBuild(cat, o) {
     for (const gpu of opts) {
       const b = { cpu: { f: cf }, gpu: gpu ? { f: gpu.f } : null };
       const need = C.powerNeed(b), psu = psuFor(need.rec, gpu && gpu.f.w >= 150); if (!psu) continue;
-      const csx = gpu && (gpu.f.w || 0) >= 120 ? (caseFanFor[plat.mb.f.ff] || caseFanFor[''] || cs) : cs;
+      const csx = gpu && (gpu.f.w || 0) >= 150 ? (caseFanFor[plat.mb.f.ff] || caseFanFor[''] || cs) : cs;
       const total = cpu.p + plat.mb.p + plat.ram.x.p * plat.ram.q + plat.ssd.p + (cool ? cool.p : 0) + (gpu ? gpu.p : 0) + psu.p + csx.p;
       if (total < cheapestTotal) cheapestTotal = total;
       if (B && total > left) continue;
@@ -135,7 +135,8 @@ export function autoBuild(cat, o) {
       if (gpu && gT >= 3.5 && cpuG < Math.min(5, gT * 0.95)) continue; // процессор слабоват для такой видеокарты — упрётся в него
       const score = prof.score(cpuG, gT, total, left || total, cpuW);
       // при разнице в производительности меньше 3% берём дешевле
-      if (!best || score > best.score * 1.03 || (score >= best.score * 0.97 && total < best.total))
+      // бюджет не назван, но видеокарта задана клиентом — самая дешёвая сбалансированная сборка вокруг неё, а не самая дорогая
+      if (B === 0 && o.gpu_key ? (!best || total < best.total) : (!best || score > best.score * 1.03 || (score >= best.score * 0.97 && total < best.total)))
         best = { score, total, fpsE: Math.round(fpsE(cpuG, gT)), fpsA: Math.round(fpsA(cpuG, gT)), parts: { cpu, mb: plat.mb, ram: plat.ram.x, gpu, ssd: plat.ssd, cooler: cool, psu, case: csx }, ramQ: plat.ram.q };
     }
   }
@@ -148,7 +149,7 @@ export function autoBuild(cat, o) {
     if (P.ssd && P.ssd.f.gb < 1000 && slack >= 6000) swap('ssd', cheapest(S('ssd'), x => x.f.gb >= 1000 && x.f.gb < 4000 && (P.mb.f.m2 === 'no' ? !/^(NVMe|M\.2)/.test(x.f.type) : /^NVMe/.test(x.f.type) || P.mb.f.m2 === '?') && x.p - P.ssd.p <= slack * 0.5));
     // видеокарта от ~120 Вт в корпусе без единого вентилятора перегревается — корпус с вентиляторами обязателен, если хватает остатка
     const caseOk = x => !C.blocks('case', x.f, { mb: { f: { ff: P.mb.f.ff } } });
-    if (P.gpu && (P.gpu.f.w || 0) >= 120 && !hasFans(P.case.n) && slack > 0) swap('case', cheapest(cases, x => hasFans(x.n) && caseOk(x) && x.p > P.case.p && x.p - P.case.p <= slack));
+    if (P.gpu && (P.gpu.f.w || 0) >= 150 && !hasFans(P.case.n) && slack > 0) swap('case', cheapest(cases, x => hasFans(x.n) && caseOk(x) && x.p > P.case.p && x.p - P.case.p <= slack));
     if (slack >= 4000) swap('case', cheapest(cases, x => hasFans(x.n) && !C.blocks('case', x.f, { mb: { f: { ff: P.mb.f.ff } } }) && x.p > P.case.p && x.p - P.case.p <= slack * 0.4));
     if (!P.psu.f.cert && slack >= 800) swap('psu', cheapest(psus, x => x.f.cert && x.f.w >= P.psu.f.w && x.p - P.psu.p <= slack));
   }

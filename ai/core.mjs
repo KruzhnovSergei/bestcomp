@@ -334,6 +334,8 @@ async function consult1(env, cat, messages, build) {
   const budgetOf = t => { let b = 0; for (const m of t.matchAll(/(\d{1,3}(?:[\s\u00a0]\d{3})+|\d{4,7})\s*(к(?![а-яё])|тыс|сом|som|с(?![а-яё]))?/gi)) { let v = +m[1].replace(/\D/g, ''); if (/к|тыс/i.test(m[2] || '') && v < 1000) v *= 1000; if (v >= 15000 && v <= 2000000) b = v; }
     for (const m of t.matchAll(/(\d{2,4})\s*(к|тыс(?:яч[а-яё]*|\.)?)(?![а-яё])/gi)) { const v = +m[1] * 1000; if (v >= 15000 && v <= 2000000) b = v; } return b; };
   const lastU = userMsgs[userMsgs.length - 1] || '', askB = budgetOf(lastU);
+  // бюджет, названный раньше в разговоре (клиент написал «GeForce 5070» после «бюджет 71 000») — только если сейчас бюджет не передан
+  const prevB = (() => { for (let i = userMsgs.length - 1; i >= 0; i--) { const b = budgetOf(userMsgs[i]); if (b) return b; } return 0; })();
   const wantPeriph = userMsgs.some(t => /клавиатур|мыш|наушник|гарнитур|колонк|коврик|периферi?/i.test(t));
   // какую периферию просил клиент и сколько на неё оставить из бюджета (по ценам каталога)
   const PERIPH = { keyboard: /клавиатур/i, mouse: /мыш/i, headset: /наушник|гарнитур/i, speakers: /колонк|акустик/i, pad: /коврик/i };
@@ -392,6 +394,7 @@ async function consult1(env, cat, messages, build) {
         if (askB && periphCost && periphCost < askB * 0.3) { // клиент просит ещё периферию — на неё ровно столько, сколько она стоит
           const pcB = askB - periphCost; if (+args.budget !== pcB) log.push(`бюджет ${money(+args.budget || 0)} → ${money(pcB)} (+ ${money(periphCost)} на периферию)`); args.budget = pcB;
         } else if (askB && (+args.budget || 0) < askB * (wantPeriph ? 0.85 : 0.97)) { log.push(`бюджет ${money(+args.budget || 0)} → ${money(askB)} (как просил клиент)`); args.budget = askB; }
+        else if (!askB && !(+args.budget > 0) && prevB) { log.push(`бюджет 0 → ${money(prevB)} (назван раньше)`); args.budget = prevB; }
         if (!(+args.budget > 0) && args.cpu_key && !args.gpu_key && args.profile !== 'office') { // без бюджета программа поставила бы самую дорогую видеокарту
           text = 'Бюджет не назван, а видеокарта не закреплена — программа поставила бы самую дорогую. Передай gpu_key: видеокарту, которую назвал клиент, а если её нет в каталоге — ближайшую по уровню из search_parts (и скажи клиенту о замене). Либо спроси бюджет.'; log.push('подбор без бюджета и видеокарты — отклонён');
           results.push({ result: { name, id: p.call.id, text } }); continue;
