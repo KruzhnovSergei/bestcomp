@@ -30,6 +30,8 @@ export function cpuGame(f, name) {
   return [2.5, 2.8, 3, 3][r];
 }
 // оценки FPS в FHD (грубо): упор в процессор или в видеокарту — что раньше
+// в названии корпуса есть вентиляторы (но не «без вентиляторов»)
+const hasFans = n => /argb|rgb|\bfans?\b|вентил|[2-6]\s?[x×*]\s?120|\b[3-6]f\b|\d\s?[x×*]\s?(120|140)\s?mm/i.test(n) && !/без\s+(вентил|кулер)|no\s+fans?|w\/o\s+fans?|without\s+fans?/i.test(n);
 const fpsE = (c, g) => Math.min(c * 55, g * 75);  // CS2 / Valorant на низких-средних
 const fpsA = (c, g) => Math.min(c * 20, g * 14);  // тяжёлые игры на высоких
 const PROFILES = {
@@ -138,7 +140,10 @@ export function autoBuild(cat, o) {
     const cf = P.cpu.f;
     if (P.cooler && slack >= 1500) swap('cooler', cheapest(coolers, x => !C.blocks('cooler', x.f, { cpu: { f: cf } }) && x.f.tdp >= Math.max(150, cf.w * 1.1) && x.p - P.cooler.p <= slack * 0.3 && x.p > P.cooler.p));
     if (P.ssd && P.ssd.f.gb < 1000 && slack >= 6000) swap('ssd', cheapest(S('ssd'), x => x.f.gb >= 1000 && x.f.gb < 4000 && (P.mb.f.m2 === 'no' ? !/^(NVMe|M\.2)/.test(x.f.type) : /^NVMe/.test(x.f.type) || P.mb.f.m2 === '?') && x.p - P.ssd.p <= slack * 0.5));
-    if (slack >= 4000) swap('case', cheapest(cases, x => /argb|rgb|\bfans?\b|вентил|[2-6]\s?[x×*]\s?120|\b[3-6]f\b/i.test(x.n) && !/без\s+(вентил|кулер)|no\s+fans?|w\/o\s+fans?|without\s+fans?/i.test(x.n) && !C.blocks('case', x.f, { mb: { f: { ff: P.mb.f.ff } } }) && x.p > P.case.p && x.p - P.case.p <= slack * 0.4));
+    // видеокарта от ~120 Вт в корпусе без единого вентилятора перегревается — корпус с вентиляторами обязателен, если хватает остатка
+    const caseOk = x => !C.blocks('case', x.f, { mb: { f: { ff: P.mb.f.ff } } });
+    if (P.gpu && (P.gpu.f.w || 0) >= 120 && !hasFans(P.case.n) && slack > 0) swap('case', cheapest(cases, x => hasFans(x.n) && caseOk(x) && x.p > P.case.p && x.p - P.case.p <= slack));
+    if (slack >= 4000) swap('case', cheapest(cases, x => hasFans(x.n) && !C.blocks('case', x.f, { mb: { f: { ff: P.mb.f.ff } } }) && x.p > P.case.p && x.p - P.case.p <= slack * 0.4));
     if (!P.psu.f.cert && slack >= 800) swap('psu', cheapest(psus, x => x.f.cert && x.f.w >= P.psu.f.w && x.p - P.psu.p <= slack));
   }
   const build = {}; for (const [id, x] of Object.entries(best.parts)) if (x) build[id] = x.k;
