@@ -138,7 +138,7 @@ export function autoBuild(cat, o) {
     const cf = P.cpu.f;
     if (P.cooler && slack >= 1500) swap('cooler', cheapest(coolers, x => !C.blocks('cooler', x.f, { cpu: { f: cf } }) && x.f.tdp >= Math.max(150, cf.w * 1.1) && x.p - P.cooler.p <= slack * 0.3 && x.p > P.cooler.p));
     if (P.ssd && P.ssd.f.gb < 1000 && slack >= 6000) swap('ssd', cheapest(S('ssd'), x => x.f.gb >= 1000 && x.f.gb < 4000 && (P.mb.f.m2 === 'no' ? !/^(NVMe|M\.2)/.test(x.f.type) : /^NVMe/.test(x.f.type) || P.mb.f.m2 === '?') && x.p - P.ssd.p <= slack * 0.5));
-    if (slack >= 4000) swap('case', cheapest(cases, x => /argb|rgb|\bfans?\b|вентил|[2-6]\s?[x×*]\s?120|\b[3-6]f\b/i.test(x.n) && !C.blocks('case', x.f, { mb: { f: { ff: P.mb.f.ff } } }) && x.p > P.case.p && x.p - P.case.p <= slack * 0.4));
+    if (slack >= 4000) swap('case', cheapest(cases, x => /argb|rgb|\bfans?\b|вентил|[2-6]\s?[x×*]\s?120|\b[3-6]f\b/i.test(x.n) && !/без\s+(вентил|кулер)|no\s+fans?|w\/o\s+fans?|without\s+fans?/i.test(x.n) && !C.blocks('case', x.f, { mb: { f: { ff: P.mb.f.ff } } }) && x.p > P.case.p && x.p - P.case.p <= slack * 0.4));
     if (!P.psu.f.cert && slack >= 800) swap('psu', cheapest(psus, x => x.f.cert && x.f.w >= P.psu.f.w && x.p - P.psu.p <= slack));
   }
   const build = {}; for (const [id, x] of Object.entries(best.parts)) if (x) build[id] = x.k;
