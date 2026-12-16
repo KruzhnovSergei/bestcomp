@@ -60,7 +60,23 @@ const LIMIT_MSG = {
 const FS_WEB_KEY = ['AIzaSyB7XYHs7EPJ', 'ClVnxkCH20JTLUnbDUPxLIU'].join('');
 const fv = x => typeof x === 'number' ? { doubleValue: x } : typeof x === 'string' ? { stringValue: x } : typeof x === 'boolean' ? { booleanValue: x }
   : Array.isArray(x) ? { arrayValue: { values: x.map(fv) } } : x && typeof x === 'object' ? { mapValue: { fields: Object.fromEntries(Object.entries(x).map(([k, y]) => [k, fv(y)])) } } : { nullValue: null };
-async function saveChat(env, cat, body, messages, out, err) {
+// кто спрашивал: устройство, система, браузер (в т.ч. встроенный Instagram/Telegram), город и оператор, IP
+function whoOf(req, body) {
+  const ua = req.headers.get('user-agent') || '', cf = req.cf || {};
+  const kind = /iPad|Tablet|SM-T\d|Tab\b/i.test(ua) ? 'Планшет' : /Mobi|iPhone|Android/i.test(ua) ? 'Телефон' : 'Компьютер';
+  let m, os = '';
+  if ((m = ua.match(/Android (\d+)/))) os = 'Android ' + m[1]; else if ((m = ua.match(/(?:iPhone|CPU) OS (\d+)/))) os = 'iOS ' + m[1];
+  else if (/Windows NT 10/.test(ua)) os = 'Windows 10/11'; else if ((m = ua.match(/Windows NT ([\d.]+)/))) os = 'Windows ' + ({ '6.1': '7', '6.2': '8', '6.3': '8.1' }[m[1]] || m[1]);
+  else if (/Mac OS X/.test(ua)) os = 'macOS'; else if (/Linux/.test(ua)) os = 'Linux';
+  const br = /Instagram/.test(ua) ? 'Instagram' : /FBAN|FBAV/.test(ua) ? 'Facebook' : /Telegram/i.test(ua) ? 'Telegram' : /YaBrowser|YaSearch/.test(ua) ? 'Яндекс' : /Edg\//.test(ua) ? 'Edge'
+    : /OPR\/|Opera/.test(ua) ? 'Opera' : /SamsungBrowser/.test(ua) ? 'Samsung' : /Firefox\//.test(ua) ? 'Firefox' : /Chrome\//.test(ua) ? 'Chrome' : /Safari\//.test(ua) ? 'Safari' : '';
+  const model = (ua.match(/Android [\d.]+; ([^;)]+?)(?: Build|\))/) || [])[1] || '';
+  const dev = [kind, os, br && (/^(Instagram|Facebook|Telegram)$/.test(br) ? 'из ' + br : br), model && !/^K$/.test(model) ? model : ''].filter(Boolean).join(' · ').slice(0, 120);
+  const geo = [cf.city, cf.country && cf.country !== 'KG' ? cf.country : '', cf.asOrganization].filter(Boolean).join(' · ').slice(0, 120);
+  const ref = String(body.ref || '').replace(/^https?:\/\//, '').slice(0, 200);
+  return { dev, geo, ip: String(req.headers.get('cf-connecting-ip') || '').slice(0, 60), ref };
+}
+async function saveChat(env, cat, body, messages, out, err, who) {
   if (/^deploycheck/.test(String(body.cid || ''))) return; // проверка после выкладки — не клиент
   const P = env.FS_PROJECT, K = env.FS_API_KEY || FS_WEB_KEY; if (!P || !K) return;
   try {
@@ -84,10 +100,13 @@ async function saveChat(env, cat, body, messages, out, err) {
       cfg: b ? ('https://bestcomp.kg/configurator.html#' + Object.keys(SN).filter(id => b[id]).map(id => id + '.' + b[id] + (id === 'ram' && b.ram_qty > 1 ? '.' + b.ram_qty : '')).join('~')).slice(0, 600) : '',
     };
     if (env.LIM) { try { await env.LIM.get(env.LIM.idFromName('global')).logChat({ ...rec, at: new Date().toISOString() }); } catch (e) { console.log('chat copy error', String(e && e.message || e)); } }
+    if (who) Object.assign(rec, who);
     const id = crypto.randomUUID().replace(/-/g, '').slice(0, 20);
     const name = `projects/${P}/databases/(default)/documents/aichats/${id}`;
-    const r = await fetch(`https://firestore.googleapis.com/v1/projects/${P}/databases/(default)/documents:commit?key=${K}`, { method: 'POST', headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ writes: [{ update: { name, fields: Object.fromEntries(Object.entries(rec).map(([k, x]) => [k, fv(x)])) }, updateTransforms: [{ fieldPath: 'at', setToServerValue: 'REQUEST_TIME' }], currentDocument: { exists: false } }] }) });
+    const send = recx => fetch(`https://firestore.googleapis.com/v1/projects/${P}/databases/(default)/documents:commit?key=${K}`, { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ writes: [{ update: { name, fields: Object.fromEntries(Object.entries(recx).map(([k, x]) => [k, fv(x)])) }, updateTransforms: [{ fieldPath: 'at', setToServerValue: 'REQUEST_TIME' }], currentDocument: { exists: false } }] }) });
+    let r = await send(rec);
+    if (r.status === 403 && who) { const { dev, geo, ip, ref, ...old } = rec; r = await send(old); } // правила базы ещё без новых полей
     if (!r.ok) console.log('aichats', r.status, (await r.text()).slice(0, 300));
   } catch (e) { console.log('aichats error', String(e && e.message || e)); }
 }
@@ -125,11 +144,11 @@ export default {
       const cat = await catalog(env);
       const out = await consult(env, cat, messages, body.build && typeof body.build === 'object' ? body.build : null);
       console.log(JSON.stringify({ q: messages[messages.length - 1].text.slice(0, 200), log: out.log, tokens: out.tokens }));
-      if (ctx && ctx.waitUntil) ctx.waitUntil(saveChat(env, cat, body, messages, out));
+      if (ctx && ctx.waitUntil) ctx.waitUntil(saveChat(env, cat, body, messages, out, null, whoOf(req, body)));
       return json({ reply: out.reply, build: out.build, total: out.total || 0, warns: out.warns || [], laptops: out.laptops || null, items: out.items || null }, 200, h);
     } catch (e) {
       console.log('error', String(e && e.message || e));
-      if (ctx && ctx.waitUntil && CAT) ctx.waitUntil(saveChat(env, CAT, body, messages, null, 'Консультант сейчас недоступен: ' + String(e && e.message || e).slice(0, 200)));
+      if (ctx && ctx.waitUntil && CAT) ctx.waitUntil(saveChat(env, CAT, body, messages, null, 'Консультант сейчас недоступен: ' + String(e && e.message || e).slice(0, 200), whoOf(req, body)));
       return json({ error: 'Консультант сейчас недоступен — попробуйте через минуту или напишите нам в WhatsApp.' }, 502, h);
     }
   },
