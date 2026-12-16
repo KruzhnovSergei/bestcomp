@@ -81,6 +81,8 @@ export function autoBuild(cat, o) {
   const good = left >= 100000;
   const cases = S('case').filter(x => !x.f.psuW && (!o.case_color || o.case_color !== 'white' || WHITE.test(C.low(x.n))) && (!good || x.p >= 2500));
   const caseFor = {}; for (const ff of ['ITX', 'mATX', 'ATX', 'E-ATX', '']) caseFor[ff] = cheapest(cases, x => !C.blocks('case', x.f, { mb: { f: { ff } } }));
+  // к видеокарте от ~120 Вт — только корпус с вентиляторами (учитывается сразу в цене, а не «если останутся деньги»)
+  const caseFanFor = {}; for (const ff of ['ITX', 'mATX', 'ATX', 'E-ATX', '']) caseFanFor[ff] = cheapest(cases, x => hasFans(x.n) && !C.blocks('case', x.f, { mb: { f: { ff } } }));
   // блоки питания по мощности
   const psus = S('psu').filter(x => !good || x.f.cert);
   const psuFor = (w, cert) => cheapest(psus, x => x.f.w >= w && (!cert || x.f.cert));
@@ -102,8 +104,11 @@ export function autoBuild(cat, o) {
     if (o.profile === 'office' && cpuG < 3 && cpus.some(x => cpuGame(x.f, x.n) >= 3)) continue;
     // платформа: плата + память + SSD + кулер
     let plat = null;
+    // горячие i7/i9 K-серии (до 250 Вт) не ставим на H-чипсеты и самые дешёвые платы — у них слабое питание процессора
+    const hot = /\bi[79][\s-]*1[2-4]\d{3}K/i.test(cpu.n);
     for (const mb of mbs) {
       if (C.blocks('mb', mb.f, { cpu: { f: cf } })) continue;
+      if (hot && (/^h/i.test(mb.f.chipset || '') || mb.p < 9000)) continue;
       const chk = C.check({ cpu: { f: cf }, mb: { f: mb.f } });
       if (chk.some(c => c.lvl === 'err' && !/видеокарт|Кулер/.test(c.t))) continue;
       const ram = RAM[mb.f.ddr + '|' + (/^AM/i.test(mb.f.socket || '') ? 'amd' : 'intel')]; if (!ram || (mb.f.ramSlots && ram.sticks > mb.f.ramSlots)) continue;
@@ -122,7 +127,8 @@ export function autoBuild(cat, o) {
     for (const gpu of opts) {
       const b = { cpu: { f: cf }, gpu: gpu ? { f: gpu.f } : null };
       const need = C.powerNeed(b), psu = psuFor(need.rec, gpu && gpu.f.w >= 150); if (!psu) continue;
-      const total = cpu.p + plat.mb.p + plat.ram.x.p * plat.ram.q + plat.ssd.p + (cool ? cool.p : 0) + (gpu ? gpu.p : 0) + psu.p + cs.p;
+      const csx = gpu && (gpu.f.w || 0) >= 120 ? (caseFanFor[plat.mb.f.ff] || caseFanFor[''] || cs) : cs;
+      const total = cpu.p + plat.mb.p + plat.ram.x.p * plat.ram.q + plat.ssd.p + (cool ? cool.p : 0) + (gpu ? gpu.p : 0) + psu.p + csx.p;
       if (total < cheapestTotal) cheapestTotal = total;
       if (B && total > left) continue;
       const gT = gpu ? gpu.f.tier : 0.6;
@@ -130,7 +136,7 @@ export function autoBuild(cat, o) {
       const score = prof.score(cpuG, gT, total, left || total, cpuW);
       // при разнице в производительности меньше 3% берём дешевле
       if (!best || score > best.score * 1.03 || (score >= best.score * 0.97 && total < best.total))
-        best = { score, total, fpsE: Math.round(fpsE(cpuG, gT)), fpsA: Math.round(fpsA(cpuG, gT)), parts: { cpu, mb: plat.mb, ram: plat.ram.x, gpu, ssd: plat.ssd, cooler: cool, psu, case: cs }, ramQ: plat.ram.q };
+        best = { score, total, fpsE: Math.round(fpsE(cpuG, gT)), fpsA: Math.round(fpsA(cpuG, gT)), parts: { cpu, mb: plat.mb, ram: plat.ram.x, gpu, ssd: plat.ssd, cooler: cool, psu, case: csx }, ramQ: plat.ram.q };
     }
   }
   if (!best) return { ok: false, min: isFinite(cheapestTotal) ? cheapestTotal + (mon ? mon.p : 0) : 0 };
