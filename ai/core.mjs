@@ -401,6 +401,15 @@ async function consult1(env, cat, messages, build) {
           const v = validate(cat, { ...r.build, budget: 0 }, { allowUsed: true }); auto = { r, v };
           text = `Лучший вариант (${r.profile}) за ${money(r.total)}:\n` + buildLines(v.b) + `\nОриентировочно (FHD): CS2/Valorant в среднем ~${r.fps.esports} fps на низких-средних (в тяжёлые моменты ниже), тяжёлые игры ~${r.fps.aaa} fps на высоких. Это грубая оценка ±20%.\nЧтобы показать клиенту, вызови propose_build с этими ключами (ram_qty: ${r.build.ram_qty}); можешь заменить отдельные детали по пожеланиям клиента.`;
           log.push(`подбор ${args.profile} ${money(+args.budget || 0)} → ${money(r.total)}`);
+          // заметная часть бюджета не потрачена: значит, мощнее в эти деньги не собрать — пусть консультант честно скажет, сколько стоит следующий шаг
+          const B0 = +args.budget || 0;
+          if (B0 && B0 - r.total >= Math.max(5000, B0 * 0.08) && /^(gaming|aaa|esports|render3d)$/.test(args.profile || '') && !args.gpu_key) {
+            const up = autoBuild(cat, { ...ao, budget: Math.round(B0 * 1.35) }), ug = up.ok && up.build.gpu && cat.byK.get(up.build.gpu), cg = r.build.gpu && cat.byK.get(r.build.gpu);
+            if (ug && up.total > B0 && up.build.gpu !== r.build.gpu && (up.fps.aaa >= r.fps.aaa * 1.15 || up.fps.esports >= r.fps.esports * 1.15)) {
+              text += `\nДо бюджета клиента остаётся ${money(B0 - r.total)}: заметно мощнее в эти деньги не собрать${cg ? ` (следующая по силе видеокарта после ${cg.f.chip || 'текущей'} в каталоге дороже)` : ''}. Следующий шаг — сборка с ${ug.f.chip || ug.n} за ${money(up.total)} (тяжёлые игры ~${up.fps.aaa} fps вместо ~${r.fps.aaa}, CS2 ~${up.fps.esports} вместо ~${r.fps.esports}). Скажи клиенту об этом одной фразой: что сэкономили и сколько стоит следующий шаг.`;
+              log.push(`остаток ${money(B0 - r.total)}, следующий шаг ${money(up.total)}`);
+            }
+          }
           // клиент про б/у не говорил, но в тот же бюджет влезает заметно более мощная б/у видеокарта — пусть консультант предложит
           if (!ao.used_ok && /^(gaming|aaa|esports|render3d)$/.test(args.profile || '') && !args.gpu_key) {
             const u = autoBuild(cat, { ...ao, used_ok: true }), ug = u.ok && u.build.gpu && cat.byK.get(u.build.gpu);
