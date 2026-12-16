@@ -36,7 +36,8 @@ const PROFILES = {
   esports: { name: 'киберспорт (CS2, Valorant, Dota 2)', score: (c, g) => fpsE(c, g) },
   aaa: { name: 'тяжёлые игры', score: (c, g) => fpsA(c, g) * 4 + fpsE(c, g) * 0.3 }, // + запас процессора: ровнее кадры и задел под апгрейд видеокарты
   gaming: { name: 'игры вообще', score: (c, g) => fpsE(c, g) / 2 + fpsA(c, g) * 2 },
-  work: { name: 'монтаж, 3D, работа', score: (c, g, t, B, cw) => (0.6 * cw + 0.4 * Math.min(g, 7)) * 40 },
+  work: { name: 'монтаж, стримы, работа', score: (c, g, t, B, cw) => (0.6 * cw + 0.4 * Math.min(g, 7)) * 40 },
+  render3d: { name: '3D-моделирование и рендер', score: (c, g, t, B, cw) => (0.35 * cw + 0.65 * Math.min(g, 8)) * 40 }, // Blender, 3ds Max: рендер и вьюпорт на видеокарте
   office: { name: 'офис, учёба', igpu: true, score: (c, g, t, B) => Math.min(c, 6) * 40 - 120 * t / B },
 };
 const val = x => x.p * (x.st ? 1 : 1.06); // при близкой цене — то, что в наличии
@@ -67,7 +68,8 @@ export function autoBuild(cat, o) {
     if (f.sticks >= 2 && f.gb >= ramGb) opts.push(1);
     if (f.sticks === 1 && f.gb * 2 >= ramGb) opts.push(2);
     if (f.sticks === 1 && f.gb >= ramGb && ramGb <= 8) opts.push(1);
-    for (const q of opts) { const sticks = f.sticks * q, cost = val(x) * q * (sticks < 2 && ramGb > 8 ? 1.25 : 1), cur = RAM[f.ddr]; if (!cur || cost < cur.cost) RAM[f.ddr] = { x, q, cost, sticks }; } // одна планка = одноканал, медленнее в играх
+    for (const pl of ['intel', 'amd']) { if (f.only && f.only !== pl) continue; // память «(Intel)» — только для плат Intel
+      for (const q of opts) { const sticks = f.sticks * q, cost = val(x) * q * (sticks < 2 && ramGb > 8 ? 1.25 : 1), key = f.ddr + '|' + pl, cur = RAM[key]; if (!cur || cost < cur.cost) RAM[key] = { x, q, cost, sticks }; } } // одна планка = одноканал, медленнее в играх
   }
   // SSD
   const ssdGb = +o.ssd_gb || (o.profile === 'work' ? 1000 : o.profile === 'office' || left < 50000 ? 256 : 512);
@@ -102,7 +104,7 @@ export function autoBuild(cat, o) {
       if (C.blocks('mb', mb.f, { cpu: { f: cf } })) continue;
       const chk = C.check({ cpu: { f: cf }, mb: { f: mb.f } });
       if (chk.some(c => c.lvl === 'err' && !/видеокарт|Кулер/.test(c.t))) continue;
-      const ram = RAM[mb.f.ddr]; if (!ram || (mb.f.ramSlots && ram.sticks > mb.f.ramSlots)) continue;
+      const ram = RAM[mb.f.ddr + '|' + (/^AM/i.test(mb.f.socket || '') ? 'amd' : 'intel')]; if (!ram || (mb.f.ramSlots && ram.sticks > mb.f.ramSlots)) continue;
       const ssd = mb.f.m2 === 'no' ? ssdSata : mb.f.m2 === '?' ? (ssdSata || ssdAny) : (o.profile === 'office' ? ssdAny : ssdNvme || ssdAny); if (!ssd) continue;
       const cost = val(mb) + ram.cost + val(ssd) + chk.filter(c => c.lvl === 'warn').length * 1500;
       if (!plat || cost < plat.cost) plat = { mb, ram, ssd, cost };

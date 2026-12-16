@@ -168,7 +168,7 @@ const TOOLS = [
     required: ['keys', 'reply'] } },
   { name: 'auto_build', description: 'Подобрать лучшую по производительности совместимую сборку из каталога под задачу и бюджет (считает программа магазина). Вызывай первым при любом подборе, в том числе «подешевле»/«подороже» — с новым бюджетом.',
     parameters: { type: 'object', properties: {
-      profile: { type: 'string', enum: ['esports', 'aaa', 'gaming', 'work', 'office'], description: 'esports — CS2, Valorant, Dota 2, Fortnite, PUBG на высокий FPS; aaa — тяжёлые игры на высоких (Cyberpunk, GTA 5, Warzone, RDR2); gaming — игры вообще/разные; work — монтаж, 3D, стримы, программирование тяжёлое; office — офис, 1С, учёба, интернет' },
+      profile: { type: 'string', enum: ['esports', 'aaa', 'gaming', 'work', 'render3d', 'office'], description: 'esports — CS2, Valorant, Dota 2, Fortnite, PUBG на высокий FPS; aaa — тяжёлые игры на высоких (Cyberpunk, GTA 5, Warzone, RDR2); gaming — игры вообще/разные; work — монтаж видео, стримы, программирование; render3d — 3D-моделирование, Blender, 3ds Max, рендер, архитектурная визуализация (важна видеокарта) тяжёлое; office — офис, 1С, учёба, интернет' },
       budget: { type: 'number', description: 'бюджет в сомах на всё, что подбираем (включая монитор, если он нужен)' },
       monitor: { type: 'string', enum: ['none', 'fhd', 'fhd144', 'qhd'], description: 'монитор: none — не нужен (по умолчанию; ставь другое ТОЛЬКО если клиент сам попросил монитор); fhd — обычный Full HD; fhd144 — игровой 144+ Гц; qhd — 2K' },
       case_color: { type: 'string', enum: ['any', 'white'], description: 'цвет корпуса' },
@@ -320,7 +320,7 @@ async function consult1(env, cat, messages, build) {
   const system = systemText(cat); // без меняющихся данных — так Google кэширует его, и запросы дешевле
   const hist = messages.slice(-14).map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: String(m.text || '').replace(/\*\*/g, '').slice(0, 1500) }] }));
   hist[hist.length - 1].parts[0].text += `\n\n[Сейчас в конфигураторе у клиента: ${cur ? '\n' + cur : 'пусто'}]`;
-  const allowUsed = messages.some(m => m.role !== 'assistant' && /б\s?\/\s?у|\bбу\b|б\.у|used|подерж|не нов/i.test(m.text));
+  const allowUsed = messages.some(m => m.role !== 'assistant' && /б\s?\/\s?у|(^|[^а-яё])бу([^а-яё]|$)|б\.у|used|подерж|не нов/i.test(m.text));
   let warned = false, fallback = null, near = null, auto = null, searches = 0, nudged = false, nbKeys = [], exKeys = [];
   const nClient = hist.length;
   const wantMon = messages.some(m => m.role !== 'assistant' && /монитор|monitor|экран|дисплей/i.test(m.text));
@@ -395,11 +395,20 @@ async function consult1(env, cat, messages, build) {
           text = 'Бюджет не назван. Спроси клиента о бюджете — или, если он назвал конкретный процессор / видеокарту, найди их через search_parts и вызови auto_build с cpu_key / gpu_key.'; log.push('подбор без бюджета — отклонён');
           results.push({ result: { name, id: p.call.id, text } }); continue;
         }
-        const r = autoBuild(cat, { ...args, used_ok: allowUsed && !!args.used_ok, monitor: wantMon ? (args.monitor === 'none' || !args.monitor ? (monHz > 144 ? 'fhd144' : 'fhd') : args.monitor) : 'none', monitor_hz: monHz, monitor_inch: monInch });
+        const ao = { ...args, used_ok: allowUsed && !!args.used_ok, monitor: wantMon ? (args.monitor === 'none' || !args.monitor ? (monHz > 144 ? 'fhd144' : 'fhd') : args.monitor) : 'none', monitor_hz: monHz, monitor_inch: monInch };
+        const r = autoBuild(cat, ao);
         if (r.ok) {
           const v = validate(cat, { ...r.build, budget: 0 }, { allowUsed: true }); auto = { r, v };
           text = `Лучший вариант (${r.profile}) за ${money(r.total)}:\n` + buildLines(v.b) + `\nОриентировочно (FHD): CS2/Valorant в среднем ~${r.fps.esports} fps на низких-средних (в тяжёлые моменты ниже), тяжёлые игры ~${r.fps.aaa} fps на высоких. Это грубая оценка ±20%.\nЧтобы показать клиенту, вызови propose_build с этими ключами (ram_qty: ${r.build.ram_qty}); можешь заменить отдельные детали по пожеланиям клиента.`;
           log.push(`подбор ${args.profile} ${money(+args.budget || 0)} → ${money(r.total)}`);
+          // клиент про б/у не говорил, но в тот же бюджет влезает заметно более мощная б/у видеокарта — пусть консультант предложит
+          if (!ao.used_ok && /^(gaming|aaa|esports|render3d)$/.test(args.profile || '') && !args.gpu_key) {
+            const u = autoBuild(cat, { ...ao, used_ok: true }), ug = u.ok && u.build.gpu && cat.byK.get(u.build.gpu);
+            if (ug && ug.f.used && u.build.gpu !== r.build.gpu && (u.fps.aaa >= r.fps.aaa * 1.25 || u.fps.esports >= r.fps.esports * 1.25)) {
+              text += `\nЕсть вариант с б/у видеокартой ${ug.n} — итого ${money(u.total)}, в играх заметно быстрее (тяжёлые игры ~${u.fps.aaa} fps вместо ~${r.fps.aaa}, CS2 ~${u.fps.esports} вместо ~${r.fps.esports}). Покажи клиенту сборку выше и одной фразой предложи этот вариант; если согласится на б/у — вызови auto_build с used_ok.`;
+              log.push('есть вариант с б/у видеокартой');
+            }
+          }
           if (askB && periphKinds.length) text += `\nКлиент просил ещё: ${periphKinds.join(', ')}. На них остаётся ${money(askB - r.total)}: найди по одному товару каждого вида через search_catalog (max_price по этой сумме) и передай их ключи в propose_build в extra_keys — клиент увидит их карточками рядом со сборкой.`;
         } else { text = r.min ? `В ${money(+args.budget || 0)} собрать не получится: минимум около ${money(r.min)}.` : 'Не удалось собрать — в каталоге нет подходящих деталей.'; log.push(`подбор ${args.profile} ${money(+args.budget || 0)} → не влезает (мин. ${money(r.min || 0)})`); }
       } else if (name === 'search_parts' && ++searches > 3) { text = 'Поиск исчерпан. Используй уже найденное или сборку из auto_build и вызови propose_build.';

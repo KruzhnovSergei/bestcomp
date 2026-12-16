@@ -168,6 +168,7 @@
   const FF_RANK = { ITX: 1, mATX: 2, ATX: 3, 'E-ATX': 4 };
 
   // ---------- память ----------
+  const ramPlat = sk => /^AM/i.test(sk || '') ? 'amd' : /^LGA/i.test(sk || '') ? 'intel' : '';
   function ramInfo(l) {
     const so = /so-?dimm|sodimm|ноутбук|notebook|laptop/.test(l);
     let gb = 0, n = 1, m;
@@ -177,7 +178,9 @@
     const f = (l.match(/(\d{4})\s?(mhz|mt\/s|мгц)/) || [])[1];
     let ddr = ddrOf(l);
     if (!ddr && f) ddr = +f >= 4800 ? 'DDR5' : +f >= 2133 ? 'DDR4' : 'DDR3';
-    return { so, gb, sticks: n, mhz: f ? +f : 0, ddr };
+    // память с пометкой «(Intel)» без AMD — только для плат Intel (и наоборот); «Intel/AMD» — универсальная
+    const vI = /\(\s*intel\s*\)|for intel|только для intel/.test(l) && !/amd/.test(l), vA = /\(\s*amd\s*\)|for amd|только для amd/.test(l) && !/intel/.test(l);
+    return { so, gb, sticks: n, mhz: f ? +f : 0, ddr, ...(vI ? { only: 'intel' } : vA ? { only: 'amd' } : {}) };
   }
 
   // ---------- видеокарты: чип → потребление (Вт) и класс ----------
@@ -311,9 +314,12 @@
         if (cpu && cpu.g1151 && f.g1151 && cpu.g1151 !== f.g1151) return `плата под ${GEN1151[f.g1151]}, а процессор ${GEN1151[cpu.g1151]}`;
         if (f.m2 === 'no' && [b.ssd, b.hdd].some(d => d && isM2(d.f))) return 'на плате нет слота M.2 под выбранный накопитель';
         if (ram && f.ddr && ram.ddr !== f.ddr) return `плата под ${f.ddr}, а память ${ram.ddr}`;
+        if (ram && ram.only && ramPlat(f.socket) && ram.only !== ramPlat(f.socket)) return `память только для ${ram.only === 'intel' ? 'Intel' : 'AMD'}, а плата ${ramPlat(f.socket) === 'intel' ? 'Intel' : 'AMD'}`;
         if (cs && !FF_OK(cs.ff, f.ff)) return `плата ${f.ff} не влезет в корпус ${cs.ff}`;
         break;
-      case 'ram': if (mb && mb.ddr && mb.ddr !== f.ddr) return `память ${f.ddr}, а плата под ${mb.ddr}`; break;
+      case 'ram': if (mb && mb.ddr && mb.ddr !== f.ddr) return `память ${f.ddr}, а плата под ${mb.ddr}`;
+        if (mb && f.only && ramPlat(mb.socket) && f.only !== ramPlat(mb.socket)) return `память только для ${f.only === 'intel' ? 'Intel' : 'AMD'}, а плата ${ramPlat(mb.socket) === 'intel' ? 'Intel' : 'AMD'}`;
+        break;
       case 'case': if (mb && !FF_OK(f.ff, mb.ff)) return `в корпус ${f.ff} не влезет плата ${mb.ff}`; break;
       case 'cooler': if (cpu && f.socks.length && !f.socks.includes(cpu.socket) && !(f.socks.includes('Intel') && /^LGA/.test(cpu.socket))) return `нет крепления под ${cpu.socket}`; break;
       case 'ssd': if (f.type === 'HDD') return 'для системы нужен SSD';
