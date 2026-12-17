@@ -63,7 +63,7 @@ export function autoBuild(cat, o) {
   const left = B - (mon ? mon.p : 0);
 
   // память: сколько ГБ и самый дешёвый способ набрать их двумя планками (для каждого типа DDR)
-  const ramGb = +o.ram_gb || (o.profile === 'work' ? 32 : left > 180000 ? 32 : 16);
+  const ramGb = +o.ram_gb || (o.profile === 'work' ? 32 : left > 180000 ? 32 : o.profile === 'office' && left < 25000 ? 8 : 16); // самый дешёвый офисный — 8 ГБ, чтобы «минимум» совпадал с тем, что реально можно собрать
   const RAM = {};
   for (const x of S('ram')) {
     const f = x.f, opts = [];
