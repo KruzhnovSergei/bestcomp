@@ -5,7 +5,7 @@
 // Модель меняется настройками: AI_PROVIDER=gemini (Google) или openai (любой совместимый сервер,
 // например свой: vLLM / llama.cpp / Ollama), AI_MODEL, AI_BASE_URL.
 import '../cfg-lib.js';
-import { autoBuild, cpuGame } from './optimizer.mjs';
+import { autoBuild, cpuGame, hasFans } from './optimizer.mjs';
 import { nbFpsE, nbFpsA } from './laptop.mjs';
 const C = globalThis.CFG;
 
@@ -109,6 +109,8 @@ export function validate(cat, a, opt = {}) {
   if (!opt.allowUsed) for (const id of SLOT_IDS) if (b[id] && b[id].f.used) errs.push(`${SLOT_NAME[id]}: «${b[id].x.n}» — б/у, а клиент не просил б/у. Возьми новую.`);
   for (const c of C.check(b)) (c.lvl === 'err' ? errs : c.lvl === 'warn' ? warns : []).push(c.t);
   for (const id of C.required(b)) if (!b[id]) errs.push(`Не выбрано: ${SLOT_NAME[id]}`);
+  // мощная видеокарта в корпусе без единого вентилятора перегревается (бывает, когда клиент просит поменять видеокарту)
+  if (b.gpu && (b.gpu.f.w || 0) >= 150 && b.case && !hasFans(b.case.x.n)) warns.push(`Корпус «${b.case.x.n.slice(0, 50)}» без вентиляторов, а видеокарта потребляет около ${b.gpu.f.w} Вт — будет перегреваться. Найди через search_parts корпус с вентиляторами (в названии FAN, ARGB или «вентилятор») и замени.`);
   const total = Object.values(b).reduce((s, v) => s + v.x.p * v.q, 0);
   const budget = +a.budget || 0;
   if (budget > 0 && total > budget) errs.push(`Сумма ${money(total)} больше бюджета ${money(budget)} на ${money(total - budget)} — замените что-то на более дешёвое.`);

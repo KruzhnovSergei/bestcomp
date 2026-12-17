@@ -31,7 +31,7 @@ export function cpuGame(f, name) {
 }
 // оценки FPS в FHD (грубо): упор в процессор или в видеокарту — что раньше
 // в названии корпуса есть вентиляторы (но не «без вентиляторов»)
-const hasFans = n => /argb|rgb|\bfans?\b|вентил|[2-6]\s?[x×*]\s?120|\b[3-6]f\b|\d\s?[x×*]\s?(120|140)\s?mm/i.test(n) && !/без\s+(вентил|кулер)|no\s+fans?|w\/o\s+fans?|without\s+fans?/i.test(n);
+export const hasFans = n => /argb|rgb|\bfans?\b|вентил|[2-6]\s?[x×*]\s?120|\b[3-6]f\b|\d\s?[x×*]\s?(120|140)\s?mm/i.test(n) && !/без\s+(вентил|кулер)|no\s+fans?|w\/o\s+fans?|without\s+fans?/i.test(n);
 const fpsE = (c, g) => Math.min(c * 55, g * 75);  // CS2 / Valorant на низких-средних
 const fpsA = (c, g) => Math.min(c * 20, g * 14);  // тяжёлые игры на высоких
 const PROFILES = {
