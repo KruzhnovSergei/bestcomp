@@ -329,7 +329,7 @@ async function consult1(env, cat, messages, build) {
   const hist = messages.slice(-14).map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: String(m.text || '').replace(/\*\*/g, '').slice(0, 1500) }] }));
   hist[hist.length - 1].parts[0].text += `\n\n[Сейчас в конфигураторе у клиента: ${cur ? '\n' + cur : 'пусто'}]`;
   const allowUsed = messages.some(m => m.role !== 'assistant' && /б\s?\/\s?у|(^|[^а-яё])бу([^а-яё]|$)|б\.у|used|подерж|не нов/i.test(m.text));
-  let warned = false, fallback = null, near = null, auto = null, searches = 0, nudged = false, nbKeys = [], exKeys = [];
+  let warned = false, fallback = null, near = null, auto = null, searches = 0, nudged = false, nbKeys = [], exKeys = [], pcNudged = false;
   const nClient = hist.length;
   const wantMon = messages.some(m => m.role !== 'assistant' && /монитор|monitor|экран|дисплей/i.test(m.text));
   // бюджет, частота и диагональ монитора — прямо из слов клиента (модель иногда урезает бюджет сама)
@@ -386,6 +386,11 @@ async function consult1(env, cat, messages, build) {
       else if (name === 'find_laptops') { text = findLaptops(cat.nb, args, allowUsed); log.push(`ноутбуки ${args.purpose} ${money(+args.budget || 0)}`); nbKeys = (text.match(/^[^\s|]+(?= \|)/gm) || []).filter(k => cat.nb && cat.nb.byK.has(k)); }
       else if (name === 'show_laptops') {
         const ks = (Array.isArray(args.keys) ? args.keys : []).map(k => String(k).trim()).filter(k => cat.nb && cat.nb.byK.has(k)).slice(0, 3);
+        // клиент только что попросил стационарный ПК («Игровой пк» после ноутбуков) — ноутбуки ему не показываем
+        if (ks.length && /(^|[^а-яёa-z])(пк|pc|компьютер|комп|системник|системный блок|сборк)/i.test(lastU) && !/ноут/i.test(lastU) && !pcNudged) {
+          pcNudged = true; log.push('просил ПК — ноутбуки не показаны');
+          results.push({ result: { name, id: p.call.id, text: 'Клиент в последнем сообщении просит стационарный ПК, а не ноутбук. Не показывай ноутбуки: подбери сборку (auto_build, затем propose_build) — бюджет, если новый не назван, тот же, что был для ноутбука.' } }); continue;
+        }
         if (ks.length) {
           log.push('показаны ноутбуки: ' + ks.length);
           return { reply: String(args.reply || '').replace(/\*\*/g, '').trim(), build: null, laptops: ks.map(k => { const x = cat.nb.byK.get(k); return { k, n: x.n, p: x.p, st: x.st, u: x.u, spec: nbSpec(x.f) }; }), tokens, cached, log };
@@ -425,7 +430,7 @@ async function consult1(env, cat, messages, build) {
           if (!ao.used_ok && /^(gaming|aaa|esports|render3d)$/.test(args.profile || '') && !args.gpu_key) {
             const u = autoBuild(cat, { ...ao, used_ok: true }), ug = u.ok && u.build.gpu && cat.byK.get(u.build.gpu);
             if (ug && ug.f.used && u.build.gpu !== r.build.gpu && (u.fps.aaa >= r.fps.aaa * 1.25 || u.fps.esports >= r.fps.esports * 1.25)) {
-              text += `\nЕсть вариант с б/у видеокартой ${ug.n} — итого ${money(u.total)}, в играх заметно быстрее (тяжёлые игры ~${u.fps.aaa} fps вместо ~${r.fps.aaa}, CS2 ~${u.fps.esports} вместо ~${r.fps.esports}). Покажи клиенту сборку выше и одной фразой предложи этот вариант, обязательно назвав модель б/у видеокарты и итоговую сумму (например: «если вы не против б/у, с ${ug.f.chip || 'этой видеокартой'} сборка выйдет ${money(u.total)}»). Гарантию и проверку б/у не обещай. Если согласится на б/у — вызови auto_build с used_ok.`;
+              text += `\nЕсть вариант с б/у видеокартой ${ug.n} — итого ${money(u.total)}, в играх заметно быстрее (тяжёлые игры ~${u.fps.aaa} fps вместо ~${r.fps.aaa}, CS2 ~${u.fps.esports} вместо ~${r.fps.esports}). Покажи клиенту сборку выше и одной фразой предложи этот вариант, обязательно назвав модель б/у видеокарты и итоговую сумму (например: «если вы не против б/у, с ${ug.f.chip || 'этой видеокартой'} сборка выйдет ${money(u.total)}»). Гарантию и проверку б/у не обещай и не называй их «проверенными». Если согласится на б/у — вызови auto_build с used_ok.`;
               log.push('есть вариант с б/у видеокартой');
             }
           }
