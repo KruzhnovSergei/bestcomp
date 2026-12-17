@@ -111,6 +111,8 @@ export function validate(cat, a, opt = {}) {
   for (const id of C.required(b)) if (!b[id]) errs.push(`Не выбрано: ${SLOT_NAME[id]}`);
   // мощная видеокарта в корпусе без единого вентилятора перегревается (бывает, когда клиент просит поменять видеокарту)
   if (b.gpu && (b.gpu.f.w || 0) >= 150 && b.case && !hasFans(b.case.x.n)) warns.push(`Корпус «${b.case.x.n.slice(0, 50)}» без вентиляторов, а видеокарта потребляет около ${b.gpu.f.w} Вт — будет перегреваться. Найди через search_parts корпус с вентиляторами (в названии FAN, ARGB или «вентилятор») и замени.`);
+  // меньше 8 ГБ памяти — Windows и браузер будут тормозить, такой ПК не предлагаем
+  if (b.ram && (b.ram.f.gb || 0) * b.ram.q < 8 && (b.ram.f.gb || 0) > 0) errs.push(`Оперативная память: всего ${(b.ram.f.gb || 0) * b.ram.q} ГБ — для Windows нужно минимум 8 ГБ.`);
   const total = Object.values(b).reduce((s, v) => s + v.x.p * v.q, 0);
   const budget = +a.budget || 0;
   if (budget > 0 && total > budget) errs.push(`Сумма ${money(total)} больше бюджета ${money(budget)} на ${money(total - budget)} — замените что-то на более дешёвое.`);
