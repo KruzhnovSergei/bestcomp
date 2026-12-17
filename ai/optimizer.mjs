@@ -133,7 +133,9 @@ export function autoBuild(cat, o) {
       if (B && total > left) continue;
       const gT = gpu ? gpu.f.tier : 0.6;
       if (gpu && gT >= 3.5 && cpuG < Math.min(5, gT * 0.95)) continue; // процессор слабоват для такой видеокарты — упрётся в него
-      const score = prof.score(cpuG, gT, total, left || total, cpuW);
+      // игровой профиль, а видеокарта в бюджет не влезла: все варианты упираются во встроенную графику —
+      // без этой поправки побеждал самый слабый процессор (Pentium), хотя за те же деньги есть 6-ядерный i5
+      const score = prof.score(cpuG, gT, total, left || total, cpuW) + (!gpu && !prof.igpu && prof !== PROFILES.work && prof !== PROFILES.render3d ? cpuG * 2 : 0);
       // при разнице в производительности меньше 3% берём дешевле
       // бюджет не назван, но видеокарта задана клиентом — самая дешёвая сбалансированная сборка вокруг неё, а не самая дорогая
       if (B === 0 && o.gpu_key ? (!best || total < best.total) : (!best || score > best.score * 1.03 || (score >= best.score * 0.97 && total < best.total)))
