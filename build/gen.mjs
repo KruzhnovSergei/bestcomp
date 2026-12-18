@@ -360,7 +360,7 @@ const pcs = (data.pcs || []).filter(x => x && x.sn && x.p > 0).map((x, i) => ({ 
 const PH = '<div class="pc-ph" aria-hidden="true"><svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"/><circle cx="12" cy="16" r="2.5"/><path d="M9 6h6M9 9h6"/></svg></div>';
 const pcData = (x, img) => { const o = {}; for (const [k, v] of Object.entries(x)) if (k !== 'th' && k !== '_i' && !(typeof v === 'string' && v.startsWith('data:'))) o[k] = v; if (img) o.img = '/pc/' + encodeURIComponent(x.sn) + '.jpg'; return o; };
 const pcCard = x => `<a class="pc pc-card" href="pc/${encodeURIComponent(x.sn)}.html">
-      <div class="pc-img">${x.th ? `<img src="pc/${encodeURIComponent(x.sn)}.jpg" alt="${esc(x.n)}" loading="lazy">` : PH}<span class="pc-kind">${kind(x)}</span></div>
+      <div class="pc-img">${x.th ? `<img src="pc/${encodeURIComponent(x.sn)}.jpg" alt="${esc(x.n)}" loading="lazy">` : PH}<span class="pc-kind">${kind(x)}</span>${x.q>1?`<span class="pc-left" style="position:absolute;right:12px;top:12px;padding:3px 10px;border-radius:999px;background:#C0392B;color:#fff;font-size:12px;font-weight:700">Осталось ${x.q} шт</span>`:''}</div>
       <div class="pc-body"><h3>${esc(x.n)}</h3>${x.cfg ? `<p class="pc-cfg">${esc(x.cfg)}</p>` : ''}
       <div class="pc-foot"><span class="pc-price">${money(x.p)}</span><span class="pc-more-link">Подробнее →</span></div></div></a>`;
 for (const x of pcs) {

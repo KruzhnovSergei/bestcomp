@@ -448,7 +448,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 36px;justify-content:space-bet
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="config.js?v=2"></script>
 <script src="stats.js?v=2610232302"></script>
-<script src="pcs.js?v=2610232302"></script>
+<script src="pcs.js?v=2612181455"></script>
 <script>
 (function(){
   const $=id=>document.getElementById(id), NF=new Intl.NumberFormat('ru-RU'), money=v=>NF.format(Math.round(v))+' сом';
@@ -557,7 +557,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 36px;justify-content:space-bet
       $('pcGrid').innerHTML=top.map(x=>{const t=tier(x);return `<a class="card pc" href="/pc/${encodeURIComponent(x.sn)}.html">
         <span class="tag" style="background:${t[1]}">${t[0]} · ${esc(BCPC.kind(x))}</span>
         <div class="ph">${x.th?`<img src="${esc(x.th)}" alt="${esc(x.n)}" loading="lazy">`:'Фото скоро'}</div>
-        <h3>${esc(x.n)}</h3>${x.cfg?`<span class="muted" style="font-size:14px">${esc(x.cfg)}</span>`:''}
+        <h3>${esc(x.n)}</h3>${x.cfg?`<span class="muted" style="font-size:14px">${esc(x.cfg)}</span>`:''}${x.q>1?`<span style="font-size:13px;font-weight:700;color:#C0392B">Осталось ${x.q} шт</span>`:''}
         <div class="pr"><b>${money(x.p)}</b><span class="mono" style="color:var(--a2)">Подробнее →</span></div></a>`}).join('');
       $('pcs').hidden=false}).catch(()=>{});
   }catch(e){}

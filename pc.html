@@ -62,7 +62,7 @@
 
 <script src="config.js"></script>
 <script src="pcspec.js?v=2610232302"></script>
-<script src="pcs.js?v=2610232302"></script>
+<script src="pcs.js?v=2612181455"></script>
 <script>
 // Отрисовка страницы ПК. Сначала — сразу из данных, вшитых в страницу (window.BC_PC), без ожидания базы;
 // потом обновляется живыми данными (цена, продан ли) и полным набором фото.
@@ -98,11 +98,11 @@ window.BCPCD=(()=>{const box=document.getElementById('pc');
       ${imgs.length>1?`<div class="pcd-thumbs">${imgs.map((s,i)=>`<button data-i="${i}" aria-pressed="${i===0}" aria-label="Фото ${i+1}"><img src="${s}" alt=""></button>`).join('')}</div>`:''}
       ${S.length?`<section class="spec-sec"><h2 class="spec-h">Главное</h2><div class="specs">${S.map(s=>`<div class="spec"><span class="spec-i">${icon(s.k)}</span><span class="spec-t">${esc(s.t)}</span><b class="spec-v">${esc(s.v)}</b></div>`).join('')}</div></section>`:''}</div>
     <div class="pcd-info">
-      <div class="row" style="gap:8px;align-items:center"><span class="pc-kind" style="position:static">${kind(x)}</span><span style="color:var(--muted);font-size:14px">S/N ${esc(x.sn)}</span><span class="instock" style="margin:0">В наличии</span></div>
+      <div class="row" style="gap:8px;align-items:center"><span class="pc-kind" style="position:static">${kind(x)}</span>${x.q>1?'':`<span style="color:var(--muted);font-size:14px">S/N ${esc(x.sn)}</span>`}<span class="instock" style="margin:0">${x.q>1?`В наличии: осталось ${x.q} шт`:'В наличии'}</span></div>
       <h1>${esc(x.n)}</h1>
       ${x.cfg?`<p class="pc-cfg" style="font-size:18px">${esc(x.cfg)}</p>`:''}
       <div class="pcd-price">${money(x.p)}</div>
-      <div class="row" id="buyRow"><a class="btn btn-accent btn-lg" target="_blank" rel="noopener" data-order="${esc(JSON.stringify({items:[{n:(x.n+(x.cfg?' ('+x.cfg+')':'')+', S/N '+x.sn),p:x.p,q:1}],total:x.p,note:'Готовый ПК '+x.sn}))}" href="${buy(x)}">Купить в WhatsApp</a><a class="btn btn-line btn-lg" href="tel:+996707198806">Позвонить</a></div>
+      <div class="row" id="buyRow"><a class="btn btn-accent btn-lg" target="_blank" rel="noopener" data-order="${esc(JSON.stringify({items:[{n:(x.n+(x.cfg?' ('+x.cfg+')':'')+(x.q>1?'':', S/N '+x.sn)),p:x.p,q:1}],total:x.p,note:'Готовый ПК '+x.sn}))}" href="${buy(x)}">Купить в WhatsApp</a><a class="btn btn-line btn-lg" href="tel:+996707198806">Позвонить</a></div>
       <ul class="trust">${trust.map(t=>`<li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${t[1]}</svg>${esc(t[0])}</li>`).join('')}</ul>
       ${x.desc?`<p class="pcd-desc">${esc(x.desc)}</p>`:''}
       ${parts.length?`<div class="pcd-parts"><h2>Комплектующие</h2><ul>${parts.map(p=>`<li>${esc(p.n)}${p.q>1?` <span class="qty-b">×${p.q}</span>`:''}</li>`).join('')}</ul></div>`:''}
@@ -123,13 +123,13 @@ if(window.BC_PC)BCPCD.paint(window.BC_PC,window.BC_PC.img?[window.BC_PC.img]:[],
 <script>
 (async()=>{const sn=new URLSearchParams(location.search).get('sn')||window.BC_SN||'';
   let L=[],ok=false;try{L=await BCPC.load();ok=true}catch(e){}
-  const x=L.find(r=>r.sn===sn);
+  const x=L.find(r=>r.sn===sn)||L.find(r=>(r.sns||[]).includes(sn));
   if(!x&&!ok&&window.BC_SN)return; // база недоступна — оставляем то, что уже показано
   if(!x){BCPCD.sold();return}
   if(!window.BC_SN)document.title=x.n+' — Bestcomp, Бишкек';
   const first=BCPCD.imgs();
   BCPCD.paint(x,first.length?first:(x.th?[x.th]:[]),L); // свежая цена и похожие сборки
-  let imgs=[];try{const d=await BCPC.photos(sn);imgs=(d&&d.imgs)||[]}catch(e){}
+  let imgs=[];try{const d=await BCPC.photos(x.sn);imgs=(d&&d.imgs)||[]}catch(e){}
   if(imgs.length)BCPCD.paint(x,imgs,L); // все фото сборки
 })();
 </script>
