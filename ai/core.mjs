@@ -120,6 +120,25 @@ export function validate(cat, a, opt = {}) {
 }
 const buildLines = b => SLOT_IDS.filter(id => b[id]).map(id => `${SLOT_NAME[id]}: ${b[id].x.n} — ${money(b[id].x.p)}${b[id].q > 1 ? ' × ' + b[id].q : ''}${b[id].x.st ? '' : ' (под заказ, 3–4 часа)'} [${b[id].x.k}]`).join('\n');
 
+// текст ответа: суммы в сомах должны быть из сборки, каталога или слов клиента; без обещаний «стабильно» / «без просадок»
+const numsIn = t => [...String(t).matchAll(/\d{1,3}(?:[\s\u00a0]\d{3})+|\d{4,7}/g)].map(m => +m[0].replace(/\D/g, ''));
+export function replyIssues(reply, o) {
+  const t = String(reply || '');
+  if (/стабильн\S*\s+(?:\S+\s+){0,3}?(?:fps|фпс|кадр|фреймрейт|\d)|(?:fps|фпс|кадр|фреймрейт)\S*\s+(?:\S+\s+){0,4}?стабильн|без просадок|гарантированн\S*\s+(?:\S+\s+){0,2}?(?:fps|фпс|кадр|\d)/i.test(t)) return 'нельзя писать «стабильно», «без просадок», «гарантированно» про FPS — пиши «в среднем около …» и что в тяжёлые моменты кадры проседают';
+  const ok = new Set(numsIn(o.seen || ''));
+  const parts = Object.values(o.b || {}); for (const v of parts) { ok.add(v.x.p); ok.add(v.x.p * v.q); }
+  const base = [o.total, o.total + (o.extra || 0), ...(o.budgets || []).filter(Boolean)];
+  for (const B of (o.budgets || []).filter(Boolean)) base.push(B - o.total, B - o.total - (o.extra || 0), o.total - B, o.total + (o.extra || 0) - B);
+  for (const n of base) ok.add(n);
+  for (const m of t.matchAll(/(\d{1,3}(?:[\s\u00a0]\d{3})+|\d{4,7})\s*(?:сом|som|KGS)/gi)) {
+    const n = +m[1].replace(/\D/g, ''); if (n < 1000 || ok.has(n)) continue;
+    if (n % 5000 === 0) continue; // ориентир бюджета («от 45 000–50 000 сом»)
+    if (n % 500 === 0 && [...ok].some(x => x > 0 && Math.abs(x - n) <= Math.max(600, x * 0.05))) continue; // круглое «около 9 000»
+    return `сумма ${money(n)} не совпадает ни со сборкой (${money(o.total)}${o.extra ? `, вместе с товарами ${money(o.total + o.extra)}` : ''}), ни с ценами каталога — пиши только настоящие суммы`;
+  }
+  return '';
+}
+
 // ---------- инструменты для модели ----------
 const nbSpec = f => [f.cpu, f.gpu || 'встроенная графика', f.ram ? f.ram + ' ГБ' : '', f.ssd ? (f.ssd >= 1000 ? f.ssd / 1000 + ' ТБ' : f.ssd + ' ГБ') + ' SSD' : 'без SSD', f.inch ? f.inch + '"' : '', f.hz > 60 ? f.hz + ' Гц' : '', f.oled ? 'OLED' : ''].filter(Boolean).join(' · ');
 function findLaptops(nb, a, allowUsed) {
@@ -331,7 +350,7 @@ async function consult1(env, cat, messages, build) {
   const hist = messages.slice(-14).map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: String(m.text || '').replace(/\*\*/g, '').slice(0, 1500) }] }));
   hist[hist.length - 1].parts[0].text += `\n\n[Сейчас в конфигураторе у клиента: ${cur ? '\n' + cur : 'пусто'}]`;
   const allowUsed = messages.some(m => m.role !== 'assistant' && /б\s?\/\s?у|(^|[^а-яё])бу([^а-яё]|$)|б\.у|used|подерж|не нов/i.test(m.text));
-  let warned = false, fallback = null, near = null, auto = null, searches = 0, nudged = false, nbKeys = [], exKeys = [], pcNudged = false;
+  let warned = false, fallback = null, near = null, auto = null, searches = 0, nudged = false, nbKeys = [], exKeys = [], pcNudged = false, replyFixed = false, turnBudget = 0, seen = '';
   const nClient = hist.length;
   const wantMon = messages.some(m => m.role !== 'assistant' && /монитор|monitor|экран|дисплей/i.test(m.text));
   // бюджет, частота и диагональ монитора — прямо из слов клиента (модель иногда урезает бюджет сама)
@@ -348,6 +367,10 @@ async function consult1(env, cat, messages, build) {
   const periphCost = Math.ceil(periphKinds.reduce((s, k) => s + typicalPrice(cat.ex, k), 0) / 500) * 500;
   const monHz = (() => { for (const t of userMsgs.slice().reverse()) { const m = t.match(/(\d{2,3})\s?(гц|hz|герц)/i); if (m && +m[1] >= 60 && +m[1] <= 540) return +m[1]; } return 0; })();
   const monInch = (() => { for (const t of userMsgs.slice().reverse()) { const m = t.match(/\b(2[1-9]|3[0-4])(?:[.,]\d)?\s?("|”|″|дюйм|inch)/i); if (m) return +m[1]; } return 0; })();
+  // задача, которую клиент назвал раньше (3D, монтаж, офис): «компьютер, бюджет 70 000» без слов о задаче её не меняет
+  const PURP = [['render3d', /(^|[^а-яёa-z])3d|3д|дизайн|рендер|blender|3ds|архикад|archicad|autocad|автокад|cinema 4d|визуализ/i], ['work', /монтаж|premiere|davinci|after effects|стрим/i], ['office', /офис|учёб|учеб|1с|1c|бухгалт|документ/i], ['game', /игр|cs2|cs ?go|valorant|dota|pubg|gta|cyberpunk|warzone|fortnite|фпс|fps|кадр/i]];
+  const purposeOf = t => { for (const [k, re] of PURP) if (re.test(t)) return k; return ''; };
+  const prevPurpose = purposeOf(lastU) ? '' : (() => { for (let i = userMsgs.length - 2; i >= 0; i--) { const k = purposeOf(userMsgs[i]); if (k) return k; } return ''; })();
   const call = (env.AI_PROVIDER || 'gemini') === 'openai' ? callOpenAI : callGemini;
   const log = []; let tokens = 0, cached = 0, last = null;
   for (let turn = 0; turn < MAX_TURNS; turn++) {
@@ -413,6 +436,7 @@ async function consult1(env, cat, messages, build) {
           text = 'Бюджет не назван. Спроси клиента о бюджете — или, если он назвал конкретный процессор / видеокарту, найди их через search_parts и вызови auto_build с cpu_key / gpu_key.'; log.push('подбор без бюджета — отклонён');
           results.push({ result: { name, id: p.call.id, text } }); continue;
         }
+        if (prevPurpose && prevPurpose !== 'game' && /^(gaming|aaa|esports)$/.test(args.profile || '')) { log.push(`профиль ${args.profile} → ${prevPurpose} (задача названа раньше)`); args.profile = prevPurpose; }
         const ao = { ...args, used_ok: allowUsed && !!args.used_ok, monitor: wantMon ? (args.monitor === 'none' || !args.monitor ? (monHz > 144 ? 'fhd144' : 'fhd') : args.monitor) : 'none', monitor_hz: monHz, monitor_inch: monInch };
         const r = autoBuild(cat, ao);
         if (r.ok) {
@@ -450,6 +474,7 @@ async function consult1(env, cat, messages, build) {
         const base = build || (auto && auto.r.build) || null;
         if (base && !(args.cpu && args.mb)) { const filled = []; for (const id of SLOT_IDS) if (args[id] === undefined && base[id] && (id !== 'mon' || wantMon)) { args[id] = base[id]; filled.push(id); } if (!args.ram_qty && base.ram_qty && args.ram === base.ram) args.ram_qty = base.ram_qty; if (filled.length) log.push('дополнено из текущей сборки: ' + filled.join(', ')); }
         if (wantMon && !args.mon && base && base.mon) { args.mon = base.mon; log.push('монитор оставлен'); }
+        if (+args.budget > 0) turnBudget = +args.budget; else if (turnBudget) { args.budget = turnBudget; log.push(`бюджет ${money(turnBudget)} оставлен`); }
         const v = validate(cat, args, { allowUsed }); last = { args, v };
         log.push(`сборка ${money(v.total)}: ${v.ok ? (v.warns.length ? 'ок, но: ' + v.warns.join('; ') : 'ок') : v.errs.join('; ')}`);
         if (v.ok) {
@@ -458,6 +483,11 @@ async function consult1(env, cat, messages, build) {
           const res = { reply: String(args.reply || '').replace(/\*\*/g, '').trim(), build: out, total: v.total, warns: v.warns, tokens, cached, log };
           const ek = (Array.isArray(args.extra_keys) ? args.extra_keys : []).map(k => String(k).trim()).filter(k => cat.ex && cat.ex.byK.has(k)).slice(0, 3);
           if (ek.length) { res.items = ek.map(k => { const x = cat.ex.byK.get(k); return { k, n: x.n, p: x.p, st: x.st, u: x.u, spec: x.g }; }); log.push('к сборке товары: ' + ek.length); }
+          const rIssue = replyIssues(res.reply, { total: v.total, extra: (res.items || []).reduce((s2, x) => s2 + x.p, 0), b: v.b, budgets: [askB, prevB, +args.budget || 0], seen: seen + '\n' + userMsgs.join('\n') });
+          if (rIssue && !replyFixed) {
+            replyFixed = true; log.push('проверка текста: ' + rIssue); if (!fallback) fallback = res;
+            results.push({ result: { name, id: p.call.id, text: `Сборка в порядке, но в тексте ответа ошибка: ${rIssue}. Вызови propose_build ещё раз с теми же ключами и исправленным reply.` } }); continue;
+          }
           if (!v.warns.length || warned) return res;
           warned = true; fallback = res; // один раз даём модели шанс убрать предупреждения
           text = 'Сборка совместима и в бюджете, но есть предупреждения:\n- ' + v.warns.join('\n- ') + '\nЕсли можешь устранить их в рамках бюджета — предложи исправленную сборку через propose_build. Если нет — вызови propose_build с той же сборкой ещё раз (в reply можно упомянуть предупреждение).';
@@ -471,6 +501,7 @@ async function consult1(env, cat, messages, build) {
       } else text = 'Нет такого инструмента.';
       results.push({ result: { name, id: p.call.id, text } });
     }
+    for (const r of results) seen += '\n' + (r.result.text || '');
     hist.push({ role: 'user', parts: results });
   }
   if (fallback) return { ...fallback, tokens, cached, log };

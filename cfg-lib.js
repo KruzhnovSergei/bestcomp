@@ -211,7 +211,7 @@
     let gb = 0, m;
     const lv = l.replace(/tbw\s*:?\s*\d+(?:[.,]\d+)?\s?(tb|pb)?|\d+(?:[.,]\d+)?\s?(tb|pb)?\s?tbw|ресурс[^,;]*|endurance[^,;]*/g, ' '); // TBW — ресурс записи, не объём
     if ((m = lv.match(/(\d+(?:[.,]\d+)?)\s?tb/))) gb = num(m[1]) * 1000;
-    else if ((m = lv.match(/(\d{3,4})\s?gb/))) gb = +m[1];
+    else if ((m = lv.match(/(?:^|\D)(\d{3,4})\s?gb/))) gb = +m[1]; // не из артикула («ABSNE19512GB 512GB» — это 512 ГБ)
     let type = '';
     if (/nvme|m\.?2|pcie|pci-e|2280|gen\s?[345]/.test(l) && !/sata.*m\.?2\s?sata|m\.?2\s?sata/.test(l)) type = 'NVMe';
     else if (/m\.?2.*sata|m\.?2\s?sata/.test(l)) type = 'M.2 SATA';

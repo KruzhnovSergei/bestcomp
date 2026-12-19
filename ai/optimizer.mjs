@@ -131,7 +131,7 @@ export function autoBuild(cat, o) {
       const total = cpu.p + plat.mb.p + plat.ram.x.p * plat.ram.q + plat.ssd.p + (cool ? cool.p : 0) + (gpu ? gpu.p : 0) + psu.p + csx.p;
       if (total < cheapestTotal) cheapestTotal = total;
       if (B && total > left) continue;
-      const gT = gpu ? gpu.f.tier : 0.6;
+      const gT = gpu ? gpu.f.tier : 0.4; // встроенная графика (UHD 630 и т.п.): CS2 ~30 fps на минимальных
       if (gpu && gT >= 3.5 && cpuG < Math.min(5, gT * 0.95)) continue; // процессор слабоват для такой видеокарты — упрётся в него
       // игровой профиль, а видеокарта в бюджет не влезла: все варианты упираются во встроенную графику —
       // без этой поправки побеждал самый слабый процессор (Pentium), хотя за те же деньги есть 6-ядерный i5
