@@ -422,8 +422,13 @@ async function consult1(env, cat, messages, build) {
           // заметная часть бюджета не потрачена: значит, мощнее в эти деньги не собрать — пусть консультант честно скажет, сколько стоит следующий шаг
           const B0 = +args.budget || 0;
           if (B0 && B0 - r.total >= Math.max(5000, B0 * 0.08) && /^(gaming|aaa|esports|render3d)$/.test(args.profile || '') && !args.gpu_key) {
-            const up = autoBuild(cat, { ...ao, budget: Math.round(B0 * 1.35) }), ug = up.ok && up.build.gpu && cat.byK.get(up.build.gpu), cg = r.build.gpu && cat.byK.get(r.build.gpu);
-            if (ug && up.total > B0 && up.build.gpu !== r.build.gpu && (up.fps.aaa >= r.fps.aaa * 1.15 || up.fps.esports >= r.fps.esports * 1.15)) {
+            // ближайший заметно более мощный вариант: сначала чуть дороже бюджета, потом дальше (иначе называли бы сумму выше, чем нужно)
+            const cg = r.build.gpu && cat.byK.get(r.build.gpu); let up = null, ug = null;
+            for (const m of [1.1, 1.2, 1.35]) {
+              const u2 = autoBuild(cat, { ...ao, budget: Math.round(B0 * m) }), g2 = u2.ok && u2.build.gpu && cat.byK.get(u2.build.gpu);
+              if (g2 && u2.total > B0 && u2.build.gpu !== r.build.gpu && (u2.fps.aaa >= r.fps.aaa * 1.15 || u2.fps.esports >= r.fps.esports * 1.15)) { up = u2; ug = g2; break; }
+            }
+            if (up) {
               text += `\nДо бюджета клиента остаётся ${money(B0 - r.total)}: заметно мощнее в эти деньги не собрать${cg ? ` (следующая по силе видеокарта после ${cg.f.chip || 'текущей'} в каталоге дороже)` : ''}. Следующий шаг — сборка с ${ug.f.chip || ug.n} за ${money(up.total)} (тяжёлые игры ~${up.fps.aaa} fps вместо ~${r.fps.aaa}, CS2 ~${up.fps.esports} вместо ~${r.fps.esports}). Скажи клиенту об этом одной фразой: что сэкономили и сколько стоит следующий шаг.`;
               log.push(`остаток ${money(B0 - r.total)}, следующий шаг ${money(up.total)}`);
             }
