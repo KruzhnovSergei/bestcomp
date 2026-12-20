@@ -131,10 +131,10 @@ export function autoBuild(cat, o) {
       const need = C.powerNeed(b), psu = psuFor(need.rec, gpu && gpu.f.w >= 150); if (!psu) continue;
       const csx = gpu && (gpu.f.w || 0) >= 150 ? (caseFanFor[plat.mb.f.ff] || caseFanFor[''] || cs) : cs;
       const total = cpu.p + plat.mb.p + plat.ram.x.p * plat.ram.q + plat.ssd.p + (cool ? cool.p : 0) + (gpu ? gpu.p : 0) + psu.p + csx.p;
-      if (total < cheapestTotal) cheapestTotal = total;
-      if (B && total > left) continue;
       const gT = gpu ? gpu.f.tier : 0.4; // встроенная графика (UHD 630 и т.п.): CS2 ~30 fps на минимальных
       if (gpu && gT >= 3.5 && cpuG < Math.min(5, gT * 0.95)) continue; // процессор слабоват для такой видеокарты — упрётся в него
+      if (total < cheapestTotal) cheapestTotal = total; // «минимум» — только из сборок, которые программа и правда предложила бы
+      if (B && total > left) continue;
       // игровой профиль, а видеокарта в бюджет не влезла: все варианты упираются во встроенную графику —
       // без этой поправки побеждал самый слабый процессор (Pentium), хотя за те же деньги есть 6-ядерный i5
       const score = prof.score(cpuG, gT, total, left || total, cpuW) + (!gpu && !prof.igpu && prof !== PROFILES.work && prof !== PROFILES.render3d ? cpuG * 2 : 0);
