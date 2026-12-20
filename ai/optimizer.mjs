@@ -8,7 +8,8 @@ const C = globalThis.CFG;
 // Игровая производительность процессора (10 ≈ Ryzen 7 9800X3D): в играх важнее архитектура и частота, чем число ядер
 export function cpuGame(f, name) {
   const l = C.low(name), m = f.md;
-  if (/xeon/.test(l)) return /e3-?\s?12\d{2}\s?v[56]/.test(l) ? 3.6 : /e3-?\s?12\d{2}\s?v[34]/.test(l) ? 3.0 : /e5-?\s?\d{4}\s?v[34]/.test(l) ? 3.2 : /e5/.test(l) ? 2.5 : 3.0;
+  // в названиях бывает русская «Е» («Xeon Е3-1230V6») — без [eе] модель не узнавалась и процессор считался слабее
+  if (/xeon/.test(l)) return /[eе]3-?\s?12\d{2}\s?v[56]/.test(l) ? 3.6 : /[eе]3-?\s?12\d{2}\s?v[34]/.test(l) ? 3.0 : /[eе]5-?\s?\d{4}\s?v[34]/.test(l) ? 3.2 : /[eе]5/.test(l) ? 2.5 : 3.0;
   if (!m) return 2;
   const n = m.num, L = m.line, k = /k/.test(m.sfx), x3d = /x3d/.test(m.sfx);
   if (m.brand === 'intel') {
