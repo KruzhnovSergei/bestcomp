@@ -96,7 +96,8 @@ export function autoBuild(cat, o) {
   let gpus = prof.igpu || o.gpu === 'none' ? [] : uniq(S('gpu'), x => x.f.chip + '|' + ((C.low(x.n).match(/(\d{1,2})\s?gb/) || [])[1] || ''));
   // клиент назвал конкретные детали — подбираем остальное вокруг них
   if (o.cpu_key) { const c = S('cpu').filter(x => x.k === o.cpu_key); if (c.length) cpus = c; }
-  if (o.gpu_key) { const g = S('gpu').filter(x => x.k === o.gpu_key); if (g.length) gpus = g; }
+  let gpuFixed = false; // видеокарту назвал клиент: без неё (на встроенной графике) не собираем — иначе «RTX 3070 за 85 000» молча превращалась в ПК без видеокарты
+  if (o.gpu_key) { const g = S('gpu').filter(x => x.k === o.gpu_key); if (g.length) { gpus = g; gpuFixed = true; } }
   const mbs = S('mb'), coolers = S('cooler');
 
   let best = null, cheapestTotal = Infinity;
@@ -124,7 +125,7 @@ export function autoBuild(cat, o) {
       if (!cool) continue;
     }
     const cs = caseFor[plat.mb.f.ff] || caseFor['']; if (!cs) continue;
-    const opts = gpus.slice(); if (cf.igpu === true) opts.push(null);
+    const opts = gpus.slice(); if (cf.igpu === true && !gpuFixed) opts.push(null);
     for (const gpu of opts) {
       const b = { cpu: { f: cf }, gpu: gpu ? { f: gpu.f } : null };
       const need = C.powerNeed(b), psu = psuFor(need.rec, gpu && gpu.f.w >= 150); if (!psu) continue;
