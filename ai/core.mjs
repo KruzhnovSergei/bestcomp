@@ -122,8 +122,16 @@ const buildLines = b => SLOT_IDS.filter(id => b[id]).map(id => `${SLOT_NAME[id]}
 
 // текст ответа: суммы в сомах должны быть из сборки, каталога или слов клиента; без обещаний «стабильно» / «без просадок»
 const numsIn = t => [...String(t).matchAll(/\d{1,3}(?:[\s\u00a0]\d{3})+|\d{4,7}/g)].map(m => +m[0].replace(/\D/g, ''));
+// модели видеокарт в тексте («RTX 4060», «GTX 1650»): семейство + номер, без Ti/XT/Super
+const GPU_FAM = { ртх: 'rtx', гтх: 'gtx', рх: 'rx', гт: 'gt' };
+const gpuModels = t => new Set([...String(t || '').matchAll(/(?<![a-zа-яё])(rtx|gtx|gt|rx|ртх|гтх|рх|гт)[^\da-zа-яё]{0,3}(\d{3,4})(?!\d)/gi)].map(m => (GPU_FAM[m[1].toLowerCase()] || m[1].toLowerCase()) + m[2]));
 export function replyIssues(reply, o) {
   const t = String(reply || '');
+  // видеокарта, которой нет ни в каталоге, ни в сборке, ни в словах клиента, ни в результатах поиска — выдуманная альтернатива
+  if (o.gpuKnown) { const known = new Set([...o.gpuKnown, ...gpuModels(o.seen)]);
+    const said = new Set([...String(o.client || '').matchAll(/(?<!\d[\s\u00a0]?)(\d{3,4})(?![\s\u00a0]?\d)/g)].map(m => m[1])); // клиент написал просто «4070»
+    for (const v of Object.values(o.b || {})) for (const g of gpuModels(v.x.n)) known.add(g);
+    for (const g of gpuModels(t)) if (!known.has(g) && !said.has(g.replace(/\D/g, ''))) return `видеокарты ${g.replace(/^(\D+)/, s => s.toUpperCase() + ' ')} нет в каталоге магазина — не предлагай её; называй только видеокарты из каталога (из сборки или search_parts) или просто скажи «видеокарта попроще/помощнее»`; }
   if (/стабильн\S*\s+(?:\S+\s+){0,3}?(?:fps|фпс|кадр|фреймрейт|\d)|(?:fps|фпс|кадр|фреймрейт)\S*\s+(?:\S+\s+){0,4}?стабильн|без просадок|гарантированн\S*\s+(?:\S+\s+){0,2}?(?:fps|фпс|кадр|\d)/i.test(t)) return 'нельзя писать «стабильно», «без просадок», «гарантированно» про FPS — пиши «в среднем около …» и что в тяжёлые моменты кадры проседают';
   const ok = new Set(numsIn(o.seen || ''));
   const parts = Object.values(o.b || {}); for (const v of parts) { ok.add(v.x.p); ok.add(v.x.p * v.q); }
@@ -483,7 +491,7 @@ async function consult1(env, cat, messages, build) {
           const res = { reply: String(args.reply || '').replace(/\*\*/g, '').trim(), build: out, total: v.total, warns: v.warns, tokens, cached, log };
           const ek = (Array.isArray(args.extra_keys) ? args.extra_keys : []).map(k => String(k).trim()).filter(k => cat.ex && cat.ex.byK.has(k)).slice(0, 3);
           if (ek.length) { res.items = ek.map(k => { const x = cat.ex.byK.get(k); return { k, n: x.n, p: x.p, st: x.st, u: x.u, spec: x.g }; }); log.push('к сборке товары: ' + ek.length); }
-          const rIssue = replyIssues(res.reply, { total: v.total, extra: (res.items || []).reduce((s2, x) => s2 + x.p, 0), b: v.b, budgets: [askB, prevB, +args.budget || 0], seen: seen + '\n' + userMsgs.join('\n') });
+          const rIssue = replyIssues(res.reply, { total: v.total, extra: (res.items || []).reduce((s2, x) => s2 + x.p, 0), b: v.b, budgets: [askB, prevB, +args.budget || 0], seen: seen + '\n' + userMsgs.join('\n'), client: userMsgs.join('\n'), gpuKnown: cat.gpuKnown || (cat.gpuKnown = new Set((cat.bySlot.gpu || []).flatMap(x => [...gpuModels(x.n)]))) });
           if (rIssue && !replyFixed) {
             replyFixed = true; log.push('проверка текста: ' + rIssue); if (!fallback) fallback = res;
             results.push({ result: { name, id: p.call.id, text: `Сборка в порядке, но в тексте ответа ошибка: ${rIssue}. Вызови propose_build ещё раз с теми же ключами и исправленным reply.` } }); continue;
