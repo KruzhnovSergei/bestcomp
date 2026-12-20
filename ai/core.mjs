@@ -124,7 +124,11 @@ const buildLines = b => SLOT_IDS.filter(id => b[id]).map(id => `${SLOT_NAME[id]}
 const numsIn = t => [...String(t).matchAll(/\d{1,3}(?:[\s\u00a0]\d{3})+|\d{4,7}/g)].map(m => +m[0].replace(/\D/g, ''));
 // модели видеокарт в тексте («RTX 4060», «GTX 1650»): семейство + номер, без Ti/XT/Super
 const GPU_FAM = { ртх: 'rtx', гтх: 'gtx', рх: 'rx', гт: 'gt' };
-const gpuModels = t => new Set([...String(t || '').matchAll(/(?<![a-zа-яё])(rtx|gtx|gt|rx|ртх|гтх|рх|гт)[^\da-zа-яё]{0,3}(\d{3,4})(?!\d)/gi)].map(m => (GPU_FAM[m[1].toLowerCase()] || m[1].toLowerCase()) + m[2]));
+// «RTX 3060 или 4060», «RTX 3060/4060 Ti» — номера через «или», «и», «/», «,» относятся к тому же семейству
+const gpuModels = t => { const out = new Set();
+  for (const m of String(t || '').matchAll(/(?<![a-zа-яё])(rtx|gtx|gt|rx|ртх|гтх|рх|гт)[^\da-zа-яё]{0,3}(\d{3,4}(?!\d)(?:\s?(?:ti|super|xt)\b)?(?:\s*(?:\/|,|или|либо|и)\s*\d{3,4}(?!\d)(?![\s\u00a0]?(?:гб|gb|тб|tb|вт|w\b|ватт|мгц|mhz|гц|hz|fps|фпс|кадр|сом|мм|мб|mb))(?:\s?(?:ti|super|xt)\b)?)*)/gi)) {
+    const fam = GPU_FAM[m[1].toLowerCase()] || m[1].toLowerCase(); for (const n of m[2].match(/\d{3,4}/g)) out.add(fam + n); }
+  return out; };
 export function replyIssues(reply, o) {
   const t = String(reply || '');
   // видеокарта, которой нет ни в каталоге, ни в сборке, ни в словах клиента, ни в результатах поиска — выдуманная альтернатива
