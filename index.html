@@ -474,7 +474,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 36px;justify-content:space-bet
   document.addEventListener('click',e=>{if(!sp.contains(e.target)){sp.classList.remove('open');spT.setAttribute('aria-expanded','false')}});
 
   // ---- задачи ----
-  const GAMES=['CS2','Dota 2','Valorant','PUBG','GTA V','Warzone','Fortnite','Cyberpunk 2077'];
+  const GAMES=['CS2','GTA V','Cyberpunk 2077','PUBG','Dota 2','Valorant','Warzone','EA FC 26','Minecraft','Roblox','Мир танков','RDR 2','Stalker 2','Battlefield 6'];
   const WORKS=[['Монтаж видео','компьютер для монтажа видео'],['Стриминг','компьютер для игр и стримов'],['Офис и учёба','компьютер для офиса и учёбы'],['3D и дизайн','компьютер для 3D и дизайна'],['Ноутбук','ноутбук']];
   let task=null;
   const chip=(n,q,w)=>`<button class="chip${w?' w':''}" type="button" aria-pressed="false" data-q="${esc(q)}">${esc(n)}</button>`;
