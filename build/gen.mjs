@@ -407,10 +407,10 @@ inject('index.html', h => h.replace('<section class="s wrap" id="contacts">', ca
 //  • старый подраздел → переадресация на раздел.
 // Память о товарах (название, цена, раздел, день, когда видели) хранится на самом сайте: p-memo.json.
 // Если каталог пришёл подозрительно пустым (сбой базы) — блок пропускается, чтобы не объявить пропавшим всё.
-if (items.length >= 1000) {
+if (items.length >= 1000) try {
   const KEEP = 90, today = AT.slice(0, 10), age = d => (Date.parse(today) - Date.parse(d)) / 864e5;
   let memo = {};
-  try { const r = await fetch(SITE + '/p-memo.json', { signal: AbortSignal.timeout(15000) }); if (r.ok) memo = await r.json(); } catch (e) { console.log('p-memo: прошлой нет —', String(e.message || e)); }
+  try { if (process.env.PMEMO) memo = JSON.parse(fs.readFileSync(process.env.PMEMO, 'utf8')); else { const r = await fetch(SITE + '/p-memo.json', { signal: AbortSignal.timeout(15000) }); if (r.ok) memo = await r.json(); } } catch (e) { console.log('p-memo: прошлой нет —', String(e.message || e)); }
   const seed = (() => { try { return fs.readFileSync(path.join(ROOT, 'build', 'seed-indexed.txt'), 'utf8').split('\n').map(x => x.trim()).filter(x => x && !x.startsWith('#')); } catch (e) { return []; } })();
   const inSm = new Set(urls.map(u => u[0])), cur = new Map(items.map(x => [pUrl(x), x]));
   const bySuf = new Map(); for (const x of items) { const k = h6(String(x.raw)); if (!bySuf.has(k) || (x.main && x.main === x)) bySuf.set(k, x.main || x); }
@@ -459,7 +459,7 @@ if (items.length >= 1000) {
       if (!cs) { const kw = KW.find(([re]) => re.test(u)); if (kw && CATS.includes(kw[1])) cs = [kw[1], '']; }
       if (cs) { const ci = CATS.indexOf(cs[0]); if (ci >= 0) { const to = cs[1] && fs.existsSync(path.join(OUT, subUrl(ci, cs[1]))) ? subUrl(ci, cs[1]) : catUrl(ci); redirect(u, to, cs[1] || cs[0]); nCat++; } } continue; }
     // страница «Нет в наличии»
-    const ci = CATS.indexOf(m.cat), g = (groups.get(ci + '|' + m.sub) || groups.get(ci + '|') || []).filter(y => !y.main || y.main === y);
+    const ci = CATS.indexOf(m.cat), g = (groups.get(ci + '|' + m.sub) || [...groups].filter(([k]) => k.startsWith(ci + '|')).flatMap(([, v]) => v)).filter(y => !y.main || y.main === y);
     const sim = g.slice().sort((a, b) => (b.st - a.st) || Math.abs(a.p - m.p) - Math.abs(b.p - m.p)).slice(0, 8).sort((a, b) => a.p - b.p);
     const C = [['Главная', ''], ['Каталог', 'catalog.html'], ...(ci >= 0 ? [[m.cat, catUrl(ci)]] : []), ...(ci >= 0 && m.sub && groups.has(ci + '|' + m.sub) ? [[m.sub, subUrl(ci, m.sub)]] : []), [short(m.n, 60), u]];
     const prod = { '@type': 'Product', name: m.n, ...(m.img ? { image: SITE + '/' + m.img } : {}), offers: { '@type': 'Offer', url: SITE + '/' + u, priceCurrency: 'KGS', price: m.p, availability: 'https://schema.org/OutOfStock', seller: STORE } };
@@ -483,7 +483,7 @@ if (items.length >= 1000) {
   }
   write('p-memo.json', JSON.stringify(memo));
   console.log(`Пропавшие: «нет в наличии» ${nOut}, переадресация на тот же товар ${nRe}, на раздел ${nCat}, забыто (старше ${KEEP} дней) ${nDrop}; в памяти ${Object.keys(memo).length}`);
-}
+} catch (e) { console.log('Пропавшие: ошибка, пропущено —', e && e.stack || e); }
 
 // карта сайта. lastmod — день, когда страница последний раз реально изменилась (цена, наличие, текст), а не день сборки:
 // иначе все адреса каждый раз «новые», и Google перестаёт верить этой дате. Прошлые отпечатки страниц берём
