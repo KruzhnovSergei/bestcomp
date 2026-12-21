@@ -124,7 +124,11 @@ const buildLines = b => SLOT_IDS.filter(id => b[id]).map(id => `${SLOT_NAME[id]}
 const numsIn = t => [...String(t).matchAll(/\d{1,3}(?:[\s\u00a0]\d{3})+|\d{4,7}/g)].map(m => +m[0].replace(/\D/g, ''));
 // модели видеокарт в тексте («RTX 4060», «GTX 1650»): семейство + номер, без Ti/XT/Super
 const GPU_FAM = { ртх: 'rtx', гтх: 'gtx', рх: 'rx', гт: 'gt' };
-const gpuModels = t => new Set([...String(t || '').matchAll(/(?<![a-zа-яё])(rtx|gtx|gt|rx|ртх|гтх|рх|гт)[^\da-zа-яё]{0,3}(\d{3,4})(?!\d)/gi)].map(m => (GPU_FAM[m[1].toLowerCase()] || m[1].toLowerCase()) + m[2]));
+// «RTX 3060 или 4060», «RTX 3060/4060 Ti» — номера через «или», «и», «/», «,» относятся к тому же семейству
+const gpuModels = t => { const out = new Set();
+  for (const m of String(t || '').matchAll(/(?<![a-zа-яё])(rtx|gtx|gt|rx|ртх|гтх|рх|гт)[^\da-zа-яё]{0,3}(\d{3,4}(?!\d)(?:\s?(?:ti|super|xt)\b)?(?:\s*(?:\/|,|или|либо|и)\s*\d{3,4}(?!\d)(?![\s\u00a0]?(?:гб|gb|тб|tb|вт|w\b|ватт|мгц|mhz|гц|hz|fps|фпс|кадр|сом|мм|мб|mb))(?:\s?(?:ti|super|xt)\b)?)*)/gi)) {
+    const fam = GPU_FAM[m[1].toLowerCase()] || m[1].toLowerCase(); for (const n of m[2].match(/\d{3,4}/g)) out.add(fam + n); }
+  return out; };
 export function replyIssues(reply, o) {
   const t = String(reply || '');
   // видеокарта, которой нет ни в каталоге, ни в сборке, ни в словах клиента, ни в результатах поиска — выдуманная альтернатива
@@ -481,7 +485,7 @@ async function consult1(env, cat, messages, build) {
             }
           }
           if (askB && periphKinds.length) text += `\nКлиент просил ещё: ${periphKinds.join(', ')}. На них остаётся ${money(askB - r.total)}: найди по одному товару каждого вида через search_catalog (max_price по этой сумме) и передай их ключи в propose_build в extra_keys — клиент увидит их карточками рядом со сборкой.`;
-        } else { text = r.min ? `В ${money(+args.budget || 0)} собрать не получится: минимум около ${money(r.min)}.` : 'Не удалось собрать — в каталоге нет подходящих деталей.'; log.push(`подбор ${args.profile} ${money(+args.budget || 0)} → не влезает (мин. ${money(r.min || 0)})`); }
+        } else { text = r.min ? `В ${money(+args.budget || 0)} собрать не получится: минимум около ${money(r.min)}.` + (args.gpu_key ? ` Это с видеокартой, которую назвал клиент. Покажи клиенту эту сборку (auto_build с тем же gpu_key и бюджетом ${money(Math.ceil(r.min / 1000) * 1000)}, затем propose_build) и честно скажи, на сколько она выходит за его бюджет; одной фразой предложи и вариант в его бюджете с видеокартой попроще.` : '') : 'Не удалось собрать — в каталоге нет подходящих деталей.'; log.push(`подбор ${args.profile} ${money(+args.budget || 0)} → не влезает (мин. ${money(r.min || 0)})`); }
       } else if (name === 'search_parts' && ++searches > 3) { text = 'Поиск исчерпан. Используй уже найденное или сборку из auto_build и вызови propose_build.';
       } else if (name === 'search_parts') { text = search(cat, args); log.push(`поиск ${args.slot} «${args.query || ''}»`); }
       else if (name === 'propose_build') {

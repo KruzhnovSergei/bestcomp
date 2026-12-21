@@ -8,7 +8,8 @@ const C = globalThis.CFG;
 // Игровая производительность процессора (10 ≈ Ryzen 7 9800X3D): в играх важнее архитектура и частота, чем число ядер
 export function cpuGame(f, name) {
   const l = C.low(name), m = f.md;
-  if (/xeon/.test(l)) return /e3-?\s?12\d{2}\s?v[56]/.test(l) ? 3.6 : /e3-?\s?12\d{2}\s?v[34]/.test(l) ? 3.0 : /e5-?\s?\d{4}\s?v[34]/.test(l) ? 3.2 : /e5/.test(l) ? 2.5 : 3.0;
+  // в названиях бывает русская «Е» («Xeon Е3-1230V6») — без [eе] модель не узнавалась и процессор считался слабее
+  if (/xeon/.test(l)) return /[eе]3-?\s?12\d{2}\s?v[56]/.test(l) ? 3.6 : /[eе]3-?\s?12\d{2}\s?v[34]/.test(l) ? 3.0 : /[eе]5-?\s?\d{4}\s?v[34]/.test(l) ? 3.2 : /[eе]5/.test(l) ? 2.5 : 3.0;
   if (!m) return 2;
   const n = m.num, L = m.line, k = /k/.test(m.sfx), x3d = /x3d/.test(m.sfx);
   if (m.brand === 'intel') {
@@ -96,7 +97,8 @@ export function autoBuild(cat, o) {
   let gpus = prof.igpu || o.gpu === 'none' ? [] : uniq(S('gpu'), x => x.f.chip + '|' + ((C.low(x.n).match(/(\d{1,2})\s?gb/) || [])[1] || ''));
   // клиент назвал конкретные детали — подбираем остальное вокруг них
   if (o.cpu_key) { const c = S('cpu').filter(x => x.k === o.cpu_key); if (c.length) cpus = c; }
-  if (o.gpu_key) { const g = S('gpu').filter(x => x.k === o.gpu_key); if (g.length) gpus = g; }
+  let gpuFixed = false; // видеокарту назвал клиент: без неё (на встроенной графике) не собираем — иначе «RTX 3070 за 85 000» молча превращалась в ПК без видеокарты
+  if (o.gpu_key) { const g = S('gpu').filter(x => x.k === o.gpu_key); if (g.length) { gpus = g; gpuFixed = true; } }
   const mbs = S('mb'), coolers = S('cooler');
 
   let best = null, cheapestTotal = Infinity;
@@ -124,16 +126,16 @@ export function autoBuild(cat, o) {
       if (!cool) continue;
     }
     const cs = caseFor[plat.mb.f.ff] || caseFor['']; if (!cs) continue;
-    const opts = gpus.slice(); if (cf.igpu === true) opts.push(null);
+    const opts = gpus.slice(); if (cf.igpu === true && !gpuFixed) opts.push(null);
     for (const gpu of opts) {
       const b = { cpu: { f: cf }, gpu: gpu ? { f: gpu.f } : null };
       const need = C.powerNeed(b), psu = psuFor(need.rec, gpu && gpu.f.w >= 150); if (!psu) continue;
       const csx = gpu && (gpu.f.w || 0) >= 150 ? (caseFanFor[plat.mb.f.ff] || caseFanFor[''] || cs) : cs;
       const total = cpu.p + plat.mb.p + plat.ram.x.p * plat.ram.q + plat.ssd.p + (cool ? cool.p : 0) + (gpu ? gpu.p : 0) + psu.p + csx.p;
-      if (total < cheapestTotal) cheapestTotal = total;
-      if (B && total > left) continue;
       const gT = gpu ? gpu.f.tier : 0.4; // встроенная графика (UHD 630 и т.п.): CS2 ~30 fps на минимальных
       if (gpu && gT >= 3.5 && cpuG < Math.min(5, gT * 0.95)) continue; // процессор слабоват для такой видеокарты — упрётся в него
+      if (total < cheapestTotal) cheapestTotal = total; // «минимум» — только из сборок, которые программа и правда предложила бы
+      if (B && total > left) continue;
       // игровой профиль, а видеокарта в бюджет не влезла: все варианты упираются во встроенную графику —
       // без этой поправки побеждал самый слабый процессор (Pentium), хотя за те же деньги есть 6-ядерный i5
       const score = prof.score(cpuG, gT, total, left || total, cpuW) + (!gpu && !prof.igpu && prof !== PROFILES.work && prof !== PROFILES.render3d ? cpuG * 2 : 0);
