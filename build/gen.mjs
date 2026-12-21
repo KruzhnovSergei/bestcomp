@@ -559,7 +559,7 @@ if (KITS.length) {
   urls.push([KIT_URL, 0.8]);
   // на главной — сразу под шапкой, узкой полосой: видно без прокрутки
   inject('index.html', h => h.replace('<!--GEN:kitban--><!--/GEN-->', `<div class="wrap" style="margin-top:12px"><a href="${KIT_URL}" style="display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;justify-content:space-between;text-decoration:none;background:var(--panel,var(--dark));color:var(--text,var(--paper));border:1.5px solid var(--a1,var(--accent));border-radius:12px;padding:10px 16px">
-<span style="display:flex;gap:10px;align-items:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true" style="color:var(--a1,var(--accent));flex:none"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg><b>Отключили свет? Комплекты резервного питания</b><span style="color:var(--muted,var(--dmuted))">инвертор + аккумулятор, сколько проработает — посчитаем</span></span>
+<span style="display:flex;gap:10px;align-items:center"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true" style="color:var(--a1,var(--accent));flex:none"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg><b>Отключили свет? Комплекты резервного питания: инвертор + аккумулятор</b></span>
 <span style="font-weight:800;color:var(--a1,var(--accent));white-space:nowrap">от ${money(kitMin)} →</span></a></div>`));
 }
 const catNav = `<section class="sec alt g-cats"><div class="wrap"><h2 class="h2" style="font-size:26px">Разделы каталога</h2><nav class="g-catlinks" aria-label="Разделы каталога">${catLinks.join('')}</nav></div></section>`;
