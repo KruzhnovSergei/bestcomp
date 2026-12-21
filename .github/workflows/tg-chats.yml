@@ -25,5 +25,5 @@ jobs:
           echo "$U" | jq -r '[.result[] | (.message // .my_chat_member) | select(.chat) | .chat] | unique_by(.id)[] | "\(.id)  \(.first_name // "") \(.last_name // "") @\(.username // "-")"'
           if [ "$TEST" = yes ]; then
             C=$(grep -oP '^TG_CHATS\s*=\s*"\K[^"]*' ai/wrangler.toml)
-            for id in ${C//,/ }; do curl -s -X POST "https://api.telegram.org/bot$T/sendMessage" -d chat_id=$id --data-urlencode "text=Проверка: сюда будут приходить заявки с сайта bestcomp.kg" | jq -c '{ok, description}'; done
+            for id in ${C//,/ }; do curl -s -X POST "https://api.telegram.org/bot$T/sendMessage" -d chat_id=$id --data-urlencode "text=✅ Бот подключён: сюда будут приходить заявки с сайта bestcomp.kg (форма «Заказать онлайн»)" | jq -c '{ok, description}'; done
           fi
