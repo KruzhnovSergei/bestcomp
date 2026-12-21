@@ -137,7 +137,7 @@ export function replyIssues(reply, o) {
     const said = new Set([...String(o.client || '').matchAll(/(?<!\d[\s\u00a0]?)(\d{3,4})(?![\s\u00a0]?\d)/g)].map(m => m[1])); // клиент написал просто «4070»
     for (const v of Object.values(o.b || {})) for (const g of gpuModels(v.x.n)) known.add(g);
     for (const g of gpuModels(t)) if (!known.has(g) && !said.has(g.replace(/\D/g, ''))) return `видеокарты ${g.replace(/^(\D+)/, s => s.toUpperCase() + ' ')} нет в каталоге магазина — не предлагай её; называй только видеокарты из каталога (из сборки или search_parts) или просто скажи «видеокарта попроще/помощнее»`; }
-  if (/стабильн\S*\s+(?:\S+\s+){0,3}?(?:fps|фпс|кадр|фреймрейт|\d)|(?:fps|фпс|кадр|фреймрейт)\S*\s+(?:\S+\s+){0,4}?стабильн|без просадок|гарантированн\S*\s+(?:\S+\s+){0,2}?(?:fps|фпс|кадр|\d)/i.test(t)) return 'нельзя писать «стабильно», «без просадок», «гарантированно» про FPS — пиши «в среднем около …» и что в тяжёлые моменты кадры проседают';
+  if (/стабильн\S*\s+(?:\S+\s+){0,3}?(?:fps|фпс|кадр|фреймрейт|\d)|(?:fps|фпс|кадр|фреймрейт)\S*\s+(?:\S+\s+){0,4}?стабильн|без\s+(?:\S+\s+)?(?:просадок|просадки|провалов|фризов|лагов)|гарантированн\S*\s+(?:\S+\s+){0,2}?(?:fps|фпс|кадр|\d)/i.test(t)) return 'нельзя писать «стабильно», «без просадок», «гарантированно» про FPS — пиши «в среднем около …» и что в тяжёлые моменты кадры проседают';
   const ok = new Set(numsIn(o.seen || ''));
   const parts = Object.values(o.b || {}); for (const v of parts) { ok.add(v.x.p); ok.add(v.x.p * v.q); }
   const base = [o.total, o.total + (o.extra || 0), ...(o.budgets || []).filter(Boolean)];
