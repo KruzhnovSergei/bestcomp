@@ -267,11 +267,11 @@ const KIT_PARTS = { inv600: /SIGMA\s*XL-600\b/i, inv1000: /SIGMA\s*XL-1000\b/i, 
 const kitPart = {};
 for (const [k, re] of Object.entries(KIT_PARTS)) { const c = items.filter(x => re.test(x.raw) && (!x.main || x.main === x)).sort((a, b) => (b.st - a.st) || a.p - b.p)[0]; if (c) kitPart[k] = c; }
 const KITS = [
-  { id: 'base', name: 'Базовый', parts: ['inv600', 'agm100'], w: 360, wh: 650, kind: 'AGM-аккумулятор 100 А·ч',
+  { id: 'base', name: 'Базовый', label: 'SIGMA XL-600 (360 Вт) + AGM Outdo 100 А·ч', parts: ['inv600', 'agm100'], w: 360, wh: 650, kind: 'AGM-аккумулятор 100 А·ч',
     facts: [['до 8 ч', 'роутер, ноутбук и свет'], ['4–6 ч', 'то же + телевизор'], ['≈ 20 ч', 'только роутер и свет']] },
-  { id: 'power', name: 'Мощный', parts: ['inv1000', 'agm100'], w: 800, wh: 650, kind: 'AGM-аккумулятор 100 А·ч',
+  { id: 'power', name: 'Мощный', label: 'SIGMA XL-1000 (800 Вт) + AGM Outdo 100 А·ч', parts: ['inv1000', 'agm100'], w: 800, wh: 650, kind: 'AGM-аккумулятор 100 А·ч',
     facts: [['2–3 ч', 'офисный ПК с монитором'], ['≈ 1,5 ч', 'игровой ПК'], ['5–7 ч', 'газовый котёл с насосом']] },
-  { id: 'lfp', name: 'Литий', parts: ['vmh12', 'lfp200'], w: 1200, wh: 2000, kind: 'литиевая батарея LiFePO4 200 А·ч',
+  { id: 'lfp', name: 'Литий', label: 'VMH1.2k (1200 Вт) + LiFePO4 200 А·ч', parts: ['vmh12', 'lfp200'], w: 1200, wh: 2000, kind: 'литиевая батарея LiFePO4 200 А·ч',
     facts: [['10–14 ч', 'роутер, ноутбук, свет и телевизор'], ['× 3', 'запас энергии против AGM 100 А·ч'], ['в разы', 'дольше срок службы батареи']] },
 ].filter(k => k.parts.every(p => kitPart[p])).map(k => ({ ...k, items: k.parts.map(p => kitPart[p]), total: k.parts.reduce((t, p) => t + kitPart[p].p, 0) }));
 const kitOf = new Map(); for (const k of KITS) for (const x of k.items) { if (!kitOf.has(x)) kitOf.set(x, []); kitOf.get(x).push(k); }
@@ -424,7 +424,7 @@ if (KITS.length) {
   const kitWa = (k, extra = '') => `https://wa.me/${WA}?text=` + encodeURIComponent(`Здравствуйте! Хочу комплект резервного питания «${k.name}» — ${money(k.total)}: ${k.items.map(x => x.n).join(' + ')}.${extra}`);
   const kitOrder = k => esc(JSON.stringify({ items: k.items.map(x => ({ n: x.raw, p: x.p, q: 1, st: x.st ? 1 : 0 })), total: k.total, note: `Комплект «${k.name}»` }));
   const kitCard = (k, i) => `<article class="kit${i === KITS.length - 1 ? ' kit-top' : ''}" id="kit-${k.id}">
-  <div class="kit-h"><h3>${esc(k.name)}</h3><b class="kit-p">${money(k.total)}</b></div>
+  <div class="kit-h"><h3>${esc(k.name)} <small style="display:block;font:500 15px var(--f-body);color:var(--muted,var(--dmuted));margin-top:4px">${esc(k.label)}</small></h3><b class="kit-p">${money(k.total)}</b></div>
   <ul class="kit-parts">${k.items.map(x => `<li><a href="${pUrl(x)}">${esc(short(x.n, 90))}</a> <span>${money(x.p)}</span></li>`).join('')}</ul>
   <div class="kit-f">${k.facts.map(([a, b]) => `<div><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join('')}</div>
   <div class="row"><a class="btn btn-accent" target="_blank" rel="noopener" data-order="${kitOrder(k)}" href="${kitWa(k)}">Заказать в WhatsApp</a></div>
@@ -432,7 +432,7 @@ if (KITS.length) {
   const DEV = [['router', 'Wi-Fi роутер', 10, 1], ['laptop', 'Ноутбук', 45, 1], ['lamp', 'Лампа LED', 10, 2], ['tv', 'Телевизор', 80, 0], ['phone', 'Зарядка телефона', 10, 0],
     ['boiler', 'Газовый котёл с насосом', 100, 0], ['fridge', 'Холодильник', 120, 0, 1], ['cctv', 'Видеонаблюдение (регистратор + 4 камеры)', 40, 0],
     ['office', 'Офисный ПК с монитором', 220, 0], ['gaming', 'Игровой ПК с монитором', 400, 0]];
-  const KJ = JSON.stringify(KITS.map(k => ({ id: k.id, name: k.name, w: k.w, wh: k.wh, total: k.total, items: k.items.map(x => ({ n: x.raw, p: x.p, q: 1, st: x.st ? 1 : 0 })), parts: k.items.map(x => x.n) }))).replace(/</g, '\\u003c');
+  const KJ = JSON.stringify(KITS.map(k => ({ id: k.id, name: k.name, w: k.w, wh: k.wh, total: k.total, items: k.items.map(x => ({ n: x.raw, p: x.p, q: 1, st: x.st ? 1 : 0 })), parts: [k.label] }))).replace(/</g, '\\u003c');
   const DJ = JSON.stringify(DEV).replace(/</g, '\\u003c');
   const C = [['Главная', ''], ['Каталог', 'catalog.html'], [KIT_CAT, catUrl(CATS.indexOf(KIT_CAT))], ['Резервное питание', KIT_URL]].filter(c => c[1] !== undefined && !String(c[1]).includes('undefined'));
   const faq = [
