@@ -33,8 +33,10 @@ export function cpuGame(f, name) {
 // оценки FPS в FHD (грубо): упор в процессор или в видеокарту — что раньше
 // в названии корпуса есть вентиляторы (но не «без вентиляторов»)
 export const hasFans = n => /argb|rgb|\bfans?\b|вентил|[2-6]\s?[x×*]\s?120|\b[3-6]f\b|\d\s?[x×*]\s?(120|140)\s?mm/i.test(n) && !/без\s+(вентил|кулер)|no\s+fans?|w\/o\s+fans?|without\s+fans?/i.test(n);
-const fpsE = (c, g) => Math.min(c * 55, g * 75);  // CS2 / Valorant на низких-средних
-const fpsA = (c, g) => Math.min(c * 20, g * 14);  // тяжёлые игры на высоких
+// KE/KA — поправка на разрешение (1 = Full HD): в 2K/4K кадры сильнее зависят от видеокарты; CS2 и подобные меньше, тяжёлые игры больше
+let KE = 1, KA = 1;
+const fpsE = (c, g) => Math.min(c * 55, g * KE * 75);  // CS2 / Valorant на низких-средних
+const fpsA = (c, g) => Math.min(c * 20, g * KA * 14);  // тяжёлые игры на высоких
 const PROFILES = {
   esports: { name: 'киберспорт (CS2, Valorant, Dota 2)', score: (c, g) => fpsE(c, g) },
   aaa: { name: 'тяжёлые игры', score: (c, g) => fpsA(c, g) * 4 + fpsE(c, g) * 0.3 }, // + запас процессора: ровнее кадры и задел под апгрейд видеокарты
@@ -51,7 +53,8 @@ const WHITE = /white|\bwh\b|бел/;
 export function autoBuild(cat, o) {
   const prof = PROFILES[o.profile] || PROFILES.gaming;
   // разрешение: в 2K и 4K та же видеокарта даёт меньше кадров — упор смещается в неё, подбор берёт видеокарту сильнее
-  const RK = { qhd: 0.68, '4k': 0.42 }[o.res] || 1, game = prof === PROFILES.esports || prof === PROFILES.aaa || prof === PROFILES.gaming;
+  const hiRes = o.res === 'qhd' || o.res === '4k';
+  KA = o.res === 'qhd' ? 0.68 : o.res === '4k' ? 0.42 : 1; KE = o.res === 'qhd' ? 0.82 : o.res === '4k' ? 0.62 : 1;
   const B = +o.budget || 0;
   const ok = x => o.used_ok || !x.f.used;
   const S = id => (cat.bySlot[id] || []).filter(ok);
@@ -134,8 +137,9 @@ export function autoBuild(cat, o) {
       const need = C.powerNeed(b), psu = psuFor(need.rec, gpu && gpu.f.w >= 150); if (!psu) continue;
       const csx = gpu && (gpu.f.w || 0) >= 150 ? (caseFanFor[plat.mb.f.ff] || caseFanFor[''] || cs) : cs;
       const total = cpu.p + plat.mb.p + plat.ram.x.p * plat.ram.q + plat.ssd.p + (cool ? cool.p : 0) + (gpu ? gpu.p : 0) + psu.p + csx.p;
-      const gT = (gpu ? gpu.f.tier : 0.4) * (game ? RK : 1); // встроенная графика (UHD 630 и т.п.): CS2 ~30 fps на минимальных
-      if (gpu && gpu.f.tier >= 3.5 && cpuG < Math.min(5, gpu.f.tier * 0.95)) continue; // по настоящей силе видеокарты, не по разрешению: слабый процессор с топовой картой не продаём и в 4K // процессор слабоват для такой видеокарты — упрётся в него
+      const gT = gpu ? gpu.f.tier : 0.4; // встроенная графика (UHD 630 и т.п.): CS2 ~30 fps на минимальных
+      if (gpu && gT >= 3.5 && cpuG < Math.min(5, gT * 0.95)) continue;
+      if (hiRes && gpu && gT >= 5 && cpuG < 5.5) continue; // в 2K/4K с мощной видеокартой — не меньше 6 современных ядер, иначе рывки в тяжёлых играх // процессор слабоват для такой видеокарты — упрётся в него
       if (total < cheapestTotal) cheapestTotal = total; // «минимум» — только из сборок, которые программа и правда предложила бы
       if (B && total > left) continue;
       // игровой профиль, а видеокарта в бюджет не влезла: все варианты упираются во встроенную графику —
@@ -163,5 +167,5 @@ export function autoBuild(cat, o) {
   const build = {}; for (const [id, x] of Object.entries(best.parts)) if (x) build[id] = x.k;
   if (mon) build.mon = mon.k;
   build.ram_qty = best.ramQ;
-  return { ok: true, build, total: best.total + (mon ? mon.p : 0), profile: prof.name, res: RK < 1 && game ? o.res : 'fhd', fps: { esports: best.fpsE, aaa: best.fpsA } };
+  return { ok: true, build, total: best.total + (mon ? mon.p : 0), profile: prof.name, res: hiRes ? o.res : 'fhd', fps: { esports: best.fpsE, aaa: best.fpsA } };
 }
