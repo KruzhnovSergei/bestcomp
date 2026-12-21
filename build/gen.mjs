@@ -422,6 +422,13 @@ if (items.length >= 1000) {
   let prevSm = {}; try { const r = await fetch(SITE + '/sitemap-state.json', { signal: AbortSignal.timeout(15000) }); if (r.ok) prevSm = await r.json(); } catch (e) {}
   for (const u of Object.keys(prevSm)) if (u.startsWith('p/') && !memo[u] && !cur.has(u)) memo[u] = { seen: today, seed: 1 };
   for (const u of [...Object.keys(prevSm), ...seed]) if (u.startsWith('c/') && !memo[u] && !fs.existsSync(path.join(OUT, u))) memo[u] = { seen: today, cat: 1 };
+  // тот же товар у другого поставщика: все «модельные» слова (с цифрами) совпадают и названия похожи
+  const toks = t => String(t).replace(/^p\//, '').replace(/\.html$/, '').replace(/-[a-z0-9]{6}x*$/, '').split('-').filter(w => w.length > 1);
+  const live = items.filter(x => !x.main || x.main === x).map(x => ({ x, t: new Set(toks(x.s)) }));
+  const sameModel = u => { const t = toks(u), mod = t.filter(w => /\d/.test(w) && w.length >= 3); if (mod.length < 1) return null;
+    let best = null, bs = 0; for (const c of live) { if (!mod.every(w => c.t.has(w))) continue;
+      const inter = t.filter(w => c.t.has(w)).length, j = inter / (t.length + c.t.size - inter); if (j > bs) { bs = j; best = c.x; } }
+    return bs >= 0.6 ? best : null; };
   const redirect = (from, to, name) => write(from, `<!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><title>${esc(name)} — Bestcomp</title>
 <link rel="canonical" href="${SITE}/${to}"><meta http-equiv="refresh" content="0; url=/${to}">
@@ -438,7 +445,8 @@ if (items.length >= 1000) {
       redirect(u, fs.existsSync(path.join(OUT, parent)) && parent !== u ? parent : 'catalog.html', 'Раздел каталога'); nCat++; continue;
     }
     const suf = u.replace(/\.html$/, '').replace(/x+$/, '').slice(-6), twin = bySuf.get(suf);
-    if (twin) { redirect(u, pUrl(twin), twin.n); nRe++; continue; }
+    const same = twin || sameModel(u);
+    if (same) { redirect(u, pUrl(same), same.n); nRe++; continue; }
     // данных о товаре нет (был в индексе до того, как мы начали запоминать) — ведём в его раздел по разметке бота
     if (!m.n) { const v = CLS[suf], cs = v && CODES.get(v[0]); if (cs) { const ci = CATS.indexOf(cs[0]); if (ci >= 0) { const to = cs[1] && fs.existsSync(path.join(OUT, subUrl(ci, cs[1]))) ? subUrl(ci, cs[1]) : catUrl(ci); redirect(u, to, cs[1] || cs[0]); nCat++; } } continue; }
     // страница «Нет в наличии»
