@@ -76,6 +76,19 @@ function whoOf(req, body) {
   const ref = String(body.ref || '').replace(/^https?:\/\//, '').slice(0, 200);
   return { dev, geo, ip: String(req.headers.get('cf-connecting-ip') || '').slice(0, 60), ref };
 }
+// нажатия кнопок заказа: пишутся в тот же журнал (aichats) как отметка без вопроса и ответа, turn = -1
+const CLICKS = { wa: 'нажал WhatsApp', tg: 'нажал Telegram', form: 'открыл заявку', order: 'отправил заявку', cfg: 'открыл конфигуратор' };
+async function saveClick(env, cid, what, page) {
+  const P = env.FS_PROJECT, K = env.FS_API_KEY || FS_WEB_KEY; if (!P || !K) return;
+  const rec = { cid, page, turn: -1, q: '', a: '', total: 0, parts: [], cards: [], flags: [what], steps: 'клик', model: '', cfg: '' };
+  if (env.LIM) { try { await env.LIM.get(env.LIM.idFromName('global')).logChat({ ...rec, at: new Date().toISOString() }); } catch (e) {} }
+  try {
+    const id = crypto.randomUUID().replace(/-/g, '').slice(0, 20), name = `projects/${P}/databases/(default)/documents/aichats/${id}`;
+    const r = await fetch(`https://firestore.googleapis.com/v1/projects/${P}/databases/(default)/documents:commit?key=${K}`, { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ writes: [{ update: { name, fields: Object.fromEntries(Object.entries(rec).map(([k, x]) => [k, fv(x)])) }, updateTransforms: [{ fieldPath: 'at', setToServerValue: 'REQUEST_TIME' }], currentDocument: { exists: false } }] }) });
+    if (!r.ok) console.log('click', r.status, (await r.text()).slice(0, 300));
+  } catch (e) { console.log('click error', String(e && e.message || e)); }
+}
 async function saveChat(env, cat, body, messages, out, err, who) {
   if (/^deploycheck/.test(String(body.cid || ''))) return; // проверка после выкладки — не клиент
   const P = env.FS_PROJECT, K = env.FS_API_KEY || FS_WEB_KEY; if (!P || !K) return;
@@ -131,6 +144,12 @@ export default {
       return json(await env.LIM.get(env.LIM.idFromName('global')).chats(new Date(Date.now() - hrs * 3600e3).toISOString(), url.searchParams.get('limit')), 200, h);
     }
     if (url.pathname === '/stats' && env.LIM) { try { return json(await env.LIM.get(env.LIM.idFromName('global')).stats(new Date(Date.now() + 6 * 3600e3).toISOString().slice(0, 10)), 200, h); } catch (e) { return json({ error: String(e.message || e) }, 500, h); } }
+    if (req.method === 'POST' && url.pathname === '/click') { // клиент консультанта нажал кнопку заказа — отметка в журнале разговоров
+      let b = {}; try { b = JSON.parse(await req.text()); } catch (e) {}
+      const what = CLICKS[b.what], cid = String(b.cid || '').replace(/[^a-z0-9]/gi, '').slice(0, 40);
+      if (what && cid.length >= 6) ctx.waitUntil(saveClick(env, cid, what, String(b.page || '').slice(0, 120)));
+      return json({ ok: true }, 200, h);
+    }
     if (req.method !== 'POST' || url.pathname !== '/chat') return json({ error: 'not found' }, 404, h);
     const ip = req.headers.get('cf-connecting-ip') || 'x';
     if (env.RL) { const { success } = await env.RL.limit({ key: ip }); if (!success) return json({ error: 'Слишком много запросов — подождите минуту.' }, 429, h); }

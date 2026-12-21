@@ -47,7 +47,14 @@
         :'<h2 style="margin:0 0 8px">Не удалось отправить</h2>Проверьте интернет и попробуйте ещё раз — или позвоните нам: <a href="tel:+996707198806">+996 707 198 806</a>.<div class="row2" style="margin-top:14px"><button class="btn btn-line btn-lg" type="button" data-close>Закрыть</button></div>';
       if(no){d.innerHTML=html;d.hidden=false;root.querySelector('.stage').style.display='none';root.querySelector('#bcOrdH').hidden=true}else{go.disabled=false;er.innerHTML=html.replace(/<h2[^>]*>.*?<\/h2>/,'').replace(/<div class="row2".*$/,'')}};
     try{if(!window.firebase)throw 0;if(!firebase.apps.length)firebase.initializeApp(window.SK_CONFIG.firebase);var ref=firebase.firestore().collection('siteorders').doc();var no='С-'+ref.id.slice(-5).toUpperCase();
-      ref.set({at:firebase.firestore.FieldValue.serverTimestamp(),name:nm.slice(0,80),phone:ph.slice(0,30),comment:comment,items:items,total:Math.round(total)||0,st:'new'}).then(function(){done(no)},function(e){console.warn('order',e);done('')})}catch(e){done('')}}
+      ref.set({at:firebase.firestore.FieldValue.serverTimestamp(),name:nm.slice(0,80),phone:ph.slice(0,30),comment:comment,items:items,total:Math.round(total)||0,st:'new'}).then(function(){track('order');done(no)},function(e){console.warn('order',e);done('')})}catch(e){done('')}}
+  // отметка для журнала консультанта: клиент, который общался с консультантом, нажал кнопку заказа
+  var sent={};function track(what){try{var cid=localStorage.getItem('bc_cid'),ai=window.SK_CONFIG&&SK_CONFIG.ai;if(!cid||!ai||sent[what])return;sent[what]=1;
+    var body=JSON.stringify({cid:cid,what:what,page:location.pathname});if(navigator.sendBeacon&&navigator.sendBeacon(ai+'/click',body))return;fetch(ai+'/click',{method:'POST',body:body,keepalive:true}).catch(function(){})}catch(e){}}
+  window.BC_TRACK=track;
+  document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('a,button');if(!t)return;
+    if(t.matches('[data-tg]'))track('tg');else if(t.matches('a[href*="wa.me/"]'))track('wa');else if(t.matches('[data-order-btn]'))track('form');
+    else if(t.matches('a[href*="configurator.html"]')&&t.closest('#ai'))track('cfg')},true);
   window.BC_ORDER={open:open};
   function fromWa(w){var d=w.getAttribute('data-order');if(d){try{return JSON.parse(d)}catch(e){}}
     var t='';try{t=new URL(w.href,location.href).searchParams.get('text')||''}catch(e){}
