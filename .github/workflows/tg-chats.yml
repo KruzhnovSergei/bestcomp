@@ -19,7 +19,10 @@ jobs:
           if [ -z "$T" ]; then echo "Нет секрета TG_BOT_TOKEN"; exit 1; fi
           echo "Бот:"; curl -s "https://api.telegram.org/bot$T/getMe" | jq -c '.result | {username, first_name}'
           echo "Кто писал боту:"
-          curl -s "https://api.telegram.org/bot$T/getUpdates" | jq -r '[.result[] | (.message // .my_chat_member) | select(.chat) | .chat] | unique_by(.id)[] | "\(.id)  \(.first_name // "") \(.last_name // "") @\(.username // "-")"'
+          curl -s "https://api.telegram.org/bot$T/getWebhookInfo" | jq -c '.result | {url, pending_update_count}'
+          U=$(curl -s "https://api.telegram.org/bot$T/getUpdates?allowed_updates=%5B%22message%22%2C%22my_chat_member%22%5D")
+          echo "$U" | jq -c '{ok, n: (.result|length), description}'
+          echo "$U" | jq -r '[.result[] | (.message // .my_chat_member) | select(.chat) | .chat] | unique_by(.id)[] | "\(.id)  \(.first_name // "") \(.last_name // "") @\(.username // "-")"'
           if [ "$TEST" = yes ]; then
             C=$(grep -oP '^TG_CHATS\s*=\s*"\K[^"]*' ai/wrangler.toml)
             for id in ${C//,/ }; do curl -s -X POST "https://api.telegram.org/bot$T/sendMessage" -d chat_id=$id --data-urlencode "text=Проверка: сюда будут приходить заявки с сайта bestcomp.kg" | jq -c '{ok, description}'; done
