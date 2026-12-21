@@ -400,11 +400,25 @@ inject('index.html', h => h.replace('<section class="sec dark" id="contacts">', 
 const catNavNew = `<section class="s wrap" id="cats"><div class="s-h"><h2 class="disp">Разделы каталога</h2><a class="mono" href="catalog.html" style="color:var(--a2)">Весь каталог →</a></div><nav class="catl" aria-label="Разделы каталога">${catLinks.join('')}</nav></section>`;
 inject('index.html', h => h.replace('<section class="s wrap" id="contacts">', catNavNew + '\n<section class="s wrap" id="contacts">'));
 
-// карта сайта
+// карта сайта. lastmod — день, когда страница последний раз реально изменилась (цена, наличие, текст), а не день сборки:
+// иначе все адреса каждый раз «новые», и Google перестаёт верить этой дате. Прошлые отпечатки страниц берём
+// с опубликованного сайта (sitemap-state.json), новые кладём рядом.
 const day = AT.slice(0, 10);
+const { createHash } = await import('node:crypto');
+let prevSt = {};
+try { const r = await fetch(SITE + '/sitemap-state.json', { signal: AbortSignal.timeout(15000) }); if (r.ok) prevSt = await r.json(); } catch (e) { console.log('sitemap-state: прошлого нет —', String(e.message || e)); }
+const dStr = ruDate(AT), newSt = {}; let changed = 0;
+for (const [u] of urls) {
+  const f = path.join(OUT, u || 'index.html'); let h = '';
+  try { h = createHash('sha1').update(fs.readFileSync(f, 'utf8').split(dStr).join('')).digest('hex').slice(0, 12); } catch (e) {}
+  const p = prevSt[u], same = p && p[0] === h && h;
+  newSt[u] = [h, same ? p[1] : day]; if (!same) changed++;
+}
+write('sitemap-state.json', JSON.stringify(newSt));
 write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${urls.map(([u, pr]) => `  <url><loc>${SITE}/${u}</loc><lastmod>${day}</lastmod><priority>${pr.toFixed(1)}</priority></url>`).join('\n')}
+${urls.map(([u, pr]) => `  <url><loc>${SITE}/${u}</loc><lastmod>${newSt[u][1]}</lastmod><priority>${pr.toFixed(1)}</priority></url>`).join('\n')}
 </urlset>
 `);
+console.log(`Карта сайта: изменилось ${changed} из ${urls.length} страниц (у остальных прежняя дата)`);
 console.log(`Готово: ${items.length} товаров (${dupN} дублей объединены, ${imgN} с фото), ${catLinks.length} категорий, ${pcs.length} ПК, ${urls.length} адресов в sitemap.xml`);
