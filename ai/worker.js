@@ -76,6 +76,25 @@ function whoOf(req, body) {
   const ref = String(body.ref || '').replace(/^https?:\/\//, '').slice(0, 200);
   return { dev, geo, ip: String(req.headers.get('cf-connecting-ip') || '').slice(0, 60), ref };
 }
+// уведомление о заявке менеджерам в Telegram (бот; токен — секрет TG_BOT_TOKEN, кому слать — TG_CHATS в wrangler.toml)
+const tgEsc = t => String(t || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+async function tgOrder(env, b, who) {
+  const NF = new Intl.NumberFormat('ru-RU'), items = (Array.isArray(b.items) ? b.items : []).slice(0, 20);
+  const digits = String(b.phone).replace(/\D/g, '');
+  const L = [`🛒 <b>Заявка ${tgEsc(b.no)}</b> с сайта bestcomp.kg`, '', `📞 <b>${tgEsc(String(b.phone).slice(0, 30))}</b>${b.name ? ' — ' + tgEsc(String(b.name).slice(0, 80)) : ''}`,
+    `<a href="https://wa.me/${digits.length === 9 ? '996' + digits : digits}">Написать в WhatsApp</a>`];
+  if (b.comment) L.push('', '💬 ' + tgEsc(String(b.comment).slice(0, 600)));
+  if (items.length) { L.push(''); for (const x of items) L.push(`• ${tgEsc(String(x.n || '').slice(0, 300))}${+x.q > 1 ? ' ×' + (+x.q) : ''}${+x.p ? ' — ' + NF.format(+x.p) + ' сом' : ''}`); }
+  if (+b.total) L.push('', `<b>Итого: ${NF.format(Math.round(+b.total))} сом</b>`);
+  L.push('', `<i>${tgEsc([who.dev, who.geo, b.page && 'стр. ' + String(b.page).slice(0, 60)].filter(Boolean).join(' · '))}</i>`);
+  const text = L.join('\n').slice(0, 4000);
+  for (const chat of String(env.TG_CHATS).split(',').map(x => x.trim()).filter(Boolean)) {
+    try {
+      const r = await fetch(`https://api.telegram.org/bot${env.TG_BOT_TOKEN}/sendMessage`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ chat_id: chat, text, parse_mode: 'HTML', disable_web_page_preview: true }) });
+      if (!r.ok) console.log('tg', chat, r.status, (await r.text()).slice(0, 200));
+    } catch (e) { console.log('tg error', String(e && e.message || e)); }
+  }
+}
 // нажатия кнопок заказа: пишутся в тот же журнал (aichats) как отметка без вопроса и ответа, turn = -1
 const CLICKS = { wa: 'нажал WhatsApp', tg: 'нажал Telegram', form: 'открыл заявку', order: 'отправил заявку', cfg: 'открыл конфигуратор' };
 async function saveClick(env, cid, what, page) {
@@ -144,6 +163,16 @@ export default {
       return json(await env.LIM.get(env.LIM.idFromName('global')).chats(new Date(Date.now() - hrs * 3600e3).toISOString(), url.searchParams.get('limit')), 200, h);
     }
     if (url.pathname === '/stats' && env.LIM) { try { return json(await env.LIM.get(env.LIM.idFromName('global')).stats(new Date(Date.now() + 6 * 3600e3).toISOString().slice(0, 10)), 200, h); } catch (e) { return json({ error: String(e.message || e) }, 500, h); } }
+    if (req.method === 'POST' && url.pathname === '/notify') { // заявка с сайта записана в базу — сообщить менеджеру в Telegram
+      let b = {}; try { b = JSON.parse(await req.text()); } catch (e) {}
+      const ok = /^С-[A-Z0-9]{5}$/.test(String(b.no || '')) && String(b.phone || '').replace(/\D/g, '').length >= 7;
+      if (ok && env.TG_BOT_TOKEN && env.TG_CHATS) {
+        const day = new Date(Date.now() + 6 * 3600e3).toISOString().slice(0, 10), ip = req.headers.get('cf-connecting-ip') || '';
+        let over = ''; try { if (env.LIM) over = await env.LIM.get(env.LIM.idFromName('global')).hit(day, [['ordall', 200], ['ord:' + await sha(ip), 10]]); } catch (e) {}
+        if (!over) ctx.waitUntil(tgOrder(env, b, whoOf(req, b)));
+      }
+      return json({ ok: true }, 200, h);
+    }
     if (req.method === 'POST' && url.pathname === '/click') { // клиент консультанта нажал кнопку заказа — отметка в журнале разговоров
       let b = {}; try { b = JSON.parse(await req.text()); } catch (e) {}
       const what = CLICKS[b.what], cid = String(b.cid || '').replace(/[^a-z0-9]/gi, '').slice(0, 40);

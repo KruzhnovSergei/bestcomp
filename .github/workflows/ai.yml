@@ -20,6 +20,7 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           QWEN_API_KEY: ${{ secrets.QWEN_API_KEY }}
+          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then echo "Нет секретов CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID — пропускаю"; exit 0; fi
           cd ai
@@ -35,6 +36,7 @@ jobs:
           echo "Поддомен workers.dev: $SUB"
           npx --yes wrangler@4 deploy 2>&1 | tee deploy.log
           printf '%s' "$GEMINI_API_KEY" | npx --yes wrangler@4 secret put GEMINI_API_KEY
+          if [ -n "$TG_BOT_TOKEN" ]; then printf '%s' "$TG_BOT_TOKEN" | npx --yes wrangler@4 secret put TG_BOT_TOKEN; fi
           if [ -n "$QWEN_API_KEY" ]; then printf '%s' "$QWEN_API_KEY" | npx --yes wrangler@4 secret put AI_API_KEY; fi
           # ключ к журналу разговоров: выводится из секрета Cloudflare, нигде не печатается
           printf 'bestcomp-log:%s' "$CLOUDFLARE_API_TOKEN" | sha256sum | cut -c1-48 | tr -d '\n' | npx --yes wrangler@4 secret put LOG_KEY
