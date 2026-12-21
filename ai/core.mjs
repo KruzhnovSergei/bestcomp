@@ -17,6 +17,7 @@ const MAX_TURNS = 8;           // запросов к модели на один
 const PER_SLOT = { cpu: 36, gpu: 36, mb: 22, ram: 18, ssd: 14, cooler: 14, psu: 16, case: 18, mon: 16 };           // позиций каждого шага в «витрине» для модели
 
 // ---------- каталог ----------
+const RESL = { fhd: 'Full HD', qhd: '2K (1440p)', '4k': '4K' };
 export function indexLaptops(json) {
   const items = (json && json.items || []).filter(x => x && x.k && x.f && x.p > 0);
   return { items, byK: new Map(items.map(x => [x.k, x])) };
@@ -206,6 +207,7 @@ const TOOLS = [
       profile: { type: 'string', enum: ['esports', 'aaa', 'gaming', 'work', 'render3d', 'office'], description: 'esports — CS2, Valorant, Dota 2, Fortnite, PUBG на высокий FPS; aaa — тяжёлые игры на высоких (Cyberpunk, GTA 5, Warzone, RDR2, Stalker 2, Battlefield 6); gaming — игры вообще/разные, а также нетяжёлые Minecraft, Roblox, EA FC 26 (футбол), Мир танков; work — монтаж видео, стримы, программирование; render3d — 3D-моделирование, Blender, 3ds Max, рендер, архитектурная визуализация (важна видеокарта) тяжёлое; office — офис, 1С, учёба, интернет' },
       budget: { type: 'number', description: 'бюджет в сомах на всё, что подбираем (включая монитор, если он нужен)' },
       monitor: { type: 'string', enum: ['none', 'fhd', 'fhd144', 'qhd'], description: 'монитор: none — не нужен (по умолчанию; ставь другое ТОЛЬКО если клиент сам попросил монитор); fhd — обычный Full HD; fhd144 — игровой 144+ Гц; qhd — 2K' },
+      res: { type: 'string', enum: ['fhd', 'qhd', '4k'], description: 'разрешение для игр: fhd — Full HD 1080p (по умолчанию), qhd — 2K 1440p, 4k — 4K 2160p. Ставь qhd/4k, только если клиент сам назвал 2K/1440p/4K' },
       case_color: { type: 'string', enum: ['any', 'white'], description: 'цвет корпуса' },
       used_ok: { type: 'boolean', description: 'клиент согласен на б/у детали' },
       ram_gb: { type: 'number', description: 'нужный объём памяти, ГБ (0 — по задаче)' },
@@ -456,11 +458,12 @@ async function consult1(env, cat, messages, build) {
           log.push('подбор с недоступной видеокартой — отклонён'); results.push({ result: { name, id: p.call.id, text } }); continue;
         }
         if (prevPurpose && prevPurpose !== 'game' && /^(gaming|aaa|esports)$/.test(args.profile || '')) { log.push(`профиль ${args.profile} → ${prevPurpose} (задача названа раньше)`); args.profile = prevPurpose; }
-        const ao = { ...args, used_ok: allowUsed && !!args.used_ok, monitor: wantMon ? (args.monitor === 'none' || !args.monitor ? (monHz > 144 ? 'fhd144' : 'fhd') : args.monitor) : 'none', monitor_hz: monHz, monitor_inch: monInch };
+        const resU = [...userMsgs].reverse().map(t => /(^|[^a-zа-яё0-9])(4\s?[kк]|2160p?|uhd)([^a-zа-яё0-9]|$)/i.test(t) ? '4k' : /(^|[^a-zа-яё0-9])(2\s?[kк]|1440p?|qhd)([^a-zа-яё0-9]|$)/i.test(t) ? 'qhd' : /full\s?hd|fhd|1080p?/i.test(t) ? 'fhd' : '').find(Boolean);
+        const ao = { ...args, res: args.res && args.res !== 'fhd' ? args.res : resU || 'fhd', used_ok: allowUsed && !!args.used_ok, monitor: wantMon ? (args.monitor === 'none' || !args.monitor ? (monHz > 144 ? 'fhd144' : 'fhd') : args.monitor) : 'none', monitor_hz: monHz, monitor_inch: monInch };
         const r = autoBuild(cat, ao);
         if (r.ok) {
           const v = validate(cat, { ...r.build, budget: 0 }, { allowUsed: true }); auto = { r, v };
-          text = `Лучший вариант (${r.profile}) за ${money(r.total)}:\n` + buildLines(v.b) + `\nОриентировочно (FHD): CS2/Valorant в среднем ~${r.fps.esports} fps на низких-средних (в тяжёлые моменты ниже), тяжёлые игры ~${r.fps.aaa} fps на высоких. Это грубая оценка ±20%.\nЧтобы показать клиенту, вызови propose_build с этими ключами (ram_qty: ${r.build.ram_qty}); можешь заменить отдельные детали по пожеланиям клиента.`;
+          text = `Лучший вариант (${r.profile}) за ${money(r.total)}:\n` + buildLines(v.b) + `\nОриентировочно (${RESL[r.res] || 'FHD'}): CS2/Valorant в среднем ~${r.fps.esports} fps на низких-средних (в тяжёлые моменты ниже), тяжёлые игры ~${r.fps.aaa} fps на высоких. Это грубая оценка ±20%.\nЧтобы показать клиенту, вызови propose_build с этими ключами (ram_qty: ${r.build.ram_qty}); можешь заменить отдельные детали по пожеланиям клиента.`;
           log.push(`подбор ${args.profile} ${money(+args.budget || 0)} → ${money(r.total)}`);
           // заметная часть бюджета не потрачена: значит, мощнее в эти деньги не собрать — пусть консультант честно скажет, сколько стоит следующий шаг
           const B0 = +args.budget || 0;
@@ -528,12 +531,12 @@ async function consult1(env, cat, messages, build) {
     try {
       const h2 = hist.slice(0, nClient).map(m => ({ role: m.role, parts: m.parts.map(p => ({ text: p.text })) }));
       h2.push({ role: 'model', parts: [{ text: 'Подбираю сборку.' }] });
-      h2.push({ role: 'user', parts: [{ text: `[Служебное] Программа подобрала сборку:\n${buildLines(auto.v.b)}\nИтого ${money(auto.r.total)}. Оценка среднего FPS (FHD): CS2 ~${auto.r.fps.esports}, тяжёлые игры ~${auto.r.fps.aaa}. Напиши клиенту ответ про эту сборку (3–5 предложений): почему она подходит под его задачу и ориентировочный FPS диапазоном.` }] });
+      h2.push({ role: 'user', parts: [{ text: `[Служебное] Программа подобрала сборку:\n${buildLines(auto.v.b)}\nИтого ${money(auto.r.total)}. Оценка среднего FPS (${RESL[auto.r.res] || 'FHD'}): CS2 ~${auto.r.fps.esports}, тяжёлые игры ~${auto.r.fps.aaa}. Напиши клиенту ответ про эту сборку (3–5 предложений): почему она подходит под его задачу и ориентировочный FPS диапазоном.` }] });
       const { parts } = await call(env, system, h2, true);
       const out = { ...auto.r.build }, reply = parts.map(p => p.text || '').join('').replace(/\*\*/g, '').trim();
       log.push('показан вариант auto_build');
       const g = auto.v.b.gpu ? auto.v.b.gpu.x.n.replace(/^(видеокарта|vga( card)?)\s*/i, '').slice(0, 40) : 'встроенная графика';
-      const canned = `Подобрал сборку за ${money(auto.r.total)}: ${auto.v.b.cpu.x.n.replace(/^(процессор|cpu)\s*/i, '').slice(0, 40)}, ${g}.${auto.v.b.gpu ? ` Ориентировочно в Full HD: CS2 — в среднем около ${auto.r.fps.esports} fps (в напряжённые моменты ниже), тяжёлые игры — около ${auto.r.fps.aaa} fps на высоких.` : ''}`;
+      const canned = `Подобрал сборку за ${money(auto.r.total)}: ${auto.v.b.cpu.x.n.replace(/^(процессор|cpu)\s*/i, '').slice(0, 40)}, ${g}.${auto.v.b.gpu ? ` Ориентировочно в ${RESL[auto.r.res] || 'Full HD'}: CS2 — в среднем около ${auto.r.fps.esports} fps (в напряжённые моменты ниже), тяжёлые игры — около ${auto.r.fps.aaa} fps на высоких.` : ''}`;
       return { reply: reply && reply.length > 40 && !/^[{\[]/.test(reply) ? reply : canned, build: out, total: auto.r.total, warns: auto.v.warns, tokens, cached, log };
     } catch (e) {}
   }

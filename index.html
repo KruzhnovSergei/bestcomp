@@ -292,6 +292,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 36px;justify-content:space-bet
       <p class="muted" style="margin:0;font-size:19px;max-width:540px">Выбери игру или задачу и напиши бюджет — ИИ подберёт железо из нашего каталога (<span id="cnt">тысячи</span> товаров) и покажет примерный FPS. Мастер соберёт бесплатно.</p>
       <div style="display:flex;flex-direction:column;gap:10px">
         <div class="chips" id="chG"><span>ИГРЫ</span></div>
+        <div class="chips" id="chR"><span>РАЗРЕШЕНИЕ</span></div>
         <div class="chips" id="chW"><span>ЗАДАЧИ</span></div>
       </div>
       <form class="card ask" id="askF">
@@ -478,11 +479,17 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 36px;justify-content:space-bet
   const WORKS=[['Монтаж видео','компьютер для монтажа видео'],['Стриминг','компьютер для игр и стримов'],['Офис и учёба','компьютер для офиса и учёбы'],['3D и дизайн','компьютер для 3D и дизайна'],['Ноутбук','ноутбук']];
   let task=null;
   const chip=(n,q,w)=>`<button class="chip${w?' w':''}" type="button" aria-pressed="false" data-q="${esc(q)}">${esc(n)}</button>`;
-  $('chG').insertAdjacentHTML('beforeend',GAMES.map(g=>chip(g,'игровой компьютер для '+g+' в Full HD')).join(''));
+  // разрешение для игр: Full HD по умолчанию; в 2K и 4K подбор берёт видеокарту сильнее
+  const RES=[['Full HD','в Full HD','FHD'],['2K','в 2K (1440p)','2K'],['4K','в 4K','4K']];let res=0;
+  const gq=g=>'игровой компьютер для '+g+' '+RES[res][1];
+  $('chG').insertAdjacentHTML('beforeend',GAMES.map(g=>chip(g,gq(g))).join(''));
+  $('chR').insertAdjacentHTML('beforeend',RES.map((r,i)=>`<button class="chip r" type="button" aria-pressed="${i===0}" data-r="${i}">${r[0]}</button>`).join(''));
   $('chW').insertAdjacentHTML('beforeend',WORKS.map(w=>chip(w[0],w[1],1)).join(''));
-  document.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{const on=b.getAttribute('aria-pressed')!=='true';
-    document.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed',on);
-    task=on?{n:b.textContent,q:b.dataset.q}:null;$('plT').textContent=task?task.n+(b.classList.contains('w')?'':' · FHD'):'Выберите игру или задачу';
+  document.querySelectorAll('.chip.r').forEach(b=>b.onclick=()=>{res=+b.dataset.r;document.querySelectorAll('.chip.r').forEach(x=>x.setAttribute('aria-pressed',x===b));
+    if(task&&task.g){task.q=gq(task.n);$('plT').textContent=task.n+' · '+RES[res][2]}});
+  document.querySelectorAll('.chip:not(.r)').forEach(b=>b.onclick=()=>{const on=b.getAttribute('aria-pressed')!=='true';
+    document.querySelectorAll('.chip:not(.r)').forEach(x=>x.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed',on);
+    const g=!b.classList.contains('w');task=on?{n:b.textContent,q:g?gq(b.textContent):b.dataset.q,g}:null;$('plT').textContent=task?task.n+(g?' · '+RES[res][2]:''):'Выберите игру или задачу';
     $('plB').textContent=task?'Укажите бюджет':'ИИ-подбор';$('askQ').focus()});
 
   // ---- ИИ-подбор ----

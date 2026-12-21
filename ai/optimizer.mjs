@@ -50,6 +50,8 @@ const WHITE = /white|\bwh\b|бел/;
 
 export function autoBuild(cat, o) {
   const prof = PROFILES[o.profile] || PROFILES.gaming;
+  // разрешение: в 2K и 4K та же видеокарта даёт меньше кадров — упор смещается в неё, подбор берёт видеокарту сильнее
+  const RK = { qhd: 0.68, '4k': 0.42 }[o.res] || 1, game = prof === PROFILES.esports || prof === PROFILES.aaa || prof === PROFILES.gaming;
   const B = +o.budget || 0;
   const ok = x => o.used_ok || !x.f.used;
   const S = id => (cat.bySlot[id] || []).filter(ok);
@@ -132,7 +134,7 @@ export function autoBuild(cat, o) {
       const need = C.powerNeed(b), psu = psuFor(need.rec, gpu && gpu.f.w >= 150); if (!psu) continue;
       const csx = gpu && (gpu.f.w || 0) >= 150 ? (caseFanFor[plat.mb.f.ff] || caseFanFor[''] || cs) : cs;
       const total = cpu.p + plat.mb.p + plat.ram.x.p * plat.ram.q + plat.ssd.p + (cool ? cool.p : 0) + (gpu ? gpu.p : 0) + psu.p + csx.p;
-      const gT = gpu ? gpu.f.tier : 0.4; // встроенная графика (UHD 630 и т.п.): CS2 ~30 fps на минимальных
+      const gT = (gpu ? gpu.f.tier : 0.4) * (game ? RK : 1); // встроенная графика (UHD 630 и т.п.): CS2 ~30 fps на минимальных
       if (gpu && gT >= 3.5 && cpuG < Math.min(5, gT * 0.95)) continue; // процессор слабоват для такой видеокарты — упрётся в него
       if (total < cheapestTotal) cheapestTotal = total; // «минимум» — только из сборок, которые программа и правда предложила бы
       if (B && total > left) continue;
@@ -161,5 +163,5 @@ export function autoBuild(cat, o) {
   const build = {}; for (const [id, x] of Object.entries(best.parts)) if (x) build[id] = x.k;
   if (mon) build.mon = mon.k;
   build.ram_qty = best.ramQ;
-  return { ok: true, build, total: best.total + (mon ? mon.p : 0), profile: prof.name, fps: { esports: best.fpsE, aaa: best.fpsA } };
+  return { ok: true, build, total: best.total + (mon ? mon.p : 0), profile: prof.name, res: RK < 1 && game ? o.res : 'fhd', fps: { esports: best.fpsE, aaa: best.fpsA } };
 }
