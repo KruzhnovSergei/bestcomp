@@ -400,6 +400,74 @@ inject('index.html', h => h.replace('<section class="sec dark" id="contacts">', 
 const catNavNew = `<section class="s wrap" id="cats"><div class="s-h"><h2 class="disp">Разделы каталога</h2><a class="mono" href="catalog.html" style="color:var(--a2)">Весь каталог →</a></div><nav class="catl" aria-label="Разделы каталога">${catLinks.join('')}</nav></section>`;
 inject('index.html', h => h.replace('<section class="s wrap" id="contacts">', catNavNew + '\n<section class="s wrap" id="contacts">'));
 
+// ---------- товары, которые пропали из прайсов, и старые адреса разделов ----------
+// Чтобы Google не терял уже найденные страницы: 90 дней после исчезновения по старому адресу
+//  • тот же товар под новым адресом (переименован) → переадресация на него;
+//  • товар пропал → страница «Нет в наличии» с последней ценой и похожими товарами в наличии (в карту сайта не идёт);
+//  • старый подраздел → переадресация на раздел.
+// Память о товарах (название, цена, раздел, день, когда видели) хранится на самом сайте: p-memo.json.
+// Если каталог пришёл подозрительно пустым (сбой базы) — блок пропускается, чтобы не объявить пропавшим всё.
+if (items.length >= 1000) {
+  const KEEP = 90, today = AT.slice(0, 10), age = d => (Date.parse(today) - Date.parse(d)) / 864e5;
+  let memo = {};
+  try { const r = await fetch(SITE + '/p-memo.json', { signal: AbortSignal.timeout(15000) }); if (r.ok) memo = await r.json(); } catch (e) { console.log('p-memo: прошлой нет —', String(e.message || e)); }
+  const seed = (() => { try { return fs.readFileSync(path.join(ROOT, 'build', 'seed-indexed.txt'), 'utf8').split('\n').map(x => x.trim()).filter(x => x && !x.startsWith('#')); } catch (e) { return []; } })();
+  const inSm = new Set(urls.map(u => u[0])), cur = new Map(items.map(x => [pUrl(x), x]));
+  const bySuf = new Map(); for (const x of items) { const k = h6(String(x.raw)); if (!bySuf.has(k) || (x.main && x.main === x)) bySuf.set(k, x.main || x); }
+  // запомнить товары, которые стоит беречь: в карте сайта или уже в индексе Google
+  for (const [u, x] of cur) if ((inSm.has(u) || seed.includes(u)) && (!x.main || x.main === x))
+    memo[u] = { n: x.n, p: x.p, cat: x.cat, sub: x.sub || '', img: x.img || '', st: x.st ? 1 : 0, seen: today };
+  for (const u of seed) if (!memo[u] && !cur.has(u) && !fs.existsSync(path.join(OUT, u))) memo[u] = { seen: today, seed: 1 };
+  // старые разделы: были в прошлой карте сайта (sitemap-state) или в индексе, а теперь страницы нет
+  let prevSm = {}; try { const r = await fetch(SITE + '/sitemap-state.json', { signal: AbortSignal.timeout(15000) }); if (r.ok) prevSm = await r.json(); } catch (e) {}
+  for (const u of Object.keys(prevSm)) if (u.startsWith('p/') && !memo[u] && !cur.has(u)) memo[u] = { seen: today, seed: 1 };
+  for (const u of [...Object.keys(prevSm), ...seed]) if (u.startsWith('c/') && !memo[u] && !fs.existsSync(path.join(OUT, u))) memo[u] = { seen: today, cat: 1 };
+  const redirect = (from, to, name) => write(from, `<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><title>${esc(name)} — Bestcomp</title>
+<link rel="canonical" href="${SITE}/${to}"><meta http-equiv="refresh" content="0; url=/${to}">
+<meta name="viewport" content="width=device-width, initial-scale=1"></head>
+<body><p>Страница переехала: <a href="/${to}">${esc(name)}</a></p></body></html>`);
+  let nRe = 0, nOut = 0, nCat = 0, nDrop = 0;
+  for (const [u, m] of Object.entries(memo)) {
+    if (cur.has(u) || (u.startsWith('c/') && fs.existsSync(path.join(OUT, u)) && !m.gone)) { if (u.startsWith('c/')) delete memo[u]; continue; }
+    if (!m.gone) m.gone = today;
+    if (age(m.gone) > KEEP) { delete memo[u]; nDrop++; continue; }
+    if (fs.existsSync(path.join(OUT, u))) continue; // адрес уже занят настоящей страницей
+    if (u.startsWith('c/')) { // старый подраздел → его раздел (часть до «--»), иначе каталог
+      const parent = 'c/' + u.slice(2).replace(/\.html$/, '').split('--')[0] + '.html';
+      redirect(u, fs.existsSync(path.join(OUT, parent)) && parent !== u ? parent : 'catalog.html', 'Раздел каталога'); nCat++; continue;
+    }
+    const suf = u.replace(/\.html$/, '').replace(/x+$/, '').slice(-6), twin = bySuf.get(suf);
+    if (twin) { redirect(u, pUrl(twin), twin.n); nRe++; continue; }
+    // данных о товаре нет (был в индексе до того, как мы начали запоминать) — ведём в его раздел по разметке бота
+    if (!m.n) { const v = CLS[suf], cs = v && CODES.get(v[0]); if (cs) { const ci = CATS.indexOf(cs[0]); if (ci >= 0) { const to = cs[1] && fs.existsSync(path.join(OUT, subUrl(ci, cs[1]))) ? subUrl(ci, cs[1]) : catUrl(ci); redirect(u, to, cs[1] || cs[0]); nCat++; } } continue; }
+    // страница «Нет в наличии»
+    const ci = CATS.indexOf(m.cat), g = (groups.get(ci + '|' + m.sub) || groups.get(ci + '|') || []).filter(y => !y.main || y.main === y);
+    const sim = g.slice().sort((a, b) => (b.st - a.st) || Math.abs(a.p - m.p) - Math.abs(b.p - m.p)).slice(0, 8).sort((a, b) => a.p - b.p);
+    const C = [['Главная', ''], ['Каталог', 'catalog.html'], ...(ci >= 0 ? [[m.cat, catUrl(ci)]] : []), ...(ci >= 0 && m.sub && groups.has(ci + '|' + m.sub) ? [[m.sub, subUrl(ci, m.sub)]] : []), [short(m.n, 60), u]];
+    const prod = { '@type': 'Product', name: m.n, ...(m.img ? { image: SITE + '/' + m.img } : {}), offers: { '@type': 'Offer', url: SITE + '/' + u, priceCurrency: 'KGS', price: m.p, availability: 'https://schema.org/OutOfStock', seller: STORE } };
+    const wa = `https://wa.me/${WA}?text=` + encodeURIComponent(`Здравствуйте! На сайте товар «${m.n}» — нет в наличии. Можно привезти или подобрать замену?`);
+    const body = `<main class="wrap g-main">
+  ${crumbs(C)}
+  <div class="g-prod${m.img ? ' has-img' : ''}">
+    ${m.img ? `<div class="g-img"><img src="${m.img}" alt="${esc(m.n)}" width="800" height="800"></div>` : ''}
+    <div class="g-info">
+      <div class="row" style="gap:8px"><span class="g-order">Сейчас нет в наличии</span></div>
+      <h1>${esc(m.n)}</h1>
+      <div class="pcd-price" style="opacity:.6">${money(m.p)}</div>
+      <p>Последняя цена — на ${ruDate(m.seen)}. Этого товара сейчас нет у нас и у поставщиков. Напишите нам — сообщим, когда появится, или подберём замену${sim.length ? '; похожие товары в наличии — ниже' : ''}.</p>
+      <div class="row"><a class="btn btn-accent btn-lg" target="_blank" rel="noopener" href="${wa}">Спросить в WhatsApp</a>${ci >= 0 ? `<a class="btn btn-dark btn-lg" href="${catUrl(ci)}">${esc(m.cat)}</a>` : ''}</div>
+    </div>
+  </div>
+  ${sim.length ? `<section class="g-sec"><h2 class="spec-h">Похожие товары в наличии и под заказ</h2><div class="g-list">${sim.map(rowHtml).join('')}</div></section>` : ''}
+</main>`;
+    write(u, page({ url: u, title: `${short(m.n, 70)} — нет в наличии | Bestcomp`, desc: `${short(m.n, 110)} — сейчас нет в наличии. Последняя цена ${money(m.p)}. Похожие товары и замена — Bestcomp, Бишкек, ул. Сыдыкова 178.`, body, ld: [prod, crumbLd(C)], ...(m.img ? { og: SITE + '/' + m.img } : {}) }));
+    nOut++;
+  }
+  write('p-memo.json', JSON.stringify(memo));
+  console.log(`Пропавшие: «нет в наличии» ${nOut}, переадресация на тот же товар ${nRe}, на раздел ${nCat}, забыто (старше ${KEEP} дней) ${nDrop}; в памяти ${Object.keys(memo).length}`);
+}
+
 // карта сайта. lastmod — день, когда страница последний раз реально изменилась (цена, наличие, текст), а не день сборки:
 // иначе все адреса каждый раз «новые», и Google перестаёт верить этой дате. Прошлые отпечатки страниц берём
 // с опубликованного сайта (sitemap-state.json), новые кладём рядом.
