@@ -429,6 +429,13 @@ if (items.length >= 1000) {
     let best = null, bs = 0; for (const c of live) { if (!mod.every(w => c.t.has(w))) continue;
       const inter = t.filter(w => c.t.has(w)).length, j = inter / (t.length + c.t.size - inter); if (j > bs) { bs = j; best = c.x; } }
     return bs >= 0.6 ? best : null; };
+  // раздел по словам в адресе — для старых товаров без разметки бота (порядок важен: «cpu-cooler» — это охлаждение)
+  const KW = [[/cooler|kuler|ohlazhd|vodyanoe|liquid|case-fan|-fan-|ventilyator/, 'Охлаждение'], [/noutbuk|laptop|vivobook|ideapad|thinkbook|legion|loq-|victus|aspire|probook|expertbook|omnibook|macbook/, 'Ноутбуки'],
+    [/(^|\/|-)(cpu|spu|protsessor)-|ryzen|core-i[3579]|core-ultra/, 'Процессоры'], [/gtx|rtx|radeon|-rx\d|geforce|videokart/, 'Видеокарты'], [/matplata|(^|\/)mb-|m-b-|materinsk|motherboard/, 'Материнские платы'],
+    [/ssd|hdd|nakopitel|nvme|flash|fleshk/, 'Накопители'], [/ddr[345]|sodimm|operativn/, 'Оперативная память'], [/power-unit|blok-pitaniya|psu|power-supply/, 'Блоки питания'],
+    [/monitor|lcd-\d/, 'Мониторы'], [/korpus|-matx-|-atx-/, 'Корпуса'], [/naushnik|mysh|mouse|klaviatur|keyboard|kovrik|mikrofon|kolonk|speaker/, 'Периферия'],
+    [/kamera|camera|nvr|dvr|hikvision|dahua|domofon|ajax|schityvatel|kontroller-dostupa/, 'Видеонаблюдение и безопасность'], [/router|kommutator|switch|wi-fi|mesh|tochka-dostupa|sfp|patchkord|utp/, 'Сетевое оборудование'],
+    [/kabel|cable|shnur|perehodnik|adapter|konverter/, 'Кабели и аксессуары'], [/ups|stabilizator|batareya|invertor/, 'Стабилизаторы, ИБП, инверторы'], [/printer|pantum|xprinter|kartridzh/, 'Оргтехника и расходники'], [/chair|kreslo|desk/, 'Кресла и столы']];
   const redirect = (from, to, name) => write(from, `<!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><title>${esc(name)} — Bestcomp</title>
 <link rel="canonical" href="${SITE}/${to}"><meta http-equiv="refresh" content="0; url=/${to}">
@@ -448,7 +455,9 @@ if (items.length >= 1000) {
     const same = twin || sameModel(u);
     if (same) { redirect(u, pUrl(same), same.n); nRe++; continue; }
     // данных о товаре нет (был в индексе до того, как мы начали запоминать) — ведём в его раздел по разметке бота
-    if (!m.n) { const v = CLS[suf], cs = v && CODES.get(v[0]); if (cs) { const ci = CATS.indexOf(cs[0]); if (ci >= 0) { const to = cs[1] && fs.existsSync(path.join(OUT, subUrl(ci, cs[1]))) ? subUrl(ci, cs[1]) : catUrl(ci); redirect(u, to, cs[1] || cs[0]); nCat++; } } continue; }
+    if (!m.n) { const v = CLS[suf]; let cs = v && CODES.get(v[0]);
+      if (!cs) { const kw = KW.find(([re]) => re.test(u)); if (kw && CATS.includes(kw[1])) cs = [kw[1], '']; }
+      if (cs) { const ci = CATS.indexOf(cs[0]); if (ci >= 0) { const to = cs[1] && fs.existsSync(path.join(OUT, subUrl(ci, cs[1]))) ? subUrl(ci, cs[1]) : catUrl(ci); redirect(u, to, cs[1] || cs[0]); nCat++; } } continue; }
     // страница «Нет в наличии»
     const ci = CATS.indexOf(m.cat), g = (groups.get(ci + '|' + m.sub) || groups.get(ci + '|') || []).filter(y => !y.main || y.main === y);
     const sim = g.slice().sort((a, b) => (b.st - a.st) || Math.abs(a.p - m.p) - Math.abs(b.p - m.p)).slice(0, 8).sort((a, b) => a.p - b.p);
