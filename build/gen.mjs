@@ -259,6 +259,28 @@ function compat(x) {
 const specHtml = R => R.length ? `<section class="g-sec"><h2 class="spec-h">Характеристики</h2><table class="g-spec"><tbody>${R.map(([n, v]) => `<tr><th>${esc(n)}</th><td>${esc(v)}</td></tr>`).join('')}</tbody></table><p class="g-spec-n">Определены по названию товара у поставщика — точную комплектацию подтвердим при заказе.</p></section>` : '';
 const compatHtml = L => L.filter(([, a]) => a.length).map(([t, a]) => `<section class="g-sec"><h2 class="spec-h">${esc(t)}</h2><div class="g-list">${a.map(rowHtml).join('')}</div></section>`).join('');
 
+// ---------- комплекты резервного питания: инвертор + аккумулятор (страница rezervnoe-pitanie.html) ----------
+// Цена комплекта = сумма текущих цен деталей в каталоге; если детали нет в прайсах — комплект не показывается.
+// w — мощность инвертора, Вт; wh — сколько энергии реально отдаёт аккумулятор (AGM 100 А·ч ≈ 650 Вт·ч с учётом
+// глубины разряда и КПД инвертора, LiFePO4 200 А·ч ≈ 2000 Вт·ч) — для калькулятора времени работы.
+const KIT_PARTS = { inv600: /SIGMA\s*XL-600\b/i, inv1000: /SIGMA\s*XL-1000\b/i, agm100: /OT100-12\b/i, vmh12: /VMH1\.2k\b/i, lfp200: /LFP12-200\b/i };
+const kitPart = {};
+for (const [k, re] of Object.entries(KIT_PARTS)) { const c = items.filter(x => re.test(x.raw) && (!x.main || x.main === x)).sort((a, b) => (b.st - a.st) || a.p - b.p)[0]; if (c) kitPart[k] = c; }
+const KITS = [
+  { id: 'base', name: 'Базовый', parts: ['inv600', 'agm100'], w: 360, wh: 650, kind: 'AGM-аккумулятор 100 А·ч',
+    facts: [['до 8 ч', 'роутер, ноутбук и свет'], ['4–6 ч', 'то же + телевизор'], ['≈ 20 ч', 'только роутер и свет']] },
+  { id: 'power', name: 'Мощный', parts: ['inv1000', 'agm100'], w: 800, wh: 650, kind: 'AGM-аккумулятор 100 А·ч',
+    facts: [['2–3 ч', 'офисный ПК с монитором'], ['≈ 1,5 ч', 'игровой ПК'], ['5–7 ч', 'газовый котёл с насосом']] },
+  { id: 'lfp', name: 'Литий', parts: ['vmh12', 'lfp200'], w: 1200, wh: 2000, kind: 'литиевая батарея LiFePO4 200 А·ч',
+    facts: [['10–14 ч', 'роутер, ноутбук, свет и телевизор'], ['× 3', 'запас энергии против AGM 100 А·ч'], ['в разы', 'дольше срок службы батареи']] },
+].filter(k => k.parts.every(p => kitPart[p])).map(k => ({ ...k, items: k.parts.map(p => kitPart[p]), total: k.parts.reduce((t, p) => t + kitPart[p].p, 0) }));
+const kitOf = new Map(); for (const k of KITS) for (const x of k.items) { if (!kitOf.has(x)) kitOf.set(x, []); kitOf.get(x).push(k); }
+const KIT_URL = 'rezervnoe-pitanie.html', KIT_CAT = 'Стабилизаторы, ИБП, инверторы';
+const kitMin = KITS.length ? Math.min(...KITS.map(k => k.total)) : 0;
+const kitBanner = () => KITS.length ? `<a class="kit-ban" href="${KIT_URL}" style="display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;justify-content:space-between;text-decoration:none;background:var(--panel,var(--dark));color:var(--text,var(--paper));border:1.5px solid var(--a1,var(--accent));border-radius:14px;padding:16px 20px;margin:0 0 18px">
+<span><b style="display:block;font-size:19px">Отключили свет? Готовые комплекты резервного питания</b><span style="color:var(--muted,var(--dmuted))">Инвертор + аккумулятор, переключается сам. Посчитайте, сколько проработает ваша техника.</span></span>
+<span style="font-weight:800;font-size:18px;color:var(--a1,var(--accent));white-space:nowrap">от ${money(kitMin)} →</span></a>` : '';
+
 for (const x of items) {
   const g = groups.get(x.c + '|' + x.sub) || [];
   const i = g.indexOf(x);
@@ -290,6 +312,7 @@ for (const x of items) {
         <li>Цена обновлена ${ruDate(AT)}. Цены могут меняться — точную стоимость подтвердим при заказе.</li>
       </ul>
       <p class="g-more">Раздел: <a href="${catUrl(x.c)}">${esc(x.cat)}</a>${x.sub ? ` · <a href="${subUrl(x.c, x.sub)}">${esc(x.sub)}</a>` : ''}</p>
+      ${(kitOf.get(x.main || x) || []).length ? `<p class="g-more">Входит в комплект резервного питания: ${kitOf.get(x.main || x).map(k => `<a href="${KIT_URL}#kit-${k.id}">«${esc(k.name)}» — ${money(k.total)}</a>`).join(', ')}</p>` : ''}
     </div>
   </div>
   ${specHtml(SPEC)}
@@ -323,6 +346,7 @@ const listPages = (base, title, h1, intro, list, C, chips, about = '') => {
     <p style="margin:10px 0 0;color:var(--dmuted)">${esc(intro)}</p></div></section>
 <main class="wrap g-main">
   ${chips || ''}
+  ${!k && CATS.indexOf(KIT_CAT) >= 0 && base.startsWith(catUrl(CATS.indexOf(KIT_CAT)).replace(/\.html$/, '')) ? kitBanner() : ''}
   <div class="note"><span>Товары с пометкой «В наличии» есть у нас на складе. Остальное привезём в магазин на Сыдыкова 178 в течение 3–4 часов после заказа. <a href="catalog.html">Поиск по всему каталогу и корзина →</a></span></div>
   <div class="g-list">${part.map(rowHtml).join('')}</div>
   ${nav}
@@ -394,6 +418,147 @@ inject('index.html', h => h
 inject('builds.html', h => h.replace('<div class="pcs-grid" id="grid"></div>', `<div class="pcs-grid" id="grid">${cards}</div>`)
   .replace('<p id="sub" style="margin:10px 0 0;color:var(--dmuted)">Загружаю…</p>', `<p id="sub" style="margin:10px 0 0;color:var(--dmuted)">${pcs.length ? 'В наличии: ' + pcs.length + '. Нажмите на компьютер, чтобы посмотреть фото и полный состав.' : 'Сейчас готовых сборок нет — соберём под ваш бюджет.'}</p>`));
 inject('sborka-pk.html', h => h.replace('<!--GEN:pcs--><!--/GEN-->', pcs.slice(0, 8).map(pcCard).join('')));
+
+// ---------- страница «Резервное питание»: комплекты + калькулятор времени работы ----------
+if (KITS.length) {
+  const kitWa = (k, extra = '') => `https://wa.me/${WA}?text=` + encodeURIComponent(`Здравствуйте! Хочу комплект резервного питания «${k.name}» — ${money(k.total)}: ${k.items.map(x => x.n).join(' + ')}.${extra}`);
+  const kitOrder = k => esc(JSON.stringify({ items: k.items.map(x => ({ n: x.raw, p: x.p, q: 1, st: x.st ? 1 : 0 })), total: k.total, note: `Комплект «${k.name}»` }));
+  const kitCard = (k, i) => `<article class="kit${i === KITS.length - 1 ? ' kit-top' : ''}" id="kit-${k.id}">
+  <div class="kit-h"><h3>${esc(k.name)}</h3><b class="kit-p">${money(k.total)}</b></div>
+  <ul class="kit-parts">${k.items.map(x => `<li><a href="${pUrl(x)}">${esc(short(x.n, 90))}</a> <span>${money(x.p)}</span></li>`).join('')}</ul>
+  <div class="kit-f">${k.facts.map(([a, b]) => `<div><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join('')}</div>
+  <div class="row"><a class="btn btn-accent" target="_blank" rel="noopener" data-order="${kitOrder(k)}" href="${kitWa(k)}">Заказать в WhatsApp</a></div>
+</article>`;
+  const DEV = [['router', 'Wi-Fi роутер', 10, 1], ['laptop', 'Ноутбук', 45, 1], ['lamp', 'Лампа LED', 10, 2], ['tv', 'Телевизор', 80, 0], ['phone', 'Зарядка телефона', 10, 0],
+    ['boiler', 'Газовый котёл с насосом', 100, 0], ['fridge', 'Холодильник', 120, 0, 1], ['cctv', 'Видеонаблюдение (регистратор + 4 камеры)', 40, 0],
+    ['office', 'Офисный ПК с монитором', 220, 0], ['gaming', 'Игровой ПК с монитором', 400, 0]];
+  const KJ = JSON.stringify(KITS.map(k => ({ id: k.id, name: k.name, w: k.w, wh: k.wh, total: k.total, items: k.items.map(x => ({ n: x.raw, p: x.p, q: 1, st: x.st ? 1 : 0 })), parts: k.items.map(x => x.n) }))).replace(/</g, '\\u003c');
+  const DJ = JSON.stringify(DEV).replace(/</g, '\\u003c');
+  const C = [['Главная', ''], ['Каталог', 'catalog.html'], [KIT_CAT, catUrl(CATS.indexOf(KIT_CAT))], ['Резервное питание', KIT_URL]].filter(c => c[1] !== undefined && !String(c[1]).includes('undefined'));
+  const faq = [
+    ['Что такое комплект резервного питания?', 'Инвертор и аккумулятор. Пока свет есть, инвертор пропускает сеть к технике и заряжает аккумулятор. Когда свет пропадает, он сам переключается на аккумулятор — роутер, свет, котёл или компьютер продолжают работать.'],
+    ['Можно подключить газовый котёл?', 'Да. Для котла с насосом берите «Мощный» или «Литий»: инверторы SIGMA XL выдают чистую синусоиду, которая нужна электронике котла. Отметьте котёл в калькуляторе — он покажет примерное время работы.'],
+    ['А холодильник?', 'Компрессор при включении на секунду берёт в несколько раз больше своей обычной мощности, поэтому для холодильника нужен инвертор от 800 Вт — «Мощный» или «Литий».'],
+    ['Чем «Литий» лучше?', 'Батарея LiFePO4 на 200 А·ч отдаёт примерно в 3 раза больше энергии, чем AGM на 100 А·ч, её можно разряжать почти полностью, и служит она в разы дольше. Поэтому этот комплект держит роутер, ноутбук, свет и телевизор весь вечер и ночь.'],
+    ['Нужно дольше, чем показывает калькулятор?', 'Можно подобрать аккумулятор большей ёмкости или поставить второй. Напишите в WhatsApp, что хотите подключить и на сколько часов, — посчитаем.'],
+    ['Можно собрать свой вариант?', `Да, все инверторы, ИБП и аккумуляторы — в разделе «${KIT_CAT}» каталога.`],
+  ];
+  const body = `<section class="cat-head" style="background:var(--dark);color:var(--paper);padding:40px 0 36px"><div class="wrap rz-hero">
+  <div>
+    ${crumbs(C)}
+    <h1 style="font-family:var(--f-display);font-weight:700;font-size:clamp(30px,5vw,54px);line-height:1.05;margin-top:12px">Отключили свет?<br><span style="color:var(--a1,var(--accent))">У вас он останется.</span></h1>
+    <p class="lead" style="margin:16px 0 0;color:var(--dmuted);max-width:560px">${KITS.length} готовых комплекта: инвертор + аккумулятор, от ${money(kitMin)}. Переключается и заряжается сам. Отметьте свою технику — калькулятор покажет, сколько часов она проработает без света.</p>
+    <div class="row" style="margin-top:22px;gap:10px;flex-wrap:wrap"><a class="btn btn-accent btn-lg" href="${KIT_URL}#calc">Посчитать время работы</a><a class="btn btn-line btn-lg" href="${KIT_URL}#kits">Смотреть комплекты</a></div>
+  </div>
+  <img src="rezerv.jpg" width="1080" height="1350" alt="Комплекты резервного питания Bestcomp: Базовый, Мощный, Литий" loading="eager">
+</div></section>
+<style>
+.rz-hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:32px;align-items:center}
+.rz-hero img{width:100%;height:auto;border-radius:16px;max-height:520px;object-fit:cover;object-position:top}
+@media(max-width:820px){.rz-hero{grid-template-columns:1fr}.rz-hero img{max-height:none}}
+.kits{display:grid;gap:16px}
+.kit{background:var(--panel,var(--dark));color:var(--text,var(--paper));border:1px solid var(--line,var(--dline));border-radius:18px;padding:22px 24px;display:flex;flex-direction:column;gap:14px}
+.kit-top{border:1.5px solid var(--a1,var(--accent))}
+.kit-h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:6px 16px}
+.kit h3{font-family:var(--f-display);font-size:26px}
+.kit-p{font-family:var(--f-display);font-size:clamp(26px,3.4vw,36px);color:var(--a1,var(--accent));white-space:nowrap}
+.kit-parts{margin:0;padding:0;list-style:none;display:grid;gap:4px}
+.kit-parts li{display:flex;justify-content:space-between;gap:12px;color:var(--muted,var(--dmuted));font-size:15px}
+.kit-parts a{color:inherit}
+.kit-parts span{white-space:nowrap}
+.kit-f{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;border-top:1px solid var(--line,var(--dline));padding-top:14px}
+.kit-f b{display:block;font-family:var(--f-display);font-size:24px}
+.kit-f span{color:var(--muted,var(--dmuted));font-size:15px}
+.calc{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:880px){.calc{grid-template-columns:1fr}}
+.dev{display:grid;gap:8px}
+.dev-r{display:flex;align-items:center;gap:10px;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px 8px 14px}
+.dev-r span small{display:block;color:var(--muted);font-size:13px}
+.qty{display:flex;align-items:center;gap:4px}
+.qty button{width:44px;height:44px;border-radius:10px;border:1.5px solid var(--line);background:none;color:inherit;font:700 20px var(--f-body);cursor:pointer}
+.qty output{min-width:28px;text-align:center;font-weight:700;font-size:18px}
+.dev-r.on{border-color:var(--a1,var(--accent))}
+.res{position:sticky;top:var(--hh,96px);background:var(--panel,var(--dark));color:var(--text,var(--paper));border-radius:18px;padding:22px;display:flex;flex-direction:column;gap:14px}
+.res label{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.res select{min-height:44px;border-radius:10px;padding:0 10px;font:600 16px var(--f-body)}
+.res .load{font-size:15px;color:var(--muted,var(--dmuted))}
+.res .load b{color:var(--text,var(--paper));font-size:22px}
+.kr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:12px 14px;border:1px solid var(--line,var(--dline));border-radius:12px}
+.kr b{font-size:17px}.kr .h{font-family:var(--f-display);font-size:22px;text-align:right}
+.kr small{grid-column:1/-1;color:var(--muted,var(--dmuted));font-size:13.5px}
+.kr.best{border:2px solid var(--a1,var(--accent))}
+.kr.no .h{font-size:15px;font-family:var(--f-body);color:var(--muted,var(--dmuted))}
+.rec{font-size:15px}
+</style>
+<section class="sec" id="kits"><div class="wrap">
+  <div class="sec-head"><h2 class="h2">Три готовых комплекта</h2><p class="lead">Цена — сумма текущих цен инвертора и аккумулятора в нашем каталоге (обновлено ${ruDate(AT)}). Время работы ориентировочное и зависит от вашей техники.</p></div>
+  <div class="kits">${KITS.map(kitCard).join('')}</div>
+</div></section>
+<section class="sec alt" id="calc"><div class="wrap">
+  <div class="sec-head"><h2 class="h2">Сколько проработает без света</h2><p class="lead">Отметьте, что хотите подключить, — посчитаем время для каждого комплекта и подскажем подходящий.</p></div>
+  <div class="calc">
+    <div class="dev" id="dev">${DEV.map(([id, n, w, q]) => `<div class="dev-r" data-id="${id}"><span>${esc(n)}<small>≈ ${w} Вт</small></span><span class="qty"><button type="button" data-d="-1" aria-label="Меньше: ${esc(n)}">−</button><output id="q-${id}">${q}</output><button type="button" data-d="1" aria-label="Больше: ${esc(n)}">+</button></span></div>`).join('')}</div>
+    <div class="res" aria-live="polite">
+      <label for="need">Свет обычно отключают на <select id="need"><option value="2">2 часа</option><option value="4" selected>4 часа</option><option value="8">8 часов</option><option value="12">12 часов</option></select></label>
+      <div class="load">Нагрузка: <b id="watt">—</b></div>
+      <div id="rows"></div>
+      <p class="rec" id="rec"></p>
+      <div class="row"><a class="btn btn-accent btn-lg" id="recBtn" target="_blank" rel="noopener" href="https://wa.me/${WA}">Заказать в WhatsApp</a></div>
+    </div>
+  </div>
+  <p style="margin-top:18px;color:var(--muted);font-size:14px">Расчёт примерный: мощность техники взята типовая, у вашей может отличаться. Напишите, что подключаете, — посчитаем точно.</p>
+</div></section>
+<section class="sec"><div class="wrap">
+  <div class="sec-head"><h2 class="h2">Как это работает</h2></div>
+  <ol class="steps-big">
+    <li><b>Свет есть</b><span>Инвертор пропускает сеть к технике и сам заряжает аккумулятор.</span></li>
+    <li><b>Свет пропал</b><span>Инвертор сам переключается на аккумулятор — техника продолжает работать.</span></li>
+    <li><b>Свет вернулся</b><span>Снова работает от сети и сам заряжает аккумулятор к следующему отключению.</span></li>
+  </ol>
+</div></section>
+<section class="sec alt"><div class="wrap">
+  <div class="sec-head"><h2 class="h2">Частые вопросы</h2></div>
+  <div class="faq">${faq.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</div>
+  <p style="margin-top:24px">Магазин Bestcomp: Бишкек, ул. Сыдыкова 178 (между Киевской и Токтогула). Пн–Сб 8:00–18:00, обед 13:00–14:00. <a href="tel:+996707198806">+996 707 198 806</a> · <a href="${catUrl(CATS.indexOf(KIT_CAT))}">Все инверторы, ИБП и аккумуляторы</a></p>
+</div></section>
+<script>
+(function(){
+  var K=${KJ},D=${DJ},q={},WA='${WA}';
+  D.forEach(function(d){q[d[0]]=d[3]});
+  var $=function(i){return document.getElementById(i)};
+  var NF=new Intl.NumberFormat('ru-RU'),money=function(v){return NF.format(v)+' сом'};
+  var hh=function(h){return h>=10?Math.round(h)+' ч':(Math.round(h*2)/2).toString().replace('.',',')+' ч'};
+  function draw(){
+    var w=0,surge=false,list=[];
+    D.forEach(function(d){var n=q[d[0]];$('q-'+d[0]).textContent=n;document.querySelector('.dev-r[data-id="'+d[0]+'"]').classList.toggle('on',n>0);if(n>0){w+=d[2]*n;if(d[4])surge=true;list.push(d[1]+(n>1?' ×'+n:''))}});
+    var need=+$('need').value;$('watt').textContent=w?NF.format(w)+' Вт':'—';
+    var res=K.map(function(k){var ok=w>0&&w<=k.w*0.8&&!(surge&&k.w<800);return{k:k,ok:ok,h:w?k.wh/w:0}});
+    var best=null;res.filter(function(r){return r.ok&&r.h>=need}).forEach(function(r){if(!best||r.k.total<best.k.total)best=r});
+    var most=null;if(!best)res.filter(function(r){return r.ok}).forEach(function(r){if(!most||r.h>most.h)most=r});
+    var pick=best||most;
+    $('rows').innerHTML=res.map(function(r){var why=!w?'отметьте технику':!r.ok?(surge&&r.k.w<800?'не потянет пуск холодильника':'не потянет: нагрузка больше '+Math.round(r.k.w*0.8)+' Вт'):'';
+      return '<div class="kr'+(r===pick?' best':'')+(r.ok?'':' no')+'"><b>'+r.k.name+' · '+money(r.k.total)+'</b><span class="h">'+(r.ok?'≈ '+hh(r.h):why)+'</span><small>'+r.k.parts.join(' + ')+'</small></div>'}).join('');
+    var b=$('recBtn');
+    if(!w){$('rec').textContent='Отметьте хотя бы одно устройство.';b.hidden=true;return}
+    if(!pick){$('rec').textContent='Такую нагрузку комплекты не потянут — напишите нам, подберём инвертор мощнее.';b.hidden=false;b.textContent='Спросить в WhatsApp';b.removeAttribute('data-order');b.href='https://wa.me/'+WA+'?text='+encodeURIComponent('Здравствуйте! Нужно резервное питание. Подключить: '+list.join(', ')+' (≈ '+w+' Вт), на '+need+' ч.');return}
+    $('rec').textContent=best?'Подойдёт «'+pick.k.name+'»: хватит примерно на '+hh(pick.h)+'.':'На '+need+' ч не хватит ни одного комплекта — дольше всех продержится «'+pick.k.name+'» (≈ '+hh(pick.h)+'). Можно добавить аккумулятор — напишите, посчитаем.';
+    b.hidden=false;b.textContent='Заказать «'+pick.k.name+'» в WhatsApp';
+    b.setAttribute('data-order',JSON.stringify({items:pick.k.items,total:pick.k.total,note:'Комплект «'+pick.k.name+'». Подключить: '+list.join(', ')}));
+    b.href='https://wa.me/'+WA+'?text='+encodeURIComponent('Здравствуйте! Хочу комплект резервного питания «'+pick.k.name+'» — '+money(pick.k.total)+'. Подключить: '+list.join(', ')+' (≈ '+w+' Вт), нужно на '+need+' ч.');
+  }
+  $('dev').addEventListener('click',function(e){var t=e.target.closest('button[data-d]');if(!t)return;var id=t.closest('.dev-r').dataset.id;q[id]=Math.max(0,Math.min(20,(q[id]||0)+(+t.dataset.d)));draw()});
+  $('need').addEventListener('change',draw);
+  draw();
+})();
+</script>`;
+  const prodLd = KITS.map(k => ({ '@type': 'Product', name: `Комплект резервного питания «${k.name}»: ${k.items.map(x => x.n).join(' + ')}`, image: SITE + '/rezerv.jpg',
+    offers: { '@type': 'Offer', url: `${SITE}/${KIT_URL}#kit-${k.id}`, priceCurrency: 'KGS', price: k.total, availability: 'https://schema.org/' + (k.items.every(x => x.st) ? 'InStock' : 'BackOrder'), seller: STORE } }));
+  write(KIT_URL, page({ url: KIT_URL, title: `Резервное питание для дома в Бишкеке — инвертор + аккумулятор от ${money(kitMin)} | Bestcomp`,
+    desc: `Готовые комплекты резервного питания при отключении света: инвертор + аккумулятор, от ${money(kitMin)}. Калькулятор времени работы для роутера, котла, компьютера. Bestcomp, Бишкек, ул. Сыдыкова 178.`,
+    body, ld: [crumbLd(C), { '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) }, ...prodLd], og: SITE + '/rezerv.jpg' }));
+  urls.push([KIT_URL, 0.8]);
+  inject('index.html', h => h.replace('<!--GEN:kitban--><!--/GEN-->', `<section class="s wrap" style="padding-bottom:0">${kitBanner()}</section>`));
+}
 const catNav = `<section class="sec alt g-cats"><div class="wrap"><h2 class="h2" style="font-size:26px">Разделы каталога</h2><nav class="g-catlinks" aria-label="Разделы каталога">${catLinks.join('')}</nav></div></section>`;
 inject('catalog.html', h => h.replace('<footer class="foot">', catNav + '\n<footer class="foot">'));
 inject('index.html', h => h.replace('<section class="sec dark" id="contacts">', catNav + '\n<section class="sec dark" id="contacts">'));
