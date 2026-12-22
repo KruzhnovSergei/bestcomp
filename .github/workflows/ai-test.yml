@@ -7,6 +7,7 @@ on:
       base_url: { description: 'адрес своего сервера, например https://qwen.bestcomp.kg/v1', default: '' }
       thinking: { description: 'thinking: minimal/low/medium/high', default: 'low' }
       opt_only: { description: 'только подбор без нейросети', type: boolean, default: false }
+      fallback: { description: 'off — без запасного Gemini (видно ошибки своего сервера)', default: 'on' }
       dialogs: { description: 'диалоги JSON (пусто — стандартные)', default: '' }
       cases: { description: 'варианты подбора JSON для opt-test (пусто — стандартные)', default: '' }
 permissions:
@@ -25,6 +26,7 @@ jobs:
           AI_BASE_URL: ${{ inputs.base_url }}
           AI_API_KEY: ${{ secrets.QWEN_API_KEY }}
           FALLBACK_MODEL: gemini-3.8-flash
+          AI_FALLBACK: ${{ inputs.fallback }}
           AI_THINKING: ${{ inputs.thinking }}
           DIALOGS: ${{ inputs.dialogs }}
           OPT_CASES: ${{ inputs.cases }}
