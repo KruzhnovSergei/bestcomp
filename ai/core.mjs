@@ -453,8 +453,11 @@ async function consult1(env, cat, messages, build) {
         // видеокарта, которую программа не сможет поставить (б/у без просьбы клиента или неверный ключ), — иначе без бюджета выйдет самый дешёвый ПК без видеокарты
         const gk = args.gpu_key && cat.byK.get(String(args.gpu_key).trim());
         if (args.gpu_key && (!gk || !gk.s.includes('gpu') || (gk.f.used && !(allowUsed && args.used_ok)))) {
+          // самая дешёвая новая видеокарта не слабее запрошенной б/у (клиент просил «от RTX 3060 Ti» — не ставим RTX 3060)
+          const alt = gk && gk.s.includes('gpu') && gk.f.tier ? (cat.bySlot.gpu || []).filter(x => !x.f.used && (x.f.tier || 0) >= gk.f.tier).sort((a, b) => a.p - b.p)[0] : null;
           text = !gk || !gk.s.includes('gpu') ? 'Такого ключа видеокарты нет. Возьми gpu_key из результата search_parts (slot gpu).'
-            : `«${gk.n.slice(0, 60)}» — б/у (${money(gk.p)}), а клиент не просил б/у. Новой такой видеокарты нет: возьми ближайшую по уровню НОВУЮ видеокарту из search_parts и вызови auto_build с её gpu_key; клиенту скажи о замене и одной фразой — что эта модель есть б/у за ${money(gk.p)} (не пиши, что она «дороже» или «не влезает в бюджет», если это не так).`;
+            : `«${gk.n.slice(0, 60)}» — б/у (${money(gk.p)}), а клиент не просил б/у. Новой такой видеокарты нет: возьми ближайшую по уровню НОВУЮ видеокарту из search_parts и вызови auto_build с её gpu_key; клиенту скажи о замене и одной фразой — что эта модель есть б/у за ${money(gk.p)} (не пиши, что она «дороже» или «не влезает в бюджет», если это не так).`
+              + (alt ? ` Самая дешёвая НОВАЯ видеокарта не слабее этой: ${alt.k} | ${alt.n.slice(0, 60)} | ${money(alt.p)}. Если клиент просил эту модель «или мощнее» / «от» неё — ставь именно её (не более слабую); слабее — только если клиент сам просит подешевле.` : '');
           log.push('подбор с недоступной видеокартой — отклонён'); results.push({ result: { name, id: p.call.id, text } }); continue;
         }
         if (prevPurpose && prevPurpose !== 'game' && /^(gaming|aaa|esports)$/.test(args.profile || '')) { log.push(`профиль ${args.profile} → ${prevPurpose} (задача названа раньше)`); args.profile = prevPurpose; }
