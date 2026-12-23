@@ -9,6 +9,9 @@ on:
     # с прошлого поиска прошло больше 20 часов (шаг «Пора искать?»). Пустая проверка занимает секунды.
     - cron: '41 * * * *'
   workflow_dispatch:
+    inputs:
+      goal: { description: 'сколько фото найти за этот запуск (пусто — обычная порция)', default: '' }
+      limit: { description: 'не больше стольких запросов к Brave', default: '' }
 permissions:
   contents: write
   actions: write   # запустить сборку сайта после новых фото
@@ -18,7 +21,7 @@ concurrency:
 jobs:
   photos:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 200
     steps:
       - name: Пора искать?
         id: gate
@@ -44,7 +47,9 @@ jobs:
         env:
           BRAVE_API_KEY: ${{ secrets.BRAVE_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          PHOTO_LIMIT: ${{ vars.PHOTO_LIMIT || '30' }}
+          PHOTO_LIMIT: ${{ inputs.limit || vars.PHOTO_LIMIT || '30' }}
+          PHOTO_GOAL: ${{ inputs.goal || '0' }}
+          PHOTO_MINUTES: ${{ inputs.goal && '170' || '70' }}
         run: node build/photos.mjs
       - name: Сохранить фото
         if: always() && steps.gate.outputs.go == '1'

@@ -11,12 +11,13 @@ const isNB = x => x.cat === 'Ноутбуки' || (() => { try { return isLaptop
 
 const arg = (k, d) => { const i = process.argv.indexOf(k); return i > 0 ? process.argv[i + 1] : d; };
 const LIMIT = +arg('--limit', process.env.PHOTO_LIMIT || 30);         // товаров за один запуск
+const GOAL = +(process.env.PHOTO_GOAL || 0), MAX_MIN = +(process.env.PHOTO_MINUTES || 70); // остановиться, когда найдено столько фото / прошло столько минут
 const DRY = process.argv.includes('--dry');                            // только показать, что будет искать
 const BRAVE = process.env.BRAVE_API_KEY, GEMINI = process.env.GEMINI_API_KEY;
 const MODELS = (process.env.GEMINI_MODEL || 'gemini-flash-lite-latest,gemini-flash-latest').split(',');
 const RETRY_DAYS = 30;                                                 // не нашли — повторим через месяц
 // первый этап: эти категории + всё, что в наличии
-const FIRST = new Set((process.env.PHOTO_CATS || 'Видеокарты,Процессоры,Материнские платы,Мониторы,Ноутбуки').split(','));
+const FIRST = new Set((process.env.PHOTO_CATS || 'Видеокарты,Процессоры,Материнские платы,Мониторы,Ноутбуки,Оперативная память,Накопители,Блоки питания,Корпуса,Охлаждение').split(','));
 
 // чужие магазины и площадки — их фото не берём
 const BLOCK = /(^|\.)(enter\.kg|kivano\.kg|ultra\.kg|intermedia\.kg|lalafo\.kg|max\.kg|2gis\.|instagram\.|facebook\.|pinterest\.|vk\.com|ok\.ru|youtube\.|tiktok\.|avito\.|olx\.|ebay\.|aliexpress\.|alibaba\.|1688\.com|taobao\.|wildberries\.|ozon\.|reddit\.|imgur\.|wikipedia\.|shutterstock\.|alamy\.|istockphoto\.|depositphotos\.|dreamstime\.|freepik\.)/i;
@@ -194,10 +195,12 @@ const normalize = b => sharp(b).rotate().flatten({ background: '#ffffff' }).trim
 
 // ---------- основной цикл ----------
 let ok = 0, miss = 0;
+{ const c = {}; for (const x of queue) c[x.cat] = (c[x.cat] || 0) + 1; console.log(`В очереди ${queue.length}:`, JSON.stringify(c)); }
 const t0 = Date.now();
 for (const x of queue) {
   if (stopAll) break;
-  if (Date.now() - t0 > 70 * 60e3) { console.log('Время вышло, остальное — в следующий раз'); break; }
+  if (GOAL && ok >= GOAL) { console.log(`Цель ${GOAL} фото достигнута`); break; }
+  if (Date.now() - t0 > MAX_MIN * 60e3) { console.log('Время вышло, остальное — в следующий раз'); break; }
   const key = photoKey(x.raw), q = queryOf(x);
   let found = null, fallback = null, why = 'не нашли подходящего фото';
   try {
