@@ -1,9 +1,11 @@
 name: tmp photo
 on: {push: {branches: [tmp-photo]}}
+permissions: {contents: write}
 jobs:
   p:
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
       - run: |
           curl -sf "https://firestore.googleapis.com/v1/projects/sklad-rbit/databases/(default)/documents/pcphotos/PC-2611-0023" -o d.json
           python3 -c "
@@ -11,5 +13,6 @@ jobs:
           f=json.load(open('d.json'))['fields']
           for i,v in enumerate(f['imgs']['arrayValue']['values']): open(f'p{i}.jpg','wb').write(base64.b64decode(v['stringValue'].split(',')[1]))
           print(list(f), len(f.get('thumb',{}).get('stringValue','')))"
-      - uses: actions/upload-artifact@v4
-        with: {name: ph, path: 'p*.jpg', retention-days: 1}
+      - run: |
+          mkdir -p tmpph && mv p*.jpg tmpph/ && rm d.json
+          git add tmpph && git -c user.name=Claude -c user.email=noreply@anthropic.com commit -qm "tmp: фото [skip ci]" && git push -q
