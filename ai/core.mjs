@@ -366,7 +366,7 @@ async function consult1(env, cat, messages, build) {
   const hist = messages.slice(-14).map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: String(m.text || '').replace(/\*\*/g, '').slice(0, 1500) }] }));
   hist[hist.length - 1].parts[0].text += `\n\n[Сейчас в конфигураторе у клиента: ${cur ? '\n' + cur : 'пусто'}]`;
   const allowUsed = messages.some(m => m.role !== 'assistant' && /б\s?\/\s?у|(^|[^а-яё])бу([^а-яё]|$)|б\.у|used|подерж|не нов/i.test(m.text));
-  let warned = false, fallback = null, near = null, auto = null, searches = 0, nudged = false, nbKeys = [], exKeys = [], pcNudged = false, replyFixed = false, turnBudget = 0, seen = '';
+  let warned = false, fallback = null, near = null, auto = null, searches = 0, nudged = false, nbKeys = [], exKeys = [], pcNudged = false, replyFixed = false, turnBudget = 0, seen = ''; let caseSwap = null, caseNoted = false;
   const nClient = hist.length;
   const wantMon = messages.some(m => m.role !== 'assistant' && /монитор|monitor|экран|дисплей/i.test(m.text));
   // бюджет, частота и диагональ монитора — прямо из слов клиента (модель иногда урезает бюджет сама)
@@ -516,7 +516,7 @@ async function consult1(env, cat, messages, build) {
           if (g && cs && mb && (g.f.w || 0) >= 150 && !hasFans(cs.n)) {
             const white = /white|\bwh\b|бел/i.test(cs.n), v0 = validate(cat, { ...args, budget: 0 }, { allowUsed });
             let nc = null; for (const x of cat.bySlot.case || []) { if (x.f.used || x.f.psuW || !hasFans(x.n) || (white && !/white|\bwh\b|бел/i.test(x.n)) || C.blocks('case', x.f, { mb: { f: mb.f } })) continue; if (!nc || x.p < nc.p) nc = x; }
-            if (nc && (!(+args.budget > 0) || v0.total - cs.p + nc.p <= +args.budget)) { log.push(`корпус без вентиляторов → ${nc.n.slice(0, 40)}`); args.case = nc.k; }
+            if (nc && (!(+args.budget > 0) || v0.total - cs.p + nc.p <= +args.budget)) { log.push(`корпус без вентиляторов → ${nc.n.slice(0, 40)}`); args.case = nc.k; caseSwap = nc; }
           } }
         const v = validate(cat, args, { allowUsed }); last = { args, v };
         log.push(`сборка ${money(v.total)}: ${v.ok ? (v.warns.length ? 'ок, но: ' + v.warns.join('; ') : 'ок') : v.errs.join('; ')}`);
@@ -527,6 +527,11 @@ async function consult1(env, cat, messages, build) {
           const ek = (Array.isArray(args.extra_keys) ? args.extra_keys : []).map(k => String(k).trim()).filter(k => cat.ex && cat.ex.byK.has(k)).slice(0, 3);
           if (ek.length) { res.items = ek.map(k => { const x = cat.ex.byK.get(k); return { k, n: x.n, p: x.p, st: x.st, u: x.u, spec: x.g }; }); log.push('к сборке товары: ' + ek.length); }
           const rIssue = replyIssues(res.reply, { total: v.total, extra: (res.items || []).reduce((s2, x) => s2 + x.p, 0), b: v.b, budgets: [askB, prevB, +args.budget || 0], seen: seen + '\n' + userMsgs.join('\n'), client: userMsgs.join('\n'), gpuKnown: cat.gpuKnown || (cat.gpuKnown = new Set((cat.bySlot.gpu || []).flatMap(x => [...gpuModels(x.n)]))) });
+          // корпус заменила программа — текст модели мог описывать старый корпус: один раз просим переписать ответ
+          if (caseSwap && !caseNoted) {
+            caseNoted = true; log.push('просим переписать текст под новый корпус'); if (!fallback) fallback = { ...res, reply: res.reply + ` Корпус взяли «${caseSwap.n.slice(0, 40)}» с вентиляторами — видеокарте нужен хороший продув.` };
+            results.push({ result: { name, id: p.call.id, text: `Программа заменила корпус на «${caseSwap.n.slice(0, 70)}» [${caseSwap.k}] — ${money(caseSwap.p)}: видеокарте от 150 Вт нужен корпус с вентиляторами. Вызови propose_build ещё раз с case=${caseSwap.k} (остальные ключи те же) и reply, где не упоминается прежний корпус и не советуется докупать вентиляторы.` } }); continue;
+          }
           if (rIssue && !replyFixed) {
             replyFixed = true; log.push('проверка текста: ' + rIssue); if (!fallback) fallback = res;
             results.push({ result: { name, id: p.call.id, text: `Сборка в порядке, но в тексте ответа ошибка: ${rIssue}. Вызови propose_build ещё раз с теми же ключами и исправленным reply.` } }); continue;
