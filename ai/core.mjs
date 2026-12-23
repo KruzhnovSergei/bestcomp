@@ -518,7 +518,7 @@ async function consult1(env, cat, messages, build) {
             }
           }
           // клиент про б/у не говорил, но в тот же бюджет влезает заметно более мощная б/у видеокарта — пусть консультант предложит
-          if (!ao.used_ok && /^(gaming|aaa|esports|render3d)$/.test(args.profile || '') && !args.gpu_key) {
+          if (!ao.used_ok && !wantNew && /^(gaming|aaa|esports|render3d)$/.test(args.profile || '') && !args.gpu_key) {
             const u = autoBuild(cat, { ...ao, used_ok: true }), ug = u.ok && u.build.gpu && cat.byK.get(u.build.gpu);
             if (ug && ug.f.used && u.build.gpu !== r.build.gpu && (u.fps.aaa >= r.fps.aaa * 1.25 || u.fps.esports >= r.fps.esports * 1.25)) {
               text += `\nЕсть вариант с б/у видеокартой ${ug.n} — итого ${money(u.total)}, в играх заметно быстрее (тяжёлые игры ~${u.fps.aaa} fps вместо ~${r.fps.aaa}, CS2 ~${u.fps.esports} вместо ~${r.fps.esports}). Покажи клиенту сборку выше и одной фразой предложи этот вариант, обязательно назвав модель б/у видеокарты и итоговую сумму (например: «если вы не против б/у, с ${ug.f.chip || 'этой видеокартой'} сборка выйдет ${money(u.total)}»). Гарантию и проверку б/у не обещай и не называй их «проверенными». Если согласится на б/у — вызови auto_build с used_ok.`;
