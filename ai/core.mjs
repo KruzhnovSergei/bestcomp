@@ -44,8 +44,23 @@ function searchCatalog(ex, a) {
   const pick = list.length <= 12 ? list : Array.from({ length: 12 }, (_, i) => list[Math.round(i * (list.length - 1) / 11)]);
   return [...new Set(pick)].map(x => `${x.k} | ${x.n.slice(0, 90)} | ${money(x.p)} | ${x.st ? 'в наличии' : 'под заказ'} | ${x.g}`).join('\n') + `\nВсего подходящих: ${list.length}. Покажи клиенту 1–3 подходящих через show_items.`;
 }
+// видеокарты снятых с производства поколений (GTX 16, RTX 20, RTX 3060 Ti/3070/3080/3090, RTX 40, RX 5000/6000):
+// поставщики присылают их в прайсе без пометки б/у, но новых таких давно нет — почти всегда это б/у.
+// RTX 3060 — только с коротким названием без характеристик («PNY RTX3060 12GB (2 кулера)»), как у б/у-позиций.
+export const oldGpu = x => { const f = x.f || {}, c = String(f.chip || ''); if (f.used || !x.s || !x.s.includes('gpu')) return false;
+  if (/^(GTX\s?(9|10|16)\d\d|RTX\s?20\d\d|RTX\s?30(60\s?Ti|70|80|90)|RTX\s?40\d\d|RX\s?[56]\d\d\d)/i.test(c)) return true;
+  if (/^RTX\s?3060$/i.test(c)) return !/gddr|\d\s?-?bit|clock|mhz|engine/i.test(x.n);
+  return false; };
+// клиент просит новую видеокарту / «без б/у» (последнее, что он сказал про б/у или новизну, — решает)
+const USED_RE = /б\s?\/\s?у|(^|[^а-яё])бу([^а-яё]|$)|б\.у|used|подерж|не\s+нов/i;
+const NOUSED_RE = /(без|не|no|not)\s*(б\s?\/\s?у|б\.у|бу(?![а-яё])|used|подерж)|нов(ая|ую|ой|ые|ых|ыми|ое)\s+(\S+\s+){0,2}?(видео|карт|видюх|gpu|rtx|gtx|rx)|(видео\s?карт|видюх|карт)\S*\s+(\S+\s+){0,2}?нов(ая|ую|ой|ые|ых|ое)|только\s+нов|(все|всё|полностью)\s+(\S+\s+)?нов/i;
+export function usedWish(texts) {
+  for (const t of [...texts].reverse()) { if (NOUSED_RE.test(t)) return { allowUsed: false, wantNew: true }; if (USED_RE.test(t)) return { allowUsed: true, wantNew: false }; }
+  return { allowUsed: false, wantNew: false };
+}
 export function indexParts(json) {
   const items = (json.items || []).filter(x => x && x.k && x.f && x.p > 0);
+  for (const x of items) if (oldGpu(x)) x.f.oldGpu = true;
   const byK = new Map(items.map(x => [x.k, x]));
   const bySlot = Object.fromEntries(SLOT_IDS.map(id => [id, items.filter(x => x.s.includes(id))]));
   return { at: json.at, items, byK, bySlot };
@@ -80,7 +95,7 @@ function shortlist(cat, id, n = PER_SLOT[id] || 16, filter) {
   return [...new Set(out)];
 }
 const lvl = x => x.f.slot === 'cpu' ? cpuGame(x.f, x.n) : x.f.slot === 'gpu' ? x.f.tier : 0;
-const line = x => `${x.k} | ${x.n.slice(0, 75)} | ${money(x.p)} | ${x.st ? 'в наличии' : 'под заказ'} | ${C.tags(x.f).filter(Boolean).join(', ')}${lvl(x) ? ` | уровень ${Math.round(lvl(x) * 10) / 10}/10` : ''}`;
+const line = x => `${x.k} | ${x.n.slice(0, 75)} | ${money(x.p)} | ${x.st ? 'в наличии' : 'под заказ'} | ${[...(x.f.oldGpu ? ['старое поколение — скорее всего б/у'] : []), ...C.tags(x.f)].filter(Boolean).join(', ')}${lvl(x) ? ` | уровень ${Math.round(lvl(x) * 10) / 10}/10` : ''}`;
 
 function catalogText(cat) {
   const parts = [];
@@ -108,6 +123,7 @@ export function validate(cat, a, opt = {}) {
   const { b, bad } = toBuild(cat, a);
   const errs = [...bad], warns = [];
   if (!opt.allowUsed) for (const id of SLOT_IDS) if (b[id] && b[id].f.used) errs.push(`${SLOT_NAME[id]}: «${b[id].x.n}» — б/у, а клиент не просил б/у. Возьми новую.`);
+  if (opt.wantNew && b.gpu && b.gpu.f.oldGpu) errs.push(`Видеокарта «${b.gpu.x.n.slice(0, 60)}» — старое поколение: новые такие давно не выпускаются, у поставщиков это почти всегда б/у без пометки. Клиент просит новую — возьми видеокарту актуального поколения (вызови auto_build заново: программа уже не поставит старые).`);
   for (const c of C.check(b)) (c.lvl === 'err' ? errs : c.lvl === 'warn' ? warns : []).push(c.t);
   for (const id of C.required(b)) if (!b[id]) errs.push(`Не выбрано: ${SLOT_NAME[id]}`);
   // мощная видеокарта в корпусе без единого вентилятора перегревается (бывает, когда клиент просит поменять видеокарту)
@@ -138,6 +154,7 @@ export function replyIssues(reply, o) {
     for (const v of Object.values(o.b || {})) for (const g of gpuModels(v.x.n)) known.add(g);
     for (const g of gpuModels(t)) if (!known.has(g) && !said.has(g.replace(/\D/g, ''))) return `видеокарты ${g.replace(/^(\D+)/, s => s.toUpperCase() + ' ')} нет в каталоге магазина — не предлагай её; называй только видеокарты из каталога (из сборки или search_parts) или просто скажи «видеокарта попроще/помощнее»`; }
   if (/стабильн\S*\s+(?:\S+\s+){0,3}?(?:fps|фпс|кадр|фреймрейт|\d)|(?:fps|фпс|кадр|фреймрейт)\S*\s+(?:\S+\s+){0,4}?стабильн|без\s+(?:[^\s.,;!?]+\s+){0,3}?(?:просад\S*|провал\S*|фриз\S*|лаг\S*|рывк\S*|статтер\S*|подтормаж\S*)|гарантированн\S*\s+(?:\S+\s+){0,2}?(?:fps|фпс|кадр|\d)/i.test(t)) return 'нельзя писать «стабильно», «без просадок», «гарантированно» про FPS — пиши «в среднем около …» и что в тяжёлые моменты кадры проседают';
+  if (o.b && o.b.gpu && o.b.gpu.f.oldGpu && /(^|[^а-яё])нов(ая|ую|ой|ые|ых|ое)\s+(\S+\s+){0,3}?(rtx|gtx|geforce|видеокарт|видюх)|(rtx|gtx)\s?\d{4}\S*\s+(\S+\s+){0,2}?—?\s*нов(ая|ую)|полностью\s+(из\s+)?нов/i.test(t)) return 'видеокарта в сборке — старого поколения (скорее всего б/у у поставщика), не называй её и сборку «новой»';
   const ok = new Set(numsIn(o.seen || ''));
   const parts = Object.values(o.b || {}); for (const v of parts) { ok.add(v.x.p); ok.add(v.x.p * v.q); }
   const base = [o.total, o.total + (o.extra || 0), ...(o.budgets || []).filter(Boolean)];
@@ -266,6 +283,7 @@ function systemText(cat) {
 - Монтаж видео, стрим без игр, работа с графикой — только profile work (3D-рендер — render3d); не подменяй его на игровой профиль ради другой видеокарты.
 - Не обещай услуг и условий, которых нет в этих правилах (бесплатное обновление BIOS, гарантия, доставка, скидки, рассрочка). Предупреждения программы (например, «может потребоваться обновление BIOS») передавай как есть и предлагай уточнить в магазине.
 - Если бюджет выглядит как опечатка (больше 300 000 сом для обычного ПК), сначала уточни сумму одним вопросом.
+- Видеокарты старых поколений (GTX 16, RTX 20, RTX 3060 Ti/3070/3080, RTX 40) без пометки б/у — у поставщиков это почти всегда б/у: в поиске они помечены «старое поколение — скорее всего б/у». Никогда не называй их «новыми». Если клиент просит новую видеокарту или «без б/у» — программа их не поставит; бери актуальные (RTX 50 и т.п.). Если клиент не говорил о новизне — их можно ставить, просто не называй новыми.
 - Магазин также покупает б/у компьютеры и комплектующие (скупка). Цену выкупа заранее не называй и не прикидывай — она зависит от состояния и проверки. Скажи, что принимаем на скупку, и предложи прислать фото и характеристики в WhatsApp +996 707 198 806 или привезти в магазин на Сыдыкова 178 (Пн–Сб 8:00–18:00, обед 13:00–14:00).
 - Если клиент просит конкретную видеокарту, а в сборке уже стоит сопоставимая по силе, но дешевле (например, RTX 3070 против RTX 5060) — скажи об этом и назови разницу в цене. Силу сравнивай только по оценке FPS из auto_build для обеих сборок, а не «на глаз»: если у сборки с картой клиента FPS выше (например, RTX 3080 сильнее RTX 5060 Ti и RTX 3070), не называй их равными и не отговаривай — честно скажи, насколько она быстрее и сколько стоит доплата.
 5. FPS называй только ориентировочно, опираясь на оценку из auto_build: это СРЕДНИЙ FPS. Пиши «в среднем около …» или диапазоном («в среднем примерно 280–330 fps на низких настройках в FHD») и всегда добавляй, что в напряжённые моменты (дымы, гранаты, массовые перестрелки) кадры проседают ниже. Никогда не пиши «стабильно», «стабильные», «без просадок», «гарантированно», «плавные 300+» и не обещай точных цифр — они зависят от настроек и карты.
@@ -365,7 +383,8 @@ async function consult1(env, cat, messages, build) {
   const system = systemText(cat); // без меняющихся данных — так Google кэширует его, и запросы дешевле
   const hist = messages.slice(-14).map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: String(m.text || '').replace(/\*\*/g, '').slice(0, 1500) }] }));
   hist[hist.length - 1].parts[0].text += `\n\n[Сейчас в конфигураторе у клиента: ${cur ? '\n' + cur : 'пусто'}]`;
-  const allowUsed = messages.some(m => m.role !== 'assistant' && /б\s?\/\s?у|(^|[^а-яё])бу([^а-яё]|$)|б\.у|used|подерж|не нов/i.test(m.text));
+  // «без б/у» раньше само включало б/у (в нём есть «бу») — теперь решает последнее сказанное клиентом про б/у или новизну
+  const { allowUsed, wantNew } = usedWish(messages.filter(m => m.role !== 'assistant').map(m => String(m.text || '')));
   let warned = false, fallback = null, near = null, auto = null, searches = 0, nudged = false, nbKeys = [], exKeys = [], pcNudged = false, replyFixed = false, turnBudget = 0, seen = ''; let caseSwap = null, caseNoted = false;
   const nClient = hist.length;
   const wantMon = messages.some(m => m.role !== 'assistant' && /монитор|monitor|экран|дисплей/i.test(m.text));
@@ -455,6 +474,11 @@ async function consult1(env, cat, messages, build) {
         }
         // видеокарта, которую программа не сможет поставить (б/у без просьбы клиента или неверный ключ), — иначе без бюджета выйдет самый дешёвый ПК без видеокарты
         const gk = args.gpu_key && cat.byK.get(String(args.gpu_key).trim());
+        if (wantNew && gk && gk.f.oldGpu) {
+          const alt = (cat.bySlot.gpu || []).filter(x => !x.f.used && !x.f.oldGpu && (x.f.tier || 0) >= (gk.f.tier || 0)).sort((a, b) => a.p - b.p)[0];
+          text = `«${gk.n.slice(0, 60)}» — старое поколение: новых таких давно нет, у поставщиков это почти всегда б/у без пометки, а клиент просит новую. Не называй её новой.` + (alt ? ` Самая дешёвая видеокарта актуального поколения не слабее этой: ${alt.k} | ${alt.n.slice(0, 60)} | ${money(alt.p)} — вызови auto_build с этим gpu_key и скажи клиенту о замене одной фразой.` : ' Вызови auto_build без gpu_key — программа поставит актуальную.');
+          log.push('старая видеокарта при просьбе новой — отклонена'); results.push({ result: { name, id: p.call.id, text } }); continue;
+        }
         if (args.gpu_key && (!gk || !gk.s.includes('gpu') || (gk.f.used && !(allowUsed && args.used_ok)))) {
           // самая дешёвая новая видеокарта не слабее запрошенной б/у (клиент просил «от RTX 3060 Ti» — не ставим RTX 3060)
           const alt = gk && gk.s.includes('gpu') && gk.f.tier ? (cat.bySlot.gpu || []).filter(x => !x.f.used && (x.f.tier || 0) >= gk.f.tier).sort((a, b) => a.p - b.p)[0] : null;
@@ -472,7 +496,8 @@ async function consult1(env, cat, messages, build) {
         const ddrU = [...userMsgs].reverse().map(t => /(не|без)\s+(на\s+)?ddr\s?[45]/i.test(t) ? '' : /ddr\s?5|ддр\s?5/i.test(t) ? 'DDR5' : /ddr\s?4|ддр\s?4/i.test(t) ? 'DDR4' : '').find(Boolean);
         if (!/^DDR[45]$/.test(args.ram_ddr || '') && ddrU) { args.ram_ddr = ddrU; log.push('память ' + ddrU + ' (просил клиент)'); }
         if (!/^DDR[45]$/.test(args.ram_ddr || '')) delete args.ram_ddr;
-        const ao = { ...args, res: args.res && args.res !== 'fhd' ? args.res : resU || 'fhd', used_ok: allowUsed && !!args.used_ok, monitor: wantMon ? (args.monitor === 'none' || !args.monitor ? (monHz > 144 ? 'fhd144' : 'fhd') : args.monitor) : 'none', monitor_hz: monHz, monitor_inch: monInch };
+        if (wantNew) log.push('только новая видеокарта');
+        const ao = { ...args, gpu_new: wantNew, res: args.res && args.res !== 'fhd' ? args.res : resU || 'fhd', used_ok: allowUsed && !!args.used_ok, monitor: wantMon ? (args.monitor === 'none' || !args.monitor ? (monHz > 144 ? 'fhd144' : 'fhd') : args.monitor) : 'none', monitor_hz: monHz, monitor_inch: monInch };
         const r = autoBuild(cat, ao);
         if (r.ok) {
           const v = validate(cat, { ...r.build, budget: 0 }, { allowUsed: true }); auto = { r, v };
@@ -518,7 +543,7 @@ async function consult1(env, cat, messages, build) {
             let nc = null; for (const x of cat.bySlot.case || []) { if (x.f.used || x.f.psuW || !hasFans(x.n) || (white && !/white|\bwh\b|бел/i.test(x.n)) || C.blocks('case', x.f, { mb: { f: mb.f } })) continue; if (!nc || x.p < nc.p) nc = x; }
             if (nc && (!(+args.budget > 0) || v0.total - cs.p + nc.p <= +args.budget)) { log.push(`корпус без вентиляторов → ${nc.n.slice(0, 40)}`); args.case = nc.k; caseSwap = nc; }
           } }
-        const v = validate(cat, args, { allowUsed }); last = { args, v };
+        const v = validate(cat, args, { allowUsed, wantNew }); last = { args, v };
         log.push(`сборка ${money(v.total)}: ${v.ok ? (v.warns.length ? 'ок, но: ' + v.warns.join('; ') : 'ок') : v.errs.join('; ')}`);
         if (v.ok) {
           const out = {}; for (const id of SLOT_IDS) if (v.b[id]) out[id] = v.b[id].x.k;

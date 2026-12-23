@@ -100,7 +100,8 @@ export function autoBuild(cat, o) {
   let cpus = uniq(S('cpu'), x => x.f.md ? `${x.f.md.line}${x.f.md.num}${x.f.md.sfx}|${x.f.needCooler}` : x.n);
   if (o.cpu_brand === 'intel' || o.cpu_brand === 'amd') cpus = cpus.filter(x => (x.f.md && x.f.md.brand) === o.cpu_brand || (!x.f.md && o.cpu_brand === 'intel' && /intel|xeon/i.test(x.n)));
   if (prof.igpu) cpus = cpus.filter(x => x.f.igpu === true);
-  let gpus = prof.igpu || o.gpu === 'none' ? [] : uniq(S('gpu'), x => x.f.chip + '|' + ((C.low(x.n).match(/(\d{1,2})\s?gb/) || [])[1] || ''));
+  // клиент просит новую видеокарту — без старых поколений (у поставщиков это почти всегда б/у без пометки)
+  let gpus = prof.igpu || o.gpu === 'none' ? [] : uniq(S('gpu').filter(x => !(o.gpu_new && x.f.oldGpu)), x => x.f.chip + '|' + ((C.low(x.n).match(/(\d{1,2})\s?gb/) || [])[1] || ''));
   // клиент назвал конкретные детали — подбираем остальное вокруг них
   if (o.cpu_key) { const c = S('cpu').filter(x => x.k === o.cpu_key); if (c.length) cpus = c; }
   let gpuFixed = false; // видеокарту назвал клиент: без неё (на встроенной графике) не собираем — иначе «RTX 3070 за 85 000» молча превращалась в ПК без видеокарты
