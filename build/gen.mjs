@@ -411,12 +411,14 @@ for (const x of pcs) {
 // готовый HTML внутри обычных страниц (скрипты потом обновят его живыми данными)
 const inject = (file, fn) => { const f = path.join(OUT, file); if (!fs.existsSync(f)) return; fs.writeFileSync(f, fn(fs.readFileSync(f, 'utf8'))); };
 const cards = pcs.map(pcCard).join('');
+// то же правило, что в builds.html: всего компьютеров и сколько разных сборок
+const pcsCount = R => {const t=R.reduce((s,x)=>s+Math.max(1,+x.q||1),0),w=(n,a,b,c)=>{const d=n%10,h=n%100;return n+' '+(d===1&&h!==11?a:d>1&&d<5&&(h<12||h>14)?b:c)};return 'В наличии '+w(t,'компьютер','компьютера','компьютеров')+(t>R.length?' — '+w(R.length,'разная сборка','разные сборки','разных сборок'):'')+'. Нажмите на компьютер, чтобы посмотреть фото и полный состав.'};
 inject('index.html', h => h
   .replace('<span class="big" id="heroN">тысячи</span>', `<span class="big" id="heroN">${NF.format(items.length)}</span>`)
   .replace('<section class="sec pcs-sec" id="pcs" hidden>', pcs.length ? '<section class="sec pcs-sec" id="pcs">' : '<section class="sec pcs-sec" id="pcs" hidden>')
   .replace('<div class="pcs-grid" id="pcsGrid"></div>', `<div class="pcs-grid" id="pcsGrid">${pcs.slice(0, 8).map(pcCard).join('')}</div>`));
 inject('builds.html', h => h.replace('<div class="pcs-grid" id="grid"></div>', `<div class="pcs-grid" id="grid">${cards}</div>`)
-  .replace('<p id="sub" style="margin:10px 0 0;color:var(--dmuted)">Загружаю…</p>', `<p id="sub" style="margin:10px 0 0;color:var(--dmuted)">${pcs.length ? 'В наличии: ' + pcs.length + '. Нажмите на компьютер, чтобы посмотреть фото и полный состав.' : 'Сейчас готовых сборок нет — соберём под ваш бюджет.'}</p>`));
+  .replace('<p id="sub" style="margin:10px 0 0;color:var(--dmuted)">Загружаю…</p>', `<p id="sub" style="margin:10px 0 0;color:var(--dmuted)">${pcs.length ? pcsCount(pcs) : 'Сейчас готовых сборок нет — соберём под ваш бюджет.'}</p>`));
 inject('sborka-pk.html', h => h.replace('<!--GEN:pcs--><!--/GEN-->', pcs.slice(0, 8).map(pcCard).join('')));
 
 // ---------- страница «Резервное питание»: комплекты + калькулятор времени работы ----------

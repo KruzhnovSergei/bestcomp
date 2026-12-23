@@ -82,7 +82,9 @@
   if(!ok&&document.querySelector('#grid .pc-card'))return; // база недоступна — оставляем готовый список со страницы
   const sub=document.getElementById('sub'),grid=document.getElementById('grid');
   if(!L.length){sub.textContent='Сейчас готовых сборок нет — соберём под ваш бюджет.';grid.innerHTML='<div class="empty" style="grid-column:1/-1;padding:40px;text-align:center;color:var(--muted)">Напишите нам в <a href="https://wa.me/996707198806">WhatsApp</a>, подберём конфигурацию.</div>';return}
-  sub.textContent='В наличии: '+L.length+'. Нажмите на компьютер, чтобы посмотреть фото и полный состав.';
+  // компьютеров всего и сколько из них разных: одинаковые собраны в одну карточку
+  const cnt=R=>{const t=R.reduce((s,x)=>s+Math.max(1,+x.q||1),0),w=(n,a,b,c)=>{const d=n%10,h=n%100;return n+' '+(d===1&&h!==11?a:d>1&&d<5&&(h<12||h>14)?b:c)};return 'В наличии '+w(t,'компьютер','компьютера','компьютеров')+(t>R.length?' — '+w(R.length,'разная сборка','разные сборки','разных сборок'):'')+'. Нажмите на компьютер, чтобы посмотреть фото и полный состав.'};
+  sub.textContent=cnt(L);
   document.getElementById('filters').hidden=false;if(L.some(x=>BCPC.kind(x)==='Рабочая станция'))document.getElementById('kWs').hidden=false;let k='',sort='new';
   const draw=()=>{let X=L.filter(x=>!k||BCPC.kind(x)===k);if(sort==='asc')X=X.slice().sort((a,b)=>a.p-b.p);if(sort==='desc')X=X.slice().sort((a,b)=>b.p-a.p);
     grid.innerHTML=X.length?X.map(BCPC.card).join(''):'<div style="grid-column:1/-1;color:var(--muted)">Таких сборок сейчас нет</div>';
