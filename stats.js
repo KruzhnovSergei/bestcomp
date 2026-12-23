@@ -1,3 +1,37 @@
+/* Посетители по дням, неделям и месяцам (sitedays) — для вкладки «Посетители» в «Складе и кассе».
+   Без личных данных: только «+1» к счётчикам. Документы: D2026-12-23 (день), W2026-12-21 (неделя с понедельника), M2026-12 (месяц).
+   v — разных посетителей, n — из них впервые, pv — открыто страниц, s_* — откуда пришли, m/d — телефон/компьютер. */
+(function(){
+  try{
+    const C=window.SK_CONFIG&&SK_CONFIG.firebase,ua=navigator.userAgent||'';
+    if(!C||navigator.webdriver||/bot|crawl|spider|slurp|headless|lighthouse|pagespeed|preview|facebookexternalhit|inspection/i.test(ua))return;
+    if(!/(^|\.)bestcomp\.kg$/.test(location.hostname))return;
+    if(/[?&]owner=1/.test(location.search)||localStorage.getItem('bc_owner')==='1')return;
+    localStorage.setItem('bc_t','1');if(localStorage.getItem('bc_t')!=='1')return;localStorage.removeItem('bc_t');
+    const isNew=!localStorage.getItem('bc_seen');
+    const t=new Date(Date.now()+6*3600e3),iso=x=>x.toISOString().slice(0,10); // сутки по Бишкеку
+    const mon=new Date(t.getTime()-((t.getUTCDay()+6)%7)*864e5);
+    const ids={bc_dD:'D'+iso(t),bc_dW:'W'+iso(mon),bc_dM:'M'+iso(t).slice(0,7)};
+    const src=()=>{let h='';try{h=document.referrer?new URL(document.referrer).host.toLowerCase():''}catch(e){}
+      const q=location.search,utm=(q.match(/[?&]utm_source=([^&]+)/)||[])[1]||'';const has=r=>r.test(utm)||r.test(h);
+      if(has(/instagram|^ig$/i)||/Instagram/.test(ua))return 's_ig';
+      if(has(/telegram|(^|\.)t\.me$|^tg$/i))return 's_tg';
+      if(has(/whatsapp|(^|\.)wa\.me$|^wa$/i))return 's_wa';
+      if(has(/tiktok/i)||/musical_ly|BytedanceWebview|TikTok/i.test(ua))return 's_tt';
+      if(has(/facebook|(^|\.)fb\./i)||/FBAN|FBAV/.test(ua))return 's_fb';
+      if(has(/2gis/i))return 's_gis';if(has(/lalafo/i))return 's_la';
+      if(has(/(^|\.)google\.|googlequicksearchbox/i)||/[?&]gclid=/.test(q))return 's_go';
+      if(has(/(^|\.)(yandex|ya)\./i))return 's_ya';
+      if(!h||/(^|\.)bestcomp\.kg$/.test(h))return 's_dir';return 's_oth'};
+    const dev=/Android|iPhone|iPad|iPod|Mobile/i.test(ua)||(navigator.maxTouchPoints>1&&/Macintosh/.test(ua))?'m':'d';
+    const fresh=[],writes=[];
+    for(const k in ids){const f=[];if(localStorage.getItem(k)!==ids[k]){fresh.push([k,localStorage.getItem(k)]);localStorage.setItem(k,ids[k]);f.push('v',src(),dev);if(isNew)f.push('n')}
+      if(k==='bc_dD')f.push('pv');if(!f.length)continue;
+      writes.push({update:{name:`projects/${C.projectId}/databases/(default)/documents/sitedays/${ids[k]}`,fields:{}},updateMask:{fieldPaths:[]},updateTransforms:f.map(x=>({fieldPath:x,increment:{integerValue:'1'}}))})}
+    const back=()=>{for(const [k,v] of fresh)try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}; // не записалось — посчитаем при следующем открытии
+    fetch(`https://firestore.googleapis.com/v1/projects/${C.projectId}/databases/(default)/documents:commit?key=${C.apiKey}`,{method:'POST',keepalive:true,headers:{'Content-Type':'text/plain'},body:JSON.stringify({writes})}).then(r=>{if(!r.ok)back()}).catch(back);
+  }catch(e){}
+})();
 /* Bestcomp — счётчик посетителей и «сейчас на сайте» внизу страницы.
    Посетитель считается один раз на браузер. «Онлайн» — кто открывал сайт за последние 2 минуты. */
 (function(){
