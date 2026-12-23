@@ -1,0 +1,186 @@
+rules_version = '2';
+// Правила доступа к базе «Склад и касса».
+// Владелец определяется по Google-почте. Сотрудники — по документу staff/{uid},
+// который создаёт владелец в разделе «Настройки» → «Сотрудники».
+// lvl: 'admin' — склад, товары, поставщики, деньги; 'seller' — касса, покупатели, гарантия.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isOwner() {
+      return signedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email.lower() == 'owner@example.com';
+    }
+    function staffPath() { return /databases/$(database)/documents/staff/$(request.auth.uid); }
+    function isStaff() { return signedIn() && exists(staffPath()); }
+    function me() { return get(staffPath()).data; }
+    function member() { return isOwner() || (isStaff() && me().get('off', false) != true); }
+    function admin()  { return isOwner() || (member() && me().get('lvl', 'seller') == 'admin'); }
+    function hasPerm(p) { return isOwner() || (member() && p in me().get('perms', [])); }
+    // Розничных покупателей меняет право 'customers', оптовых — 'custopt'
+    function custOk(d) { return hasPerm(d.get('kind', 'retail') == 'opt' ? 'custopt' : 'customers'); }
+    function seller() { return isOwner() || (member() && me().get('lvl', 'seller') in ['admin', 'seller']); }
+
+    // Продажи, покупатели, гарантийные обращения — работают продавцы
+    match /sales/{id}     { allow read: if member(); allow write: if seller(); }
+    match /customers/{id} {
+      allow read: if member();
+      allow create: if seller() && custOk(request.resource.data);
+      allow update: if seller() && custOk(resource.data) && custOk(request.resource.data);
+      allow delete: if seller() && custOk(resource.data);
+    }
+    match /claims/{id}    { allow read: if member(); allow write: if seller(); }
+    // Акты закупа у физлиц — право 'buy'; оприходование делает администратор, удаляет владелец
+    match /buys/{id} {
+      allow read: if member();
+      allow create, update: if hasPerm('buy') || admin();
+      allow delete: if isOwner();
+    }
+
+    // Прайсы поставщиков для расчёта ПК — не влияют на учёт
+    match /pricelists/{id} { allow read: if member(); allow write: if isOwner(); }
+    match /plrows/{id}     { allow read: if member(); allow write: if isOwner(); }
+
+    // Витрина сайта: только название, категория и розничная цена — открыта всем, выгружает владелец.
+    // Наценки по категориям видит и меняет только владелец.
+    match /sitecat/{id} { allow read: if true; allow write: if isOwner(); }
+    match /sitecfg/{id} { allow read, write: if isOwner(); }
+    // Оптовый каталог для дилеров (страница opt/): документы optcat/{ключ}_* читаются только по точному адресу,
+    // ключ — хеш общего логина и пароля дилеров. Перечислить их нельзя.
+    match /optcat/{id} { allow get: if true; allow list: if false; allow write: if isOwner(); }
+    match /optcfg/{id} { allow read, write: if isOwner(); }
+    // Посещения оптового каталога: один документ на браузер дилера; видит только владелец
+    match /optvisits/{id} {
+      allow read: if isOwner();
+      allow create: if id.size() <= 40 && request.resource.data.keys().hasOnly(['first','last','n','ua','nm','ph'])
+                    && request.resource.data.n == 1 && request.resource.data.first == request.time && request.resource.data.last == request.time;
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['last','n','ua','nm','ph'])
+                    && request.resource.data.n == resource.data.n + 1 && request.resource.data.last == request.time;
+      allow delete: if isOwner();
+    }
+    // «Сейчас смотрят» в оптовом каталоге: отметка времени посетителя, без личных данных
+    match /optonline/{id} {
+      allow read: if true;
+      allow create, update: if id.size() <= 40 && request.resource.data.keys().hasOnly(['t']) && request.resource.data.t == request.time;
+    }
+    // Фото и описания товаров для оптового каталога
+    match /optinfo/{id}  { allow get: if true; allow list: if member(); allow write: if admin() || hasPerm('catalog'); }
+    match /optthumb/{id} { allow get: if true; allow list: if member(); allow write: if admin() || hasPerm('catalog'); }
+    match /optidx/{id}   { allow read: if member(); allow write: if admin() || hasPerm('catalog'); }
+    // Заказы дилеров: создать может тот, кто знает действующий ключ каталога; читают и обрабатывают продавцы
+    match /optorders/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['at','key','name','phone','addr','rcv','comment','items','total','st'])
+                    && request.resource.data.st == 'new'
+                    && request.resource.data.key is string && request.resource.data.key.size() == 64
+                    && exists(/databases/$(database)/documents/optcat/$(request.resource.data.key + '_m'))
+                    && request.resource.data.items is list && request.resource.data.items.size() > 0 && request.resource.data.items.size() <= 300
+                    && request.resource.data.name is string && request.resource.data.name.size() <= 120
+                    && request.resource.data.phone is string && request.resource.data.phone.size() <= 40
+                    && request.resource.data.total is number;
+      allow read, update, delete: if seller();
+    }
+    // Заказы из корзины сайта bestcomp.kg: создать может любой посетитель (только новый заказ, с ограничениями), видят и обрабатывают продавцы
+    match /siteorders/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['at','name','phone','comment','items','total','st'])
+                    && request.resource.data.st == 'new' && request.resource.data.at == request.time
+                    && request.resource.data.items is list && request.resource.data.items.size() > 0 && request.resource.data.items.size() <= 100
+                    && request.resource.data.name is string && request.resource.data.name.size() <= 80
+                    && request.resource.data.phone is string && request.resource.data.phone.size() >= 6 && request.resource.data.phone.size() <= 30
+                    && request.resource.data.comment is string && request.resource.data.comment.size() <= 500
+                    && request.resource.data.total is number;
+      allow read, update, delete: if seller();
+    }
+    // Разговоры с ИИ-консультантом сайта bestcomp.kg: записывает консультант (только новые записи, с ограничениями), читает только владелец
+    match /aichats/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['at','cid','page','turn','q','a','total','parts','cards','flags','steps','model','cfg','dev','geo','ip','ref'])
+                    && request.resource.data.at == request.time
+                    && request.resource.data.cid is string && request.resource.data.cid.size() <= 40
+                    && request.resource.data.page is string && request.resource.data.page.size() <= 120
+                    && request.resource.data.turn is number
+                    && request.resource.data.q is string && request.resource.data.q.size() <= 2000
+                    && request.resource.data.a is string && request.resource.data.a.size() <= 3000
+                    && request.resource.data.total is number
+                    && request.resource.data.parts is list && request.resource.data.parts.size() <= 14
+                    && request.resource.data.cards is list && request.resource.data.cards.size() <= 3
+                    && request.resource.data.flags is list && request.resource.data.flags.size() <= 8
+                    && request.resource.data.steps is string && request.resource.data.steps.size() <= 800
+                    && request.resource.data.model is string && request.resource.data.model.size() <= 40
+                    && request.resource.data.cfg is string && request.resource.data.cfg.size() <= 600
+                    && (!('dev' in request.resource.data) || request.resource.data.dev is string && request.resource.data.dev.size() <= 120)
+                    && (!('geo' in request.resource.data) || request.resource.data.geo is string && request.resource.data.geo.size() <= 120)
+                    && (!('ip' in request.resource.data) || request.resource.data.ip is string && request.resource.data.ip.size() <= 60)
+                    && (!('ref' in request.resource.data) || request.resource.data.ref is string && request.resource.data.ref.size() <= 200);
+      allow read, delete: if isOwner();
+    }
+    // Фото и описание готовых сборок для сайта: видят все, меняют сборщики
+    match /pcphotos/{id} { allow read: if true; allow write: if admin() || hasPerm('assembly') || hasPerm('pcedit') || hasPerm('pcsite'); }
+    // Обложка и описание сборки для карточек сайта (маленький документ, сайт читает их все сразу)
+    match /pcthumbs/{id} { allow read: if true; allow write: if admin() || hasPerm('assembly') || hasPerm('pcedit') || hasPerm('pcsite'); }
+
+    // Счётчик посетителей сайта: любой может только прибавить 1
+    match /sitestats/{id} {
+      allow read: if true;
+      allow create: if id == 'main' && request.resource.data.keys().hasOnly(['visits']) && request.resource.data.visits == 1;
+      allow update: if id == 'main' && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['visits'])
+                    && request.resource.data.visits == resource.data.visits + 1;
+    }
+    // Посетители по дням, неделям и месяцам: сайт может только прибавить 1 к счётчикам, смотрит владелец
+    function plus1(n, o, k) { return n.get(k, 0) == o.get(k, 0) || n.get(k, 0) == o.get(k, 0) + 1; }
+    function visitOk(n, o) {
+      return n.keys().hasOnly(['v','n','pv','m','d','s_ig','s_go','s_tg','s_wa','s_tt','s_fb','s_gis','s_la','s_ya','s_dir','s_oth'])
+        && n.keys().hasAll(o.keys())
+        && plus1(n,o,'v') && plus1(n,o,'n') && plus1(n,o,'pv') && plus1(n,o,'m') && plus1(n,o,'d')
+        && plus1(n,o,'s_ig') && plus1(n,o,'s_go') && plus1(n,o,'s_tg') && plus1(n,o,'s_wa') && plus1(n,o,'s_tt') && plus1(n,o,'s_fb')
+        && plus1(n,o,'s_gis') && plus1(n,o,'s_la') && plus1(n,o,'s_ya') && plus1(n,o,'s_dir') && plus1(n,o,'s_oth');
+    }
+    match /sitedays/{id} {
+      allow read: if isOwner();
+      allow create: if id.matches('^[DWM]20[0-9][0-9]-[0-9][0-9](-[0-9][0-9])?$') && visitOk(request.resource.data, {});
+      allow update: if visitOk(request.resource.data, resource.data);
+    }
+    // «Сейчас на сайте»: отметка времени посетителя, без личных данных
+    match /siteonline/{id} {
+      allow read: if true;
+      allow create, update: if id.size() <= 40 && request.resource.data.keys().hasOnly(['t']) && request.resource.data.t == request.time;
+    }
+
+    // Справочники и складские документы — видят все, меняют администраторы
+    match /warehouses/{id} { allow read: if member(); allow write: if admin(); }
+    match /products/{id}   { allow read: if member(); allow write: if admin(); }
+    match /groups/{id}     { allow read: if member(); allow write: if admin(); }
+    match /settings/{id}   { allow read: if member(); allow write: if admin(); }
+    match /ops/{id}        {
+      allow read: if member(); allow write: if admin();
+      // Собранные ПК на своих складах (право 'pcedit'): замена и снятие деталей, цена и описание сборки
+      allow create: if hasPerm('pcedit') && request.resource.data.type == 'mod';
+      allow update: if hasPerm('pcedit') && resource.data.type == 'asm'
+                    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['price', 'party']);
+    }
+
+    // Себестоимость, поставщики, деньги, заказы — только администраторы
+    match /costs/{id}     { allow read: if admin() || hasPerm('cost'); allow write: if admin(); }
+    match /opcosts/{id}   { allow read: if admin() || hasPerm('cost'); allow write: if admin(); }
+    match /suppliers/{id} { allow read, write: if admin(); }
+    match /suppays/{id}   { allow read, write: if admin(); }
+    match /money/{id}     { allow read, write: if admin(); }
+    match /pos/{id}       { allow read, write: if admin(); }
+
+    // Сотрудники: список видят все сотрудники, свою запись — сам человек, меняет только владелец
+    match /staff/{uid} {
+      allow read: if member() || (signedIn() && request.auth.uid == uid);
+      allow write: if isOwner();
+    }
+
+    // «Мой заработок»: программа владельца выкладывает продавцу его продажи с маржой; читает только он сам
+    match /commpub/{uid} {
+      allow read: if isOwner() || (member() && request.auth.uid == uid);
+      allow write: if isOwner();
+    }
+
+    // Кто входил в программу: каждый пишет только о себе, весь список видит владелец
+    match /seen/{uid} {
+      allow read, write: if isOwner() || (signedIn() && request.auth.uid == uid);
+    }
+  }
+}
