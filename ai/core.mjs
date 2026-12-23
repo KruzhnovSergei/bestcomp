@@ -510,6 +510,14 @@ async function consult1(env, cat, messages, build) {
         if (base && !(args.cpu && args.mb)) { const filled = []; for (const id of SLOT_IDS) if (args[id] === undefined && base[id] && (id !== 'mon' || wantMon)) { args[id] = base[id]; filled.push(id); } if (!args.ram_qty && base.ram_qty && args.ram === base.ram) args.ram_qty = base.ram_qty; if (filled.length) log.push('дополнено из текущей сборки: ' + filled.join(', ')); }
         if (wantMon && !args.mon && base && base.mon) { args.mon = base.mon; log.push('монитор оставлен'); }
         if (+args.budget > 0) turnBudget = +args.budget; else if (turnBudget) { args.budget = turnBudget; log.push(`бюджет ${money(turnBudget)} оставлен`); }
+        // видеокарта от 150 Вт в корпусе без вентиляторов — программа сама ставит самый дешёвый подходящий корпус с вентиляторами
+        // (было: б/у RTX 2060 в корпусе AOC CB003B — модель дважды проигнорировала предупреждение и посоветовала клиенту «добавить вентилятор»)
+        { const g = args.gpu && cat.byK.get(String(args.gpu).trim()), cs = args.case && cat.byK.get(String(args.case).trim()), mb = args.mb && cat.byK.get(String(args.mb).trim());
+          if (g && cs && mb && (g.f.w || 0) >= 150 && !hasFans(cs.n)) {
+            const white = /white|\bwh\b|бел/i.test(cs.n), v0 = validate(cat, { ...args, budget: 0 }, { allowUsed });
+            let nc = null; for (const x of cat.bySlot.case || []) { if (x.f.used || x.f.psuW || !hasFans(x.n) || (white && !/white|\bwh\b|бел/i.test(x.n)) || C.blocks('case', x.f, { mb: { f: mb.f } })) continue; if (!nc || x.p < nc.p) nc = x; }
+            if (nc && (!(+args.budget > 0) || v0.total - cs.p + nc.p <= +args.budget)) { log.push(`корпус без вентиляторов → ${nc.n.slice(0, 40)}`); args.case = nc.k; }
+          } }
         const v = validate(cat, args, { allowUsed }); last = { args, v };
         log.push(`сборка ${money(v.total)}: ${v.ok ? (v.warns.length ? 'ок, но: ' + v.warns.join('; ') : 'ок') : v.errs.join('; ')}`);
         if (v.ok) {
