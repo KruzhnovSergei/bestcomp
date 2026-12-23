@@ -74,6 +74,7 @@ export function autoBuild(cat, o) {
   const RAM = {};
   for (const x of S('ram')) {
     const f = x.f, opts = [];
+    if (o.ram_ddr && f.ddr !== o.ram_ddr) continue; // клиент просил конкретный тип памяти (DDR5) — платы под другой тип отпадут сами (для них не будет памяти)
     if (f.sticks >= 2 && f.gb >= ramGb) opts.push(1);
     if (f.sticks === 1 && f.gb * 2 >= ramGb) opts.push(2);
     if (f.sticks === 1 && f.gb >= ramGb && ramGb <= 8) opts.push(1);

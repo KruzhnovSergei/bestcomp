@@ -211,6 +211,7 @@ const TOOLS = [
       case_color: { type: 'string', enum: ['any', 'white'], description: 'цвет корпуса' },
       used_ok: { type: 'boolean', description: 'клиент согласен на б/у детали' },
       ram_gb: { type: 'number', description: 'нужный объём памяти, ГБ (0 — по задаче)' },
+      ram_ddr: { type: 'string', enum: ['any', 'DDR4', 'DDR5'], description: 'тип памяти: ставь DDR5/DDR4, ТОЛЬКО если клиент сам попросил этот тип' },
       ssd_gb: { type: 'number', description: 'нужный объём SSD, ГБ (0 — по задаче)' },
       cpu_brand: { type: 'string', enum: ['any', 'intel', 'amd'], description: 'предпочтение по процессору' },
       cpu_key: { type: 'string', description: 'ключ процессора из search_parts, если клиент назвал конкретный процессор' },
@@ -467,6 +468,10 @@ async function consult1(env, cat, messages, build) {
         if (streamGame && !(+args.ram_gb) && +args.budget >= 100000) args.ram_gb = 32;
         if (prevPurpose && prevPurpose !== 'game' && /^(gaming|aaa|esports)$/.test(args.profile || '')) { log.push(`профиль ${args.profile} → ${prevPurpose} (задача названа раньше)`); args.profile = prevPurpose; }
         const resU = [...userMsgs].reverse().map(t => /(^|[^a-zа-яё0-9])(4\s?[kк]|2160p?|uhd)([^a-zа-яё0-9]|$)/i.test(t) ? '4k' : /(^|[^a-zа-яё0-9])(2\s?[kк]|1440p?|qhd)([^a-zа-яё0-9]|$)/i.test(t) ? 'qhd' : /full\s?hd|fhd|1080p?/i.test(t) ? 'fhd' : '').find(Boolean);
+        // клиент просит DDR5/DDR4 — подбираем на этом типе памяти в пределах бюджета (а не меняем память вручную с выходом за бюджет)
+        const ddrU = [...userMsgs].reverse().map(t => /(не|без)\s+(на\s+)?ddr\s?[45]/i.test(t) ? '' : /ddr\s?5|ддр\s?5/i.test(t) ? 'DDR5' : /ddr\s?4|ддр\s?4/i.test(t) ? 'DDR4' : '').find(Boolean);
+        if (!/^DDR[45]$/.test(args.ram_ddr || '') && ddrU) { args.ram_ddr = ddrU; log.push('память ' + ddrU + ' (просил клиент)'); }
+        if (!/^DDR[45]$/.test(args.ram_ddr || '')) delete args.ram_ddr;
         const ao = { ...args, res: args.res && args.res !== 'fhd' ? args.res : resU || 'fhd', used_ok: allowUsed && !!args.used_ok, monitor: wantMon ? (args.monitor === 'none' || !args.monitor ? (monHz > 144 ? 'fhd144' : 'fhd') : args.monitor) : 'none', monitor_hz: monHz, monitor_inch: monInch };
         const r = autoBuild(cat, ao);
         if (r.ok) {
