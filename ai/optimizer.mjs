@@ -158,6 +158,16 @@ export function autoBuild(cat, o) {
     const swap = (id, x) => { if (!x || x === P[id]) return; slack -= x.p - P[id].p; best.total += x.p - P[id].p; P[id] = x; };
     const cf = P.cpu.f;
     if (P.cooler && slack >= 1500) swap('cooler', cheapest(coolers, x => !C.blocks('cooler', x.f, { cpu: { f: cf } }) && x.f.tdp >= Math.max(150, cf.w * 1.1) && x.p - P.cooler.p <= slack * 0.3 && x.p > P.cooler.p));
+    // дорогая игровая сборка, а 16 ГБ памяти и остаток бюджета — добираем до 32 ГБ (двумя планками), если хватает остатка
+    // (было: Cyberpunk в 2K за 150 000 — сборка 129 590 с 16 ГБ, 20 000 не потрачены)
+    if (P.ram && left >= 100000 && /^(gaming|aaa|render3d)$/.test(o.profile || 'gaming') && !(+o.ram_gb) && (P.ram.f.gb || 0) * best.ramQ < 32) {
+      const pl = /^AM/i.test(P.mb.f.socket || '') ? 'amd' : 'intel'; let r32 = null;
+      for (const x of S('ram')) { const f = x.f; if (f.ddr !== P.mb.f.ddr || (f.only && f.only !== pl) || (o.ram_ddr && f.ddr !== o.ram_ddr)) continue;
+        const q = f.sticks >= 2 && f.gb >= 32 ? 1 : f.sticks === 1 && f.gb * 2 >= 32 ? 2 : 0; if (!q || (P.mb.f.ramSlots && f.sticks * q > P.mb.f.ramSlots)) continue;
+        const cost = x.p * q; if (!r32 || cost < r32.cost) r32 = { x, q, cost }; }
+      const d = r32 ? r32.cost - P.ram.p * best.ramQ : Infinity;
+      if (d > 0 && d <= slack) { slack -= d; best.total += d; P.ram = r32.x; best.ramQ = r32.q; }
+    }
     if (P.ssd && P.ssd.f.gb < 1000 && slack >= 6000) swap('ssd', cheapest(S('ssd'), x => x.f.gb >= 1000 && x.f.gb < 4000 && (P.mb.f.m2 === 'no' ? !/^(NVMe|M\.2)/.test(x.f.type) : /^NVMe/.test(x.f.type) || P.mb.f.m2 === '?') && x.p - P.ssd.p <= slack * 0.5));
     // видеокарта от ~120 Вт в корпусе без единого вентилятора перегревается — корпус с вентиляторами обязателен, если хватает остатка
     const caseOk = x => !C.blocks('case', x.f, { mb: { f: { ff: P.mb.f.ff } } });
