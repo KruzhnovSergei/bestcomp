@@ -141,7 +141,7 @@
     <div class="subs" id="subs" aria-label="Подгруппы" hidden></div>
     <div class="tools">
       <label for="q" style="position:absolute;left:-9999px">Поиск</label>
-      <input id="q" type="search" placeholder="Поиск: RTX 4060, Ryzen 5, SSD 1TB…" autocomplete="off">
+      <input id="q" type="search" placeholder="Поиск: RTX 5060, Ryzen 5, SSD 1TB…" autocomplete="off">
       <label for="sort" style="position:absolute;left:-9999px">Сортировка</label>
       <label class="stock-tg" id="stockTg" hidden><input type="checkbox" id="onlyStock"> Только в наличии</label>
       <select id="sort">
@@ -197,6 +197,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="hide.js?v=1"></script>
 <script src="config.js"></script>
+<script src="search.js?v=1"></script>
 <script>
 (function(){
   const WA='996707198806',PAGE=60;
@@ -204,7 +205,7 @@
   const $=id=>document.getElementById(id);
   const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const money=v=>NF.format(v)+' сом';
-  let ITEMS=[],CATS=[],CNT=[],cat=-1,sub='',onlyStock=false,q='',sort='asc',shown=PAGE,cart={};
+  let near=false,ITEMS=[],CATS=[],CNT=[],cat=-1,sub='',onlyStock=false,q='',sort='asc',shown=PAGE,cart={};
 
   // ---------- подгруппы: определяются по названию товара ----------
   const has=(l,re)=>re.test(l);
@@ -270,14 +271,15 @@
     $('chips').innerHTML=all.map(x=>b(x,1)).join('');
   }
   function filtered(){
-    const words=q.toLowerCase().split(/\s+/).filter(Boolean);
-    let L=ITEMS.filter(x=>(cat<0||x.c===cat)&&(!sub||x.s===sub)&&(!onlyStock||x.st)&&words.every(w=>x.l.includes(w)));
+    // правила поиска общие с главной (search.js)
+    let hit=null;near=false;if(q){for(const x of ITEMS){const c=(CATS[x.c]||'')+' '+(x.s||'');if(!x.f||x.fc!==c){x.f=BCS.prep(x.n,c);x.fc=c}}const r=BCS.find(ITEMS,q);near=r.near;hit=new Set(r.list)}
+    let L=ITEMS.filter(x=>(cat<0||x.c===cat)&&(!sub||x.s===sub)&&(!onlyStock||x.st)&&(!hit||hit.has(x)));
     if(sort==='asc')L=L.slice().sort((a,b)=>a.p-b.p);else if(sort==='desc')L=L.slice().sort((a,b)=>b.p-a.p);
     return L;
   }
   function renderList(){
     renderSubs();const L=filtered();
-    $('count').textContent=L.length?`Найдено: ${NF.format(L.length)}`:'';
+    $('count').textContent=L.length?(near?`«${q}» сейчас нет в каталоге. Похожее: `:'Найдено: ')+NF.format(L.length):'';
     if(!L.length){$('list').innerHTML=`<div class="empty">${ITEMS.length?'Ничего не нашлось. Попробуйте другой запрос или напишите нам в WhatsApp — подберём.':'Каталог пока пуст.'}</div>`;$('more').hidden=true;return}
     $('list').innerHTML=L.slice(0,shown).map(x=>{const inC=cart[x.id];const ph=x.k&&PHOTO[x.k];return `<div class="item${ph?' has-ph':''}">${ph?`<a class="ph" href="${x.href||'#'}"><img src="${ph}" alt="" loading="lazy" width="64" height="64"></a>`:''}<div class="nm"><b>${x.href?`<a href="${x.href}">${esc(x.n)}</a>`:esc(x.n)}</b><small>${esc(CATS[x.c]||'')}</small>${x.st?'<span class="instock">В наличии</span>':''}</div><span class="pr">${money(x.p)}</span><button class="btn ${inC?'btn-line in-cart':'btn-dark'}" data-add="${x.id}">${inC?'В корзине · '+inC.q:'В корзину'}</button></div>`}).join('');
     $('more').hidden=L.length<=shown;

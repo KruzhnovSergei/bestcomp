@@ -174,6 +174,13 @@ write('data/cls.json', JSON.stringify({ c: Object.fromEntries(CODES), o: TAX_ORD
   write('data/extras.json', JSON.stringify({ at: data.meta?.at || '', items: ex }));
   console.log('Прочих товаров для ИИ-консультанта:', ex.length);
 }
+// строка поиска на главной (search.js): [название, цена, раздел, подгруппа, ключ, в наличии, фото, адрес — если не как обычно]
+{
+  const S = [...new Set(items.map(x => x.sub))], PCN = CATS.length;
+  const rows = items.map(x => { const r = [x.n, x.p, x.c, S.indexOf(x.sub), h6(String(x.raw)), x.st ? 1 : 0, x.img || 0]; if (slug(x.n) + '-' + r[4] !== x.s) r.push(pUrl(x)); return r; });
+  for (const x of (data.pcs || [])) if (x && x.sn && x.p > 0) rows.push([`${x.n}: ${x.cfg || ''}`.slice(0, 220), x.p, PCN, -1, '', 1, x.th ? `pc/${encodeURIComponent(x.sn)}.jpg` : 0, `pc/${encodeURIComponent(x.sn)}.html`]);
+  write('data/search.json', JSON.stringify({ c: [...CATS, 'Готовые компьютеры'], s: S, i: rows }));
+}
 write('img/catalog.json', JSON.stringify(Object.fromEntries(items.filter(x => x.img).map(x => [photoKey(x.raw), x.img]))));
 // Одна категория, один бренд, общий редкий код модели (i5-14400f, ds-2cd1023g2-liu…), тот же объём памяти и цвет,
 // цены отличаются не больше чем на 25%. Главной страницей группы считается товар в наличии, иначе самый дешёвый;
