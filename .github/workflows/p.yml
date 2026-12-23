@@ -6,7 +6,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
-        with: {distribution: temurin, java-version: 21}
+        with: {distribution: temurin, java-version: 25}
       - uses: actions/setup-node@v4
         with: {node-version: 22}
       - run: cd t && npm init -y >/dev/null && npm i --silent firebase-tools firebase @firebase/rules-unit-testing && npx firebase emulators:exec --only firestore --project sklad-rbit "node test.mjs"
