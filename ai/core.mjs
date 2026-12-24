@@ -621,7 +621,13 @@ async function consult1(env, cat, messages, build) {
               : `\nНовых видеокарт до ${money(gpuCap)} в каталоге действительно нет — скажи об этом клиенту.`;
           }
           if (askB && periphKinds.length) text += `\nКлиент просил ещё: ${periphKinds.join(', ')}. На них остаётся ${money(askB - r.total)}: найди по одному товару каждого вида через search_catalog (max_price по этой сумме) и передай их ключи в propose_build в extra_keys — клиент увидит их карточками рядом со сборкой.`;
-        } else { text = r.min ? `В ${money(+args.budget || 0)} собрать не получится: минимум около ${money(r.min)}.` + (args.gpu_key ? ` Это с видеокартой, которую назвал клиент. Покажи клиенту эту сборку (auto_build с тем же gpu_key и бюджетом ${money(Math.ceil(r.min / 1000) * 1000)}, затем propose_build) и честно скажи, на сколько она выходит за его бюджет; одной фразой предложи и вариант в его бюджете с видеокартой попроще.` : '') : 'Не удалось собрать — в каталоге нет подходящих деталей.'; log.push(`подбор ${args.profile} ${money(+args.budget || 0)} → не влезает (мин. ${money(r.min || 0)})`); }
+        } else { text = r.min ? `В ${money(+args.budget || 0)} собрать не получится: минимум около ${money(r.min)}.` + (args.gpu_key ? ` Это с видеокартой, которую назвал клиент. Покажи клиенту эту сборку (auto_build с тем же gpu_key и бюджетом ${money(Math.ceil(r.min / 1000) * 1000)}, затем propose_build) и честно скажи, на сколько она выходит за его бюджет; одной фразой предложи и вариант в его бюджете с видеокартой попроще.` : '') : 'Не удалось собрать — в каталоге нет подходящих деталей.'; log.push(`подбор ${args.profile} ${money(+args.budget || 0)} → не влезает (мин. ${money(r.min || 0)})`);
+          // чуть-чуть не хватает — сразу даём ближайшую сборку, а не «не получилось» (было: полный комплект за 30 000 при минимуме 28 830 + клавиатура и мышь)
+          if (r.min && !args.gpu_key && capB && r.min <= capB * 1.35) {
+            const r3 = autoBuild(cat, { ...ao, budget: Math.ceil(r.min / 500) * 500 });
+            if (r3.ok) { auto = { r: r3, v: validate(cat, { ...r3.build, budget: 0 }, { allowUsed: true }) };
+              text += `\nБлижайшая сборка — ${money(r3.total)}:\n${buildLines(auto.v.b)}\nОценка: CS2/Valorant в среднем ~${r3.fps.esports} fps, тяжёлые игры ~${r3.fps.aaa} fps. Покажи её через propose_build (budget: ${r3.total}, ram_qty: ${r3.build.ram_qty}), прямо скажи, что в бюджет не уложиться и на сколько дороже, и честно опиши, на что её хватит.`; log.push(`ближайшая ${money(r3.total)}`); }
+          } }
       } else if (name === 'search_parts' && ++searches > 3) { text = 'Поиск исчерпан. Используй уже найденное или сборку из auto_build и вызови propose_build.';
       } else if (name === 'search_parts') { text = search(cat, args); log.push(`поиск ${args.slot} «${args.query || ''}»`); }
       else if (name === 'propose_build') {
@@ -716,7 +722,10 @@ async function consult1(env, cat, messages, build) {
       const g = auto.v.b.gpu ? auto.v.b.gpu.x.n.replace(/^(видеокарта|vga( card)?)\s*/i, '').slice(0, 40) : 'встроенная графика';
       const canned = `Подобрал сборку за ${money(auto.r.total)}: ${auto.v.b.cpu.x.n.replace(/^(процессор|cpu)\s*/i, '').slice(0, 40)}, ${g}.${auto.v.b.gpu ? ` Ориентировочно в ${RESL[auto.r.res] || 'Full HD'}: CS2 — в среднем около ${auto.r.fps.esports} fps (в напряжённые моменты ниже), тяжёлые игры — около ${auto.r.fps.aaa} fps на высоких.` : ''}`;
       const res = { reply: tellMiss(reply && reply.length > 40 && !/^[{\[]/.test(reply) ? reply : canned, specMiss(spec, auto.v.b)), build: out, total: auto.r.total, warns: auto.v.warns, tokens, cached, log };
-      if (pres.items) res.items = pres.items; return res;
+      if (pres.items) res.items = pres.items;
+      const all = auto.r.total + (pres.items || []).reduce((s2, x) => s2 + x.p, 0);
+      if (capB && all > capB * 1.02 && !kyrgyz) res.reply += ` Обратите внимание: ${pres.items ? 'всё вместе' : 'сборка'} стоит ${money(all)} — это на ${money(all - capB)} больше вашего бюджета.`;
+      return res;
     } catch (e) {}
   }
   if (near) return { ...near, tokens, cached, log };
