@@ -98,50 +98,51 @@
   "pages": [
    {
     "same_model": false,
-    "page_model": "Raidmax Sigma",
+    "page_model": "Корпус SIGMA SX-420B White (БЕЗ ВЕНТИЛЯТОРОВ В КОМПЛЕКТЕ)",
     "ff": [
-     "ATX"
+     "ATX",
+     "Micro-ATX"
     ],
     "gpu_mm": 400,
     "gpu_note": null,
     "gpu_w_mm": null,
-    "slots": null,
-    "cooler_mm": 180,
+    "slots": 7,
+    "cooler_mm": 157,
     "psu_mm": null,
     "rad": {
      "front": [],
-     "top": [],
+     "top": [
+      360
+     ],
      "side": [],
      "bottom": [],
      "rear": []
     },
     "fans": {
-     "front": "three 120 or two 140mm",
-     "top": "two 120 or two 140mm",
-     "side": "",
-     "bottom": "",
-     "rear": "one 120 or one 140mm"
+     "front": "",
+     "top": "3×120",
+     "side": "3×120",
+     "bottom": "3×120",
+     "rear": "1×120"
     },
-    "fans_in": "one 140mm blue LED Raidmax fan",
+    "fans_in": "нет",
     "size": [
-     489,
-     214,
-     518
+     453,
+     280,
+     430
     ],
-    "size_raw": "48.9 cm long, 21.4 cm wide, and 51.8 cm high",
-    "color": null,
+    "size_raw": "453×280×430 мм",
+    "color": "белый",
     "led_btn": null,
     "bad": [],
-    "u": "https://techsetupgear.wordpress.com/2017/09/28/raidmax-sigma-review/",
+    "u": "https://www.delta.kg/korpus-sigma-sx-420b-white/",
     "maker": false
    }
   ],
   "miss": [
-   "sigma-computer.com 403",
-   "sigma-computer.com 403",
    "compit.pro fetch failed",
-   "tweaktown.com 403",
-   "antec.com без размеров"
+   "remont-oshibki.ru fetch failed",
+   "wildberries.ru 498"
   ]
  },
  "pccooler ma100 mesh": {
@@ -274,52 +275,11 @@
     "bad": [],
     "u": "https://www.delta.kg/kompyuternye-komplektuyuschie/kompyuternye-komplektuyuschie/korpusa-dlya-pk/",
     "maker": false
-   },
-   {
-    "same_model": false,
-    "page_model": "Raidmax Sigma",
-    "ff": [
-     "ATX"
-    ],
-    "gpu_mm": 400,
-    "gpu_note": null,
-    "gpu_w_mm": null,
-    "slots": null,
-    "cooler_mm": 180,
-    "psu_mm": null,
-    "rad": {
-     "front": [],
-     "top": [],
-     "side": [],
-     "bottom": [],
-     "rear": []
-    },
-    "fans": {
-     "front": "3×120 / 2×140",
-     "top": "2×120 / 2×140",
-     "side": "",
-     "bottom": "",
-     "rear": "1×120 / 1×140"
-    },
-    "fans_in": "1x 140mm blue LED Raidmax fan",
-    "size": [
-     489,
-     214,
-     518
-    ],
-    "size_raw": "48.9 cm long, 21.4 cm wide, and 51.8 cm high",
-    "color": null,
-    "led_btn": false,
-    "bad": [],
-    "u": "https://techsetupgear.wordpress.com/2017/09/28/raidmax-sigma-review/",
-    "maker": false
    }
   ],
   "miss": [
-   "sigma-computer.com 403",
-   "sigma-computer.com 403",
-   "sigma-computer.com 403",
-   "tweaktown.com 403"
+   "remont-oshibki.ru fetch failed",
+   "ru.wikipedia.org без размеров"
   ]
  },
  "sigma sx-1906b mesh": {
@@ -327,148 +287,11 @@
   "pages": [
    {
     "same_model": false,
-    "page_model": "Meshroom D",
-    "ff": [
-     "Mini-ITX",
-     "Micro-ATX"
-    ],
-    "gpu_mm": 325,
-    "gpu_note": null,
-    "gpu_w_mm": 140,
-    "slots": 3,
-    "cooler_mm": 142,
-    "psu_mm": 140,
-    "rad": {
-     "front": [],
-     "top": [],
-     "side": [],
-     "bottom": [],
-     "rear": []
-    },
-    "fans": {
-     "front": "1x 120 / 140 mm",
-     "top": "",
-     "side": "Left side: 2x 120 / 140 mm, Right side: 1x 80 / 92 mm",
-     "bottom": "",
-     "rear": "1x 80 / 90 mm"
-    },
-    "fans_in": null,
-    "size": [
-     363,
-     167,
-     254
-    ],
-    "size_raw": "Variant A: 363 x 167 x 254 mm / 14.29 x 6.57 x 10.01 inch",
-    "color": null,
-    "led_btn": null,
-    "bad": [],
-    "u": "https://ssupd.co/products/cases-meshroom-d",
-    "maker": false
-   },
-   {
-    "same_model": false,
-    "page_model": "Deepcool Matrexx 55 MESH",
-    "ff": [
-     "E-ATX",
-     "ATX",
-     "Micro-ATX",
-     "Mini-ITX"
-    ],
-    "gpu_mm": 370,
-    "gpu_note": null,
-    "gpu_w_mm": null,
-    "slots": 7,
-    "cooler_mm": 168,
-    "psu_mm": 170,
-    "rad": {
-     "front": [
-      120,
-      140,
-      240,
-      280,
-      360
-     ],
-     "top": [
-      120,
-      140,
-      240
-     ],
-     "side": [],
-     "bottom": [],
-     "rear": [
-      120
-     ]
-    },
-    "fans": {
-     "front": "3×120 мм или 3×140 мм",
-     "top": "1×120 мм или 2×140 мм",
-     "side": "",
-     "bottom": "",
-     "rear": "1×120 мм"
-    },
-    "fans_in": "нет",
-    "size": [
-     440,
-     210,
-     480
-    ],
-    "size_raw": "440×210×480 мм",
-    "color": null,
-    "led_btn": null,
-    "bad": [],
-    "u": "https://i2hard.ru/publications/25343/",
-    "maker": false
-   },
-   {
-    "same_model": false,
-    "page_model": "Montech ATX W/O PSU X3 MESH (B)",
+    "page_model": "Корпус PC Cooler MA100 MESH BK",
     "ff": [
      "ATX",
-     "microATX",
-     "Mini-ATX"
-    ],
-    "gpu_mm": 305,
-    "gpu_note": null,
-    "gpu_w_mm": null,
-    "slots": 7,
-    "cooler_mm": 160,
-    "psu_mm": null,
-    "rad": {
-     "front": [],
-     "top": [],
-     "side": [],
-     "bottom": [],
-     "rear": []
-    },
-    "fans": {
-     "front": "",
-     "top": "",
-     "side": "",
-     "bottom": "",
-     "rear": ""
-    },
-    "fans_in": "6 шт",
-    "size": [
-     444.7,
-     328.91,
-     480.86
-    ],
-    "size_raw": "Глубина 44.47 см, Ширина 32.891 см, Высота 48.086 см",
-    "color": "Черный",
-    "led_btn": null,
-    "bad": [
-     328.91
-    ],
-    "u": "https://prom.ua/p2464144306-korpus-montech-atx.html",
-    "maker": false
-   },
-   {
-    "same_model": false,
-    "page_model": "Diamond Mesh LED",
-    "ff": [
-     "ATX",
-     "Micro-ATX",
-     "Mini-ITX"
+     "ITX",
+     "MATX"
     ],
     "gpu_mm": 310,
     "gpu_note": null,
@@ -477,36 +300,40 @@
     "cooler_mm": 160,
     "psu_mm": null,
     "rad": {
-     "front": [],
+     "front": [
+      "до 120 мм"
+     ],
      "top": [],
      "side": [],
      "bottom": [],
      "rear": []
     },
     "fans": {
-     "front": "3 x 120 мм",
-     "top": "2 x 120 мм",
+     "front": "1*120mm",
+     "top": "2*120mm",
      "side": "",
-     "bottom": "",
-     "rear": "120 мм"
+     "bottom": "2*120mm",
+     "rear": "3*120mm"
     },
-    "fans_in": "1х120 мм вентилятор на задней панели",
+    "fans_in": "Задние 3*120mm: 800RPM/18.3dB/LED RGB",
     "size": [
-     400,
-     190,
-     440
+     "360",
+     "200",
+     "446"
     ],
-    "size_raw": "190 x 440 x 400 мм",
-    "color": "чёрный",
+    "size_raw": "360x200x446mm",
+    "color": "Черный",
     "led_btn": null,
     "bad": [],
-    "u": "https://powercase.com.ru/katalog/korpusa/arxiv/korpus-powercase-diamond-mesh-led-black",
+    "u": "https://www.delta.kg/korpus-pc-cooler-ma100-mesh-bk/",
     "maker": false
    }
   ],
   "miss": [
-   "sigma-computer.com 403",
-   "sigma-computer.com 403"
+   "prom.ua без размеров",
+   "ru.wikipedia.org без размеров",
+   "bigl.ua без размеров",
+   "fpshq.com без размеров"
   ]
  },
  "aeromax ws-421e": {
@@ -680,487 +507,19 @@
     "bad": [],
     "u": "https://nt.kg/product/korpus-igrovoy-aeromax-ws-421e-atx-micro-atx-usb-3-0-2-1-0-hd-audio",
     "maker": false
-   },
-   {
-    "same_model": false,
-    "page_model": "4000D AIRFLOW Tempered Glass Mid-Tower ATX Case — Black",
-    "ff": [
-     "E-ATX",
-     "ATX",
-     "Micro-ATX",
-     "Mini-ITX"
-    ],
-    "gpu_mm": 360,
-    "gpu_note": null,
-    "gpu_w_mm": null,
-    "slots": 9,
-    "cooler_mm": 170,
-    "psu_mm": 220,
-    "rad": {
-     "front": [
-      "360mm",
-      "280mm",
-      "240mm"
-     ],
-     "top": [
-      "120mm",
-      "140mm",
-      "240mm",
-      "280mm"
-     ],
-     "side": [],
-     "bottom": [],
-     "rear": [
-      "120mm"
-     ]
-    },
-    "fans": {
-     "front": "3x 120mm; 2x 140mm",
-     "top": "2x 120mm, 2x 140mm",
-     "side": "",
-     "bottom": "",
-     "rear": "1x 120mm"
-    },
-    "fans_in": "нет",
-    "size": [
-     453,
-     230,
-     466
-    ],
-    "size_raw": "453 x 230 x 466",
-    "color": "BLACK",
-    "led_btn": null,
-    "bad": [],
-    "u": "https://www.corsair.com/us/en/p/pc-cases/cc-9011200-ww/4000d-airflow-tempered-glass-mid-tower-atx-case-black-cc-9011200-ww",
-    "maker": false
-   },
-   {
-    "same_model": false,
-    "page_model": "HAVN HS420 / HS420 VGPU",
-    "ff": [
-     "E-ATX",
-     "ATX",
-     "Micro-ATX",
-     "Mini-ITX"
-    ],
-    "gpu_mm": 470,
-    "gpu_note": null,
-    "gpu_w_mm": 195,
-    "slots": 6,
-    "cooler_mm": 185,
-    "psu_mm": 220,
-    "rad": {
-     "front": [],
-     "top": [
-      280,
-      360,
-      420
-     ],
-     "side": [
-      280,
-      360,
-      420
-     ],
-     "bottom": [],
-     "rear": []
-    },
-    "fans": {
-     "front": "",
-     "top": "3 x 120 / 140mm",
-     "side": "3 x 120 /14mm",
-     "bottom": "3 x 140mm",
-     "rear": "2 x 120 / 140mm"
-    },
-    "fans_in": "нет",
-    "size": [
-     541,
-     259.5,
-     547
-    ],
-    "size_raw": "541 x 259.5 x 547",
-    "color": "black and white",
-    "led_btn": null,
-    "bad": [],
-    "u": "https://www.kitguru.net/components/cases/james-dawson/havn-hs420-hs420-vgpu-case-review/",
-    "maker": false
    }
   ],
   "miss": [
-   "newegg.com 403"
+   "microtech.kg без размеров"
   ]
  },
  "aeromax ws-380a": {
   "q": "Aeromax WS-380A",
-  "pages": [
-   {
-    "same_model": false,
-    "page_model": "View 380 WS ARGB Mid Tower Chassis",
-    "ff": [
-     "ATX",
-     "Micro-ATX",
-     "Mini-ITX"
-    ],
-    "gpu_mm": 415,
-    "gpu_note": null,
-    "gpu_w_mm": null,
-    "slots": 7,
-    "cooler_mm": 160,
-    "psu_mm": 200,
-    "rad": {
-     "front": [],
-     "top": [
-      360,
-      240,
-      120
-     ],
-     "side": [
-      280,
-      240,
-      140,
-      120
-     ],
-     "bottom": [
-      360,
-      240,
-      120
-     ],
-     "rear": [
-      120
-     ]
-    },
-    "fans": {
-     "front": "",
-     "top": "3 x 120mm, 2 x 120mm, 1 x 120mm",
-     "side": "3 x 120mm, 2 x 120mm, 1 x 120mm, 2 x 140mm, 1 x 140mm",
-     "bottom": "3 x 120mm, 2 x 120mm, 1 x 120mm",
-     "rear": "1 x 120mm"
-    },
-    "fans_in": "Right(intake): 120 x 120 x 25 mm ARGB Lite Reverse fan x 3; Rear(exhaust): 120 x 120 x 25 mm ARGB Lite fan x 1",
-    "size": [
-     411,
-     285,
-     447
-    ],
-    "size_raw": "411 x 285 x 447 mm (16.18 x 11.22 x 17.6 inch)",
-    "color": "Black",
-    "led_btn": null,
-    "bad": [],
-    "u": "https://uk.thermaltake.com/products/view-380-ws-argb-mid-tower-chassis",
-    "maker": true
-   },
-   {
-    "same_model": false,
-    "page_model": "View 380 WS ARGB Snow Mid Tower Chassis",
-    "ff": [
-     "ATX",
-     "Micro-ATX",
-     "Mini-ITX"
-    ],
-    "gpu_mm": 415,
-    "gpu_note": null,
-    "gpu_w_mm": null,
-    "slots": 7,
-    "cooler_mm": 160,
-    "psu_mm": 200,
-    "rad": {
-     "front": [],
-     "top": [
-      "360mm",
-      "240mm",
-      "120mm"
-     ],
-     "side": [
-      "280mm",
-      "240mm",
-      "140mm",
-      "120mm"
-     ],
-     "bottom": [
-      "360mm",
-      "240mm",
-      "120mm"
-     ],
-     "rear": [
-      "120mm"
-     ]
-    },
-    "fans": {
-     "front": "",
-     "top": "3 x 120mm, 2 x 120mm, 1 x 120mm",
-     "side": "3 x 120mm, 2 x 120mm, 1 x 120mm, 2 x 140mm, 1 x 140mm",
-     "bottom": "3 x 120mm, 2 x 120mm, 1 x 120mm",
-     "rear": "1 x 120mm"
-    },
-    "fans_in": "Right(intake): 120 x 120 x 25 mm ARGB Lite Reverse fan (1000rpm, 21.9 dBA) x 3, Rear(exhaust): 120 x 120 x 25 mm ARGB Lite fan (1000rpm, 22.3 dBA) x 1",
-    "size": [
-     411,
-     285,
-     447
-    ],
-    "size_raw": "411 x 285 x 447 mm (16.18 x 11.22 x 17.6 inch)",
-    "color": "White",
-    "led_btn": null,
-    "bad": [],
-    "u": "https://thermaltake.com/products/view-380-ws-argb-snow-mid-tower-chassis",
-    "maker": true
-   },
-   {
-    "same_model": false,
-    "page_model": "View 380 WS ARGB Mid Tower Chassis",
-    "ff": [
-     "ATX",
-     "Micro-ATX",
-     "Mini-ITX"
-    ],
-    "gpu_mm": 415,
-    "gpu_note": null,
-    "gpu_w_mm": null,
-    "slots": 7,
-    "cooler_mm": 160,
-    "psu_mm": 200,
-    "rad": {
-     "front": [],
-     "top": [
-      "120mm",
-      "240mm",
-      "360mm"
-     ],
-     "side": [
-      "120mm",
-      "140mm",
-      "240mm",
-      "280mm"
-     ],
-     "bottom": [
-      "120mm",
-      "240mm",
-      "360mm"
-     ],
-     "rear": [
-      "120mm"
-     ]
-    },
-    "fans": {
-     "front": "",
-     "top": "3 x 120mm, 2 x 120mm, 1 x 120mm",
-     "side": "3 x 120mm, 2 x 120mm, 1 x 120mm, 2 x 140mm, 1 x 140mm",
-     "bottom": "3 x 120mm, 2 x 120mm, 1 x 120mm",
-     "rear": "1 x 120mm"
-    },
-    "fans_in": "three 120mm ARGB Lite Reverse Fan on the motherboard side and one 120mm ARGB Lite Fan at the rear",
-    "size": [
-     411,
-     285,
-     447
-    ],
-    "size_raw": "411 x 285 x 447 mm",
-    "color": "Black",
-    "led_btn": null,
-    "bad": [],
-    "u": "https://www.thermaltake.com/view-380-ws-argb-mid-tower-chassis.html",
-    "maker": true
-   },
-   {
-    "same_model": false,
-    "page_model": "View 380 XL WS ARGB Mid Tower Chassis",
-    "ff": [
-     "ATX",
-     "Micro-ATX",
-     "Mini-ITX"
-    ],
-    "gpu_mm": 420,
-    "gpu_note": null,
-    "gpu_w_mm": null,
-    "slots": 8,
-    "cooler_mm": 160,
-    "psu_mm": 180,
-    "rad": {
-     "front": [],
-     "top": [
-      360,
-      240,
-      120,
-      280,
-      140
-     ],
-     "side": [
-      360,
-      240,
-      120
-     ],
-     "bottom": [],
-     "rear": [
-      120
-     ]
-    },
-    "fans": {
-     "front": "",
-     "top": "3 x 120mm, 2 x 120mm, 1 x 120mm, 2 x 140mm, 1 x 140mm",
-     "side": "3 x 120mm, 2 x 120mm, 1 x 120mm",
-     "bottom": "3 x 120mm, 2 x 120mm, 1 x 120mm",
-     "rear": "1 x 120mm"
-    },
-    "fans_in": "Right(intake): 120 x 120 x 25 mm ARGB Lite Reverse fan x 3, Rear(exhaust): 120 x 120 x 25 mm ARGB Lite fan x 1",
-    "size": [
-     288,
-     471,
-     473
-    ],
-    "size_raw": "471x 288 x 473 mm",
-    "color": "Black",
-    "led_btn": null,
-    "bad": [],
-    "u": "https://thermaltake.com/products/view-380-xl-ws-argb-mid-tower-chassis",
-    "maker": true
-   },
-   {
-    "same_model": false,
-    "page_model": "View 380 XL WS ARGB Snow Mid Tower Chassis",
-    "ff": [
-     "ATX",
-     "Micro-ATX",
-     "Mini-ITX"
-    ],
-    "gpu_mm": 420,
-    "gpu_note": null,
-    "gpu_w_mm": null,
-    "slots": 8,
-    "cooler_mm": 160,
-    "psu_mm": 180,
-    "rad": {
-     "front": [],
-     "top": [
-      360,
-      240,
-      120,
-      280,
-      140
-     ],
-     "side": [
-      360,
-      240,
-      120
-     ],
-     "bottom": [],
-     "rear": [
-      120
-     ]
-    },
-    "fans": {
-     "front": "",
-     "top": "3 x 120mm, 2 x 120mm, 1 x 120mm, 2 x 140mm, 1 x 140mm",
-     "side": "3 x 120mm, 2 x 120mm, 1 x 120mm",
-     "bottom": "3 x 120mm, 2 x 120mm, 1 x 120mm",
-     "rear": "1 x 120mm"
-    },
-    "fans_in": "Right(intake): 120 x 120 x 25 mm ARGB Lite Reverse fan x 3; Rear(exhaust): 120 x 120 x 25 mm ARGB Lite fan x 1",
-    "size": [
-     471,
-     288,
-     473
-    ],
-    "size_raw": "471x 288 x 473 mm",
-    "color": "snow",
-    "led_btn": null,
-    "bad": [],
-    "u": "https://www.thermaltake.com/view-380-xl-ws-argb-snow-mid-tower-chassis.html",
-    "maker": true
-   },
-   {
-    "same_model": false,
-    "page_model": "Thermaltake View 380 WS ARGB",
-    "ff": [
-     "Mini-ITX",
-     "Micro-ATX",
-     "ATX"
-    ],
-    "gpu_mm": 415,
-    "gpu_note": null,
-    "gpu_w_mm": null,
-    "slots": null,
-    "cooler_mm": null,
-    "psu_mm": null,
-    "rad": {
-     "front": [],
-     "top": [
-      360
-     ],
-     "side": [
-      360
-     ],
-     "bottom": [],
-     "rear": []
-    },
-    "fans": {
-     "front": "",
-     "top": "Up to 3x 120 mm",
-     "side": "Up to 3x 120 mm",
-     "bottom": "Up to 3x 120 mm",
-     "rear": "1x 120 mm"
-    },
-    "fans_in": "3x ARGB Lite Reverse fan + 1x ARGB Lite fan",
-    "size": [
-     411,
-     285,
-     447
-    ],
-    "size_raw": "411 x 285 x 447 mm",
-    "color": null,
-    "led_btn": null,
-    "bad": [],
-    "u": "https://www.pcgamer.com/hardware/pc-cases/thermaltake-view-380-ws-argb-review/",
-    "maker": false
-   },
-   {
-    "same_model": false,
-    "page_model": "Thermaltake View 380 XL WS ARGB",
-    "ff": [
-     "Mini-ITX",
-     "Micro-ITX",
-     "ATX"
-    ],
-    "gpu_mm": 420,
-    "gpu_note": null,
-    "gpu_w_mm": null,
-    "slots": 8,
-    "cooler_mm": 160,
-    "psu_mm": 180,
-    "rad": {
-     "front": [],
-     "top": [
-      "360mm",
-      "280mm"
-     ],
-     "side": [
-      "360mm"
-     ],
-     "bottom": [],
-     "rear": [
-      "120mm"
-     ]
-    },
-    "fans": {
-     "front": "",
-     "top": "3 x 120mm / 2 x 140mm",
-     "side": "3 x 120mm",
-     "bottom": "3 x 120mm",
-     "rear": "1 x 120mm"
-    },
-    "fans_in": "three 120mm ARGB Lite reverse fans on the motherboard side and one standard 120mm ARGB Lite fan at the rear",
-    "size": [
-     473,
-     288,
-     471
-    ],
-    "size_raw": "471 x 288 x 473 mm",
-    "color": null,
-    "led_btn": null,
-    "bad": [],
-    "u": "https://www.eteknix.com/thermaltake-view-380-xl-ws-chassis/",
-    "maker": false
-   }
-  ],
-  "miss": []
+  "pages": [],
+  "miss": [
+   "microtech.kg без размеров",
+   "systema.kg 403"
+  ]
  },
  "aeromax ws-8010a": {
   "q": "Aeromax WS-8010A",
@@ -1394,329 +753,23 @@
  "aeromax ws-8017a": {
   "q": "Aeromax WS-8017A",
   "pages": [],
-  "miss": [
-   "mail.screen.kg fetch failed"
-  ]
+  "miss": []
  },
  "aeromax ws-8025a": {
   "q": "Aeromax WS-8025A",
-  "pages": [
-   {
-    "same_model": false,
-    "page_model": "Wave",
-    "ff": [
-     "ATX",
-     "Micro-ATX",
-     "Mini-ITX"
-    ],
-    "gpu_mm": 297,
-    "gpu_note": "without front fan",
-    "gpu_w_mm": null,
-    "slots": 7,
-    "cooler_mm": 158,
-    "psu_mm": 160,
-    "rad": {
-     "front": [
-      120,
-      240,
-      280
-     ],
-     "top": [],
-     "side": [],
-     "bottom": [],
-     "rear": [
-      120
-     ]
-    },
-    "fans": {
-     "front": "120mm x 3 or 140mm x 2",
-     "top": "120mm x 2",
-     "side": "",
-     "bottom": "",
-     "rear": "120mm x 1"
-    },
-    "fans_in": "зависит от версии: Wave-G-BK-V1: 12cm Black Fan x 1; Wave-G-BK-V2: 12cm FRGB Fan x 4; Wave-G-BK-V3: 12cm RGB Fan x 4",
-    "size": [
-     372,
-     206,
-     450
-    ],
-    "size_raw": "206 x 450 x 372mm (W x H x D)",
-    "color": "Black",
-    "led_btn": null,
-    "bad": [],
-    "u": "https://aerocool.io/product/wave/",
-    "maker": true
-   },
-   {
-    "same_model": false,
-    "page_model": "VIEW 510 ARGB",
-    "ff": [
-     "ATX",
-     "Micro-ATX",
-     "Mini-ITX"
-    ],
-    "gpu_mm": 407,
-    "gpu_note": null,
-    "gpu_w_mm": null,
-    "slots": 8,
-    "cooler_mm": 162,
-    "psu_mm": null,
-    "rad": {
-     "front": [],
-     "top": [
-      360,
-      280,
-      240,
-      120
-     ],
-     "side": [
-      360
-     ],
-     "bottom": [],
-     "rear": [
-      120
-     ]
-    },
-    "fans": {
-     "front": "N/A",
-     "top": "120mm x 3",
-     "side": "120mm x 3",
-     "bottom": "120mm x 3",
-     "rear": "120mm x 1"
-    },
-    "fans_in": "Side: 120mm x 3, Rear: 120mm x 1",
-    "size": [
-     428,
-     280,
-     415
-    ],
-    "size_raw": "428×280×415mm (LxWxH)",
-    "color": null,
-    "led_btn": null,
-    "bad": [],
-    "u": "https://www.idcooling.com/product/detail?id=625",
-    "maker": false
-   }
-  ],
+  "pages": [],
   "miss": [
-   "toptengamer.com fetch failed"
+   "212.112.97.165 fetch failed"
   ]
  },
  "aeromax ws-8027a": {
   "q": "Aeromax WS-8027A",
-  "pages": [
-   {
-    "same_model": false,
-    "page_model": "4000D AIRFLOW Tempered Glass Mid-Tower ATX Case — Black",
-    "ff": [
-     "Mini-ITX",
-     "MicroATX",
-     "ATX",
-     "E-ATX"
-    ],
-    "gpu_mm": 360,
-    "gpu_note": null,
-    "gpu_w_mm": null,
-    "slots": 9,
-    "cooler_mm": 170,
-    "psu_mm": 220,
-    "rad": {
-     "front": [
-      360,
-      280,
-      240,
-      120,
-      140
-     ],
-     "top": [],
-     "side": [],
-     "bottom": [],
-     "rear": [
-      120
-     ]
-    },
-    "fans": {
-     "front": "3x 120mm; 2x 140mm",
-     "top": "2x 120mm, 2x 140mm",
-     "side": "",
-     "bottom": "",
-     "rear": "1x 120mm"
-    },
-    "fans_in": "нет",
-    "size": [
-     453,
-     230,
-     466
-    ],
-    "size_raw": "453 x 230 x 466",
-    "color": "BLACK",
-    "led_btn": null,
-    "bad": [],
-    "u": "https://www.corsair.com/us/en/p/pc-cases/cc-9011200-ww/4000d-airflow-tempered-glass-mid-tower-atx-case-black-cc-9011200-ww",
-    "maker": false
-   },
-   {
-    "same_model": false,
-    "page_model": "Aerocool Aero 800",
-    "ff": [
-     "ATX",
-     "Micro-ATX",
-     "Mini-ITX"
-    ],
-    "gpu_mm": 390,
-    "gpu_note": null,
-    "gpu_w_mm": null,
-    "slots": 7,
-    "cooler_mm": 155,
-    "psu_mm": 180,
-    "rad": {
-     "front": [
-      120,
-      240,
-      140,
-      280
-     ],
-     "top": [
-      120,
-      240
-     ],
-     "side": [],
-     "bottom": [],
-     "rear": [
-      120
-     ]
-    },
-    "fans": {
-     "front": "2×120 / 2×140",
-     "top": "2×120",
-     "side": "",
-     "bottom": "",
-     "rear": "1×120"
-    },
-    "fans_in": "1x 120mm front intake, 1x 120mm rear exhaust (front fan is illuminated with blue LEDs)",
-    "size": [
-     430,
-     200,
-     472
-    ],
-    "size_raw": "472mm H x 430mm D x 200mm W",
-    "color": "blue, grey, white, black",
-    "led_btn": null,
-    "bad": [],
-    "u": "https://www.kitguru.net/components/cases/leo-waldock/aerocool-aero-800-case-review/",
-    "maker": false
-   },
-   {
-    "same_model": false,
-    "page_model": "GAMEMAX AERIS 330 GB",
-    "ff": [
-     "Micro-ATX",
-     "Mini-ITX"
-    ],
-    "gpu_mm": 330,
-    "gpu_note": null,
-    "gpu_w_mm": null,
-    "slots": 5,
-    "cooler_mm": 155,
-    "psu_mm": 160,
-    "rad": {
-     "front": [
-      120,
-      140,
-      240,
-      280,
-      360
-     ],
-     "top": [
-      120,
-      140,
-      240
-     ],
-     "side": [],
-     "bottom": [],
-     "rear": [
-      120
-     ]
-    },
-    "fans": {
-     "front": "3x120mm",
-     "top": "3x120mm ,2x140mm",
-     "side": "",
-     "bottom": "",
-     "rear": "1x120mm"
-    },
-    "fans_in": "Front: 3x120mm (Tornado T12 ARGB), Rear: 1x120mm (Tornado T12 ARGB)",
-    "size": [
-     386,
-     200,
-     449
-    ],
-    "size_raw": "(L)386*(W)200*(H)449mm",
-    "color": null,
-    "led_btn": null,
-    "bad": [],
-    "u": "https://gamemaxpc.com/alpha/6275.html",
-    "maker": false
-   }
-  ],
+  "pages": [],
   "miss": []
  },
  "aeromax ws-8029a": {
   "q": "Aeromax WS-8029A",
-  "pages": [
-   {
-    "same_model": false,
-    "page_model": "4000D AIRFLOW Tempered Glass Mid-Tower ATX Case — Black",
-    "ff": [
-     "E-ATX",
-     "ATX",
-     "Micro-ATX",
-     "Mini-ITX"
-    ],
-    "gpu_mm": 360,
-    "gpu_note": "Fits GPUs under 340mm with front-mounted AIO and any GPU with top-mounted AIO up to 360mm",
-    "gpu_w_mm": null,
-    "slots": 9,
-    "cooler_mm": 170,
-    "psu_mm": 220,
-    "rad": {
-     "front": [
-      "360mm",
-      "280mm",
-      "240mm"
-     ],
-     "top": [
-      "240mm",
-      "280mm"
-     ],
-     "side": [],
-     "bottom": [],
-     "rear": [
-      "120mm"
-     ]
-    },
-    "fans": {
-     "front": "3x 120mm; 2x 140mm",
-     "top": "2x 120mm, 2x 140mm",
-     "side": "",
-     "bottom": "",
-     "rear": "1x 120mm"
-    },
-    "fans_in": "two CORSAIR 120mm AirGuide fans",
-    "size": [
-     453,
-     230,
-     466
-    ],
-    "size_raw": "Case Length: 453, Case Width: 230, Case Height: 466",
-    "color": "BLACK",
-    "led_btn": null,
-    "bad": [],
-    "u": "https://www.corsair.com/us/en/p/pc-cases/cc-9011200-ww/4000d-airflow-tempered-glass-mid-tower-atx-case-black-cc-9011200-ww",
-    "maker": false
-   }
-  ],
+  "pages": [],
   "miss": [
    "mail.screen.kg fetch failed"
   ]
@@ -1740,9 +793,7 @@
     "psu_mm": null,
     "rad": {
      "front": [],
-     "top": [
-      360
-     ],
+     "top": [],
      "side": [],
      "bottom": [],
      "rear": []
@@ -1754,7 +805,7 @@
      "bottom": "",
      "rear": ""
     },
-    "fans_in": "нет",
+    "fans_in": null,
     "size": [
      420,
      285,
@@ -1769,125 +820,24 @@
    }
   ],
   "miss": [
-   "ebuy7.com 403",
-   "jiuweihu.en.alibaba.com без размеров",
-   "toptengamer.com fetch failed",
-   "caseend.com без размеров",
-   "cablefied.com 403"
+   "teepublic.com 403",
+   "teepublic.com без размеров",
+   "redbubble.com 403",
+   "teepublic.com без размеров",
+   "etsy.com 403",
+   "teepublic.com без размеров",
+   "alibaba.com без размеров",
+   "redbubble.com без размеров"
   ]
  },
  "jiuweihu xingyao 360pro": {
   "q": "Jiuweihu Xingyao 360PRO",
-  "pages": [
-   {
-    "same_model": false,
-    "page_model": "CC360 ARGB",
-    "ff": [
-     "Mini-ITX",
-     "Micro-ATX"
-    ],
-    "gpu_mm": 378,
-    "gpu_note": "320mm with a front-mounted radiator",
-    "gpu_w_mm": null,
-    "slots": 4,
-    "cooler_mm": 165,
-    "psu_mm": 160,
-    "rad": {
-     "front": [
-      120,
-      140,
-      240,
-      280,
-      360
-     ],
-     "top": [
-      120,
-      140,
-      240
-     ],
-     "side": [],
-     "bottom": [],
-     "rear": [
-      120
-     ]
-    },
-    "fans": {
-     "front": "3×120 / 2×140mm",
-     "top": "2×120 / 2×140mm",
-     "side": "",
-     "bottom": "2×120mm",
-     "rear": "1×120mm"
-    },
-    "fans_in": "Front: 2×120mm, Rear: 1×120mm, ARGB",
-    "size": [
-     418,
-     215,
-     431
-    ],
-    "size_raw": "418×215×431mm(L×W×H)",
-    "color": "black",
-    "led_btn": null,
-    "bad": [],
-    "u": "https://www.deepcool.com/products/Cases/CC360-ARGB-M-ATX-Airflow-Case/2023/16791.shtml",
-    "maker": true
-   },
-   {
-    "same_model": false,
-    "page_model": "CH360",
-    "ff": [
-     "Micro-ATX",
-     "Mini-ITX"
-    ],
-    "gpu_mm": 378,
-    "gpu_note": "320mm with a front-mounted radiator",
-    "gpu_w_mm": null,
-    "slots": 4,
-    "cooler_mm": 165,
-    "psu_mm": 160,
-    "rad": {
-     "front": [
-      120,
-      140,
-      240,
-      280,
-      360
-     ],
-     "top": [
-      120,
-      140,
-      240
-     ],
-     "side": [],
-     "bottom": [],
-     "rear": [
-      120
-     ]
-    },
-    "fans": {
-     "front": "3×120 / 2×140",
-     "top": "2×120 / 2×140",
-     "side": "",
-     "bottom": "2×120",
-     "rear": "1×120"
-    },
-    "fans_in": "Front: 2×140mm ARGB, Rear: 1×120mm ARGB",
-    "size": [
-     428,
-     215,
-     431
-    ],
-    "size_raw": "428×215×431mm(L×W×H)",
-    "color": "black",
-    "led_btn": null,
-    "bad": [],
-    "u": "https://www.deepcool.com/products/Cases/CH360-New-Generation-of-Airflow-M-ATX-Case/2023/17713.shtml",
-    "maker": true
-   }
-  ],
+  "pages": [],
   "miss": [
-   "newegg.com 403",
-   "antec.com без размеров",
-   "pcbuildhelper.com 429"
+   "detail.zol.com.cn без размеров",
+   "diy.zol.com.cn без размеров",
+   "wiki.smzdm.com без размеров",
+   "pinpai.smzdm.com без размеров"
   ]
  },
  "aoc c391": {
@@ -1993,293 +943,13 @@
   "q": "Ruix Ice Blade M360",
   "pages": [
    {
-    "same_model": false,
-    "page_model": "Blade",
+    "same_model": true,
+    "page_model": "RUIX M360 BLACK MID TOWER PC CASING",
     "ff": [
      "ATX",
-     "Micro-ATX",
      "Mini-ITX"
     ],
-    "gpu_mm": 307,
-    "gpu_note": "without front fan",
-    "gpu_w_mm": null,
-    "slots": 7,
-    "cooler_mm": 155,
-    "psu_mm": 151,
-    "rad": {
-     "front": [],
-     "top": [],
-     "side": [],
-     "bottom": [],
-     "rear": [
-      120
-     ]
-    },
-    "fans": {
-     "front": "120mm x 3",
-     "top": "120mm x 2",
-     "side": "",
-     "bottom": "",
-     "rear": "120mm x 1"
-    },
-    "fans_in": "Front: 120mm White Fan (Black Frame) x 3 included; Rear: 120mm RGB Fan x 1 included",
-    "size": [
-     357,
-     203,
-     431
-    ],
-    "size_raw": "203 x 431 x 357mm (W x H x D)",
-    "color": "Black",
-    "led_btn": true,
-    "bad": [],
-    "u": "https://aerocool.io/product/blade/",
-    "maker": true
-   },
-   {
-    "same_model": true,
-    "page_model": "CC360 ARGB",
-    "ff": [
-     "Micro-ATX",
-     "Mini-ITX"
-    ],
-    "gpu_mm": 378,
-    "gpu_note": "320mm with a front-mounted radiator",
-    "gpu_w_mm": null,
-    "slots": 4,
-    "cooler_mm": 165,
-    "psu_mm": 160,
-    "rad": {
-     "front": [
-      120,
-      140,
-      240,
-      280,
-      360
-     ],
-     "top": [
-      120,
-      140,
-      240
-     ],
-     "side": [],
-     "bottom": [],
-     "rear": [
-      120
-     ]
-    },
-    "fans": {
-     "front": "3×120 / 2×140",
-     "top": "2×120 / 2×140",
-     "side": "",
-     "bottom": "2×120",
-     "rear": "1×120"
-    },
-    "fans_in": "Front: 2×120mm, Rear: 1×120mm, ARGB",
-    "size": [
-     418,
-     215,
-     431
-    ],
-    "size_raw": "418×215×431mm(L×W×H)",
-    "color": "black",
-    "led_btn": null,
-    "bad": [],
-    "u": "https://www.deepcool.com/products/Cases/CC360-ARGB-M-ATX-Airflow-Case/2023/16791.shtml",
-    "maker": true
-   },
-   {
-    "same_model": false,
-    "page_model": "CC360 ARGB",
-    "ff": [
-     "Mini-ITX",
-     "Micro-ATX"
-    ],
-    "gpu_mm": 378,
-    "gpu_note": "320mm with a front-mounted radiator",
-    "gpu_w_mm": null,
-    "slots": 4,
-    "cooler_mm": 165,
-    "psu_mm": 160,
-    "rad": {
-     "front": [
-      120,
-      140,
-      240,
-      280,
-      360
-     ],
-     "top": [
-      120,
-      140,
-      240
-     ],
-     "side": [],
-     "bottom": [],
-     "rear": [
-      120
-     ]
-    },
-    "fans": {
-     "front": "3×120 / 2×140mm",
-     "top": "2×120 / 2×140mm",
-     "side": "",
-     "bottom": "2×120mm",
-     "rear": "1×120mm"
-    },
-    "fans_in": "Front: 2×120mm, Rear: 1×120mm (ARGB)",
-    "size": [
-     418,
-     215,
-     431
-    ],
-    "size_raw": "418×215×431mm(Д х Ш х В)",
-    "color": "Чёрный",
-    "led_btn": null,
-    "bad": [],
-    "u": "https://ru.deepcool.com/products/Cases/CC360-ARGB-M-ATX-Airflow-Case/2023/16818.shtml",
-    "maker": true
-   },
-   {
-    "same_model": true,
-    "page_model": "FLOAT M360 BLACK",
-    "ff": [
-     "Micro-ATX",
-     "Mini-ITX"
-    ],
-    "gpu_mm": 420,
-    "gpu_note": null,
-    "gpu_w_mm": null,
-    "slots": 5,
-    "cooler_mm": 165,
-    "psu_mm": 180,
-    "rad": {
-     "front": [],
-     "top": [
-      360
-     ],
-     "side": [
-      240
-     ],
-     "bottom": [],
-     "rear": []
-    },
-    "fans": {
-     "front": "",
-     "top": "3 x 120mm",
-     "side": "2x120mm",
-     "bottom": "3x120mm",
-     "rear": "1x120mm"
-    },
-    "fans_in": "Side 2 x 120mm+PSU COVER 3x120mm+Rear 1x120mm ARGB",
-    "size": [
-     491,
-     272,
-     503
-    ],
-    "size_raw": "491*272*503MM (DWH)",
-    "color": "Black",
-    "led_btn": null,
-    "bad": [],
-    "u": "https://www.esgamingpc.com/float-m360-black.html",
-    "maker": false
-   }
-  ],
-  "miss": []
- },
- "nine-tailed fox t6": {
-  "q": "Nine-Tailed Fox T6",
-  "pages": [
-   {
-    "same_model": true,
-    "page_model": "Jonsbo T6",
-    "ff": [
-     "Mini-ITX"
-    ],
-    "gpu_mm": 215,
-    "gpu_note": null,
-    "gpu_w_mm": 165,
-    "slots": 2,
-    "cooler_mm": 160,
-    "psu_mm": 140,
-    "rad": {
-     "front": [],
-     "top": [],
-     "side": [],
-     "bottom": [],
-     "rear": []
-    },
-    "fans": {
-     "front": "120x15, 120x25, 140x15, 140x25",
-     "top": "",
-     "side": "",
-     "bottom": "",
-     "rear": ""
-    },
-    "fans_in": "нет",
-    "size": [
-     223,
-     185,
-     332
-    ],
-    "size_raw": "185 mm wide, 223 mm deep and 332 mm tall",
-    "color": "black, silver",
-    "led_btn": null,
-    "bad": [],
-    "u": "https://devynpc.com/cases/jonsbo-t6/",
-    "maker": false
-   },
-   {
-    "same_model": false,
-    "page_model": "Zalman T6",
-    "ff": [
-     "ATX",
-     "Micro-ATX",
-     "Mini-ITX"
-    ],
-    "gpu_mm": 280,
-    "gpu_note": "260 mm (with HDD)",
-    "gpu_w_mm": null,
-    "slots": 7,
-    "cooler_mm": 165,
-    "psu_mm": 160,
-    "rad": {
-     "front": [],
-     "top": [],
-     "side": [],
-     "bottom": [],
-     "rear": [
-      120
-     ]
-    },
-    "fans": {
-     "front": "2×120",
-     "top": "",
-     "side": "1×120",
-     "bottom": "",
-     "rear": "1×120"
-    },
-    "fans_in": "1 fan 120 mm on the rear",
-    "size": [
-     377,
-     200,
-     430
-    ],
-    "size_raw": "200 mm x 430 mm x 377 mm",
-    "color": "Black",
-    "led_btn": false,
-    "bad": [],
-    "u": "https://www.ldlc.com/en/product/PB00267002.html",
-    "maker": false
-   },
-   {
-    "same_model": false,
-    "page_model": "Minitower Zalman ZM-T6 (ATX, Black, без БП)",
-    "ff": [
-     "ATX",
-     "Micro-ATX",
-     "Mini-ITX"
-    ],
-    "gpu_mm": 260,
+    "gpu_mm": 410,
     "gpu_note": null,
     "gpu_w_mm": null,
     "slots": null,
@@ -2293,31 +963,84 @@
      "rear": []
     },
     "fans": {
-     "front": "120 мм",
-     "top": "",
-     "side": "120 мм",
+     "front": "2 x 120mm",
+     "top": "3 x 120mm",
+     "side": "",
      "bottom": "",
-     "rear": "2 х 120 мм"
+     "rear": "1 x 120mm"
     },
     "fans_in": "нет",
     "size": [
-     377,
-     202,
-     430
+     425,
+     280,
+     435
     ],
-    "size_raw": "202 x 377 x 430",
-    "color": "Чёрный",
-    "led_btn": false,
+    "size_raw": "425 x 280 x 435 mm",
+    "color": "Black",
+    "led_btn": null,
     "bad": [],
-    "u": "https://www.mediasova.ru/zalman-zm-t6",
+    "u": "https://techziz.lk/product/ruix-m360-black-mid-tower-pc-casing/",
+    "maker": false
+   },
+   {
+    "same_model": true,
+    "page_model": "锐禧 追影 M360 海景房 机箱",
+    "ff": [
+     "Micro-ATX"
+    ],
+    "gpu_mm": null,
+    "gpu_note": null,
+    "gpu_w_mm": null,
+    "slots": null,
+    "cooler_mm": null,
+    "psu_mm": null,
+    "rad": {
+     "front": [],
+     "top": [],
+     "side": [],
+     "bottom": [],
+     "rear": []
+    },
+    "fans": {
+     "front": "",
+     "top": "",
+     "side": "",
+     "bottom": "",
+     "rear": ""
+    },
+    "fans_in": "нет",
+    "size": [
+     null,
+     null,
+     null
+    ],
+    "size_raw": null,
+    "color": null,
+    "led_btn": null,
+    "bad": [],
+    "u": "https://guangtao.taobao.com/product-1c81b47517126de11d0318ca5d97396567183268f1b786abbddf03f58f97f2df.html",
     "maker": false
    }
   ],
   "miss": [
-   "1stplayer.com 502",
-   "ebuy7.com 403",
-   "manuals.plus 403",
-   "caseking.de 403"
+   "ru.deepcool.com без размеров",
+   "alibaba.com без размеров",
+   "amazon.com 503",
+   "amazon.com 503",
+   "amazon.com 503"
+  ]
+ },
+ "nine-tailed fox t6": {
+  "q": "Nine-Tailed Fox T6",
+  "pages": [],
+  "miss": [
+   "pingjia.taobao.com без размеров",
+   "jianghu.taobao.com без размеров",
+   "guangtao.taobao.com без размеров",
+   "guangtao.taobao.com без размеров",
+   "guangtao.taobao.com без размеров",
+   "yuzhiran.itch.io без размеров",
+   "tvtropes.org 403"
   ]
  },
  "aerocool glider cosmo": {
@@ -2578,7 +1301,7 @@
     "maker": true
    },
    {
-    "same_model": true,
+    "same_model": false,
     "page_model": "P300D",
     "ff": [
      "Micro-ATX",
@@ -2612,7 +1335,7 @@
      "bottom": "120mm x 3",
      "rear": "120mm x 1"
     },
-    "fans_in": "Side: 2 x 120mm ARGB; Rear: 1 x 120mm ARGB",
+    "fans_in": "Side: 120mm x 2 (Included ARGB 120mm x 2), Rear: 120mm x 1 (Included ARGB 120mm x 1)",
     "size": [
      437.5,
      212,
@@ -2624,9 +1347,56 @@
     "bad": [],
     "u": "https://aerocool.io/product/p300d/",
     "maker": true
+   },
+   {
+    "same_model": true,
+    "page_model": "AeroCool P300D Digi",
+    "ff": [
+     "Micro-ATX",
+     "Mini-ITX"
+    ],
+    "gpu_mm": 418,
+    "gpu_note": null,
+    "gpu_w_mm": null,
+    "slots": 4,
+    "cooler_mm": 165,
+    "psu_mm": null,
+    "rad": {
+     "front": [],
+     "top": [
+      360
+     ],
+     "side": [],
+     "bottom": [],
+     "rear": [
+      120
+     ]
+    },
+    "fans": {
+     "front": "",
+     "top": "места за допълнителни вентилатори отгоре",
+     "side": "места за допълнителни вентилатори отстрани",
+     "bottom": "върху кожуха на захранването",
+     "rear": "и отзад"
+    },
+    "fans_in": "три 120 mm ARGB вентилатора: два странични с обърнати перки и един заден",
+    "size": [],
+    "size_raw": null,
+    "color": "Черен",
+    "led_btn": null,
+    "bad": [],
+    "u": "https://www.crossio.bg/products/computer-components/computer-cases/aerocool-p300d-digi/",
+    "maker": false
    }
   ],
-  "miss": []
+  "miss": [
+   "aerocool.io без размеров",
+   "aerocool.io без размеров",
+   "aerocool.io без размеров",
+   "e-catalog.com 403",
+   "manuals.plus 403",
+   "manuals.plus 403"
+  ]
  },
  "aerocool p300d": {
   "q": "Aerocool P300D",
@@ -3667,51 +2437,6 @@
   "pages": [
    {
     "same_model": false,
-    "page_model": "CG201",
-    "ff": [
-     "Micro-ATX",
-     "Mini-ITX"
-    ],
-    "gpu_mm": 340,
-    "gpu_note": null,
-    "gpu_w_mm": null,
-    "slots": 4,
-    "cooler_mm": 155,
-    "psu_mm": null,
-    "rad": {
-     "front": [
-      120,
-      240
-     ],
-     "top": [],
-     "side": [],
-     "bottom": [],
-     "rear": [
-      120
-     ]
-    },
-    "fans": {
-     "front": "3x120mm",
-     "top": "2x120mm",
-     "side": "",
-     "bottom": "",
-     "rear": "1x120mm"
-    },
-    "fans_in": "rear: 1x120mm",
-    "size": [
-     403,
-     193,
-     415
-    ],
-    "size_raw": "Full Case (inc Fascia) (L)403*(W)193*（H)415mm",
-    "color": "Black",
-    "led_btn": null,
-    "bad": [],
-    "u": "https://www.aocbuild.com/case/35.html",
-    "maker": true
-   },
-   {
-    "same_model": false,
     "page_model": "CB351",
     "ff": [
      "ATX",
@@ -3750,11 +2475,60 @@
     "bad": [],
     "u": "https://www.aocbuild.com/case/32.html",
     "maker": true
+   },
+   {
+    "same_model": false,
+    "page_model": "CG201",
+    "ff": [
+     "Micro-ATX",
+     "Mini-ITX"
+    ],
+    "gpu_mm": 340,
+    "gpu_note": null,
+    "gpu_w_mm": null,
+    "slots": 4,
+    "cooler_mm": 155,
+    "psu_mm": null,
+    "rad": {
+     "front": [
+      120,
+      240
+     ],
+     "top": [],
+     "side": [],
+     "bottom": [],
+     "rear": [
+      120
+     ]
+    },
+    "fans": {
+     "front": "3x120mm",
+     "top": "2x120mm",
+     "side": "",
+     "bottom": "",
+     "rear": "1x120mm"
+    },
+    "fans_in": "rear: 1x120mm",
+    "size": [
+     403,
+     193,
+     415
+    ],
+    "size_raw": "Full Case (inc Fascia) (L)403*(W)193*（H)415mm",
+    "color": "black",
+    "led_btn": null,
+    "bad": [],
+    "u": "https://www.aocbuild.com/case/35.html",
+    "maker": true
    }
   ],
   "miss": [
-   "chieftec.eu 403",
-   "toptengamer.com fetch failed"
+   "aocbuild.com без размеров",
+   "ca.world.taobao.com без размеров",
+   "alibaba.com без размеров",
+   "pccasegear.com 403",
+   "amazon.com 503",
+   "lazada.com.ph без размеров"
   ]
  },
  "ay-case a1": {
@@ -3762,151 +2536,152 @@
   "pages": [
    {
     "same_model": false,
-    "page_model": "Cylon",
+    "page_model": "质量与散热一流的MATX机箱_TT-A1",
     "ff": [
-     "ATX",
-     "Micro-ATX",
-     "Mini-ITX"
+     "Mini-ITX",
+     "Micro-ATX"
     ],
-    "gpu_mm": 371,
-    "gpu_note": "without front fan",
+    "gpu_mm": 300,
+    "gpu_note": "300/340mm",
     "gpu_w_mm": null,
-    "slots": 7,
-    "cooler_mm": 155,
-    "psu_mm": 207,
-    "rad": {
-     "front": [
-      120
-     ],
-     "top": [],
-     "side": [],
-     "bottom": [],
-     "rear": []
-    },
-    "fans": {
-     "front": "3x120",
-     "top": "1x120",
-     "side": "",
-     "bottom": "",
-     "rear": "1x120"
-    },
-    "fans_in": "Rear: 1x120mm Fan",
-    "size": [
-     413,
-     198,
-     459
-    ],
-    "size_raw": "198 x 459 x 413mm (W x H x D)",
-    "color": "Black | White",
-    "led_btn": true,
-    "bad": [],
-    "u": "https://aerocool.io/product/cylon/",
-    "maker": true
-   },
-   {
-    "same_model": false,
-    "page_model": "DIYPC DIY-A1-W",
-    "ff": [
-     "ATX",
-     "Micro-ATX",
-     "Mini-ITX"
-    ],
-    "gpu_mm": 370,
-    "gpu_note": null,
-    "gpu_w_mm": null,
-    "slots": 7,
-    "cooler_mm": 157,
+    "slots": null,
+    "cooler_mm": 172,
     "psu_mm": null,
     "rad": {
      "front": [
       240
      ],
-     "top": [],
+     "top": [
+      240
+     ],
      "side": [],
      "bottom": [],
-     "rear": []
+     "rear": [
+      120
+     ]
     },
     "fans": {
-     "front": "3 x 120mm",
-     "top": "1 x 120mm",
+     "front": "120mmx3 or 140mmx2 or 200mmx2",
+     "top": "120mmx2 or 140mmx2 or 200mmx1",
      "side": "",
      "bottom": "",
-     "rear": "1 x 120mm"
+     "rear": "120mmx1"
     },
-    "fans_in": "1 x 120mm White Fan (Pre-Installed) at Rear",
+    "fans_in": "нет",
     "size": [
-     421.64,
-     191.008,
-     452.12
+     406,
+     220,
+     440
     ],
-    "size_raw": "17.80\" x 7.52\" x 16.60\"",
-    "color": "White",
-    "led_btn": false,
-    "bad": [
-     421.64,
-     191.008,
-     452.12
-    ],
-    "u": "http://www.mydiypcusa.com/product/computer-case/tempered-glass-cases/diypc-m28-tg-black-usb3-0-steel-tempered-glass-atx-mid-tower-gaming-computer-case-w-tempered-glass-side-panel-1-x-red-led-ring-fan-x-rear-pre-installed-62",
+    "size_raw": "406*220*440mm",
+    "color": "银灰色",
+    "led_btn": null,
+    "bad": [],
+    "u": "http://m.jiguo.com/article/article/94240.html",
     "maker": false
    },
    {
-    "same_model": false,
-    "page_model": "Корпус ATX Miditower Thermaltake Chaser A41 VP200A1W2N Black/Blue",
+    "same_model": true,
+    "page_model": "Tt 启航者A1",
     "ff": [
-     "ATX",
-     "Micro-ATX"
+     "Micro-ATX",
+     "Mini-ITX"
     ],
-    "gpu_mm": 315,
+    "gpu_mm": 340,
     "gpu_note": null,
     "gpu_w_mm": null,
-    "slots": 7,
-    "cooler_mm": 175,
-    "psu_mm": null,
+    "slots": null,
+    "cooler_mm": 172,
+    "psu_mm": 160,
     "rad": {
      "front": [],
-     "top": [],
+     "top": [
+      240
+     ],
      "side": [],
      "bottom": [],
      "rear": []
     },
     "fans": {
      "front": "",
-     "top": "",
+     "top": "2个120mm / 2个140mm / 1个200mm",
      "side": "",
      "bottom": "",
-     "rear": ""
+     "rear": "1个120mm"
     },
-    "fans_in": "Спереди: 2 x 120x120 мм, 1 x 200x200 мм",
+    "fans_in": "нет",
     "size": [
-     510,
-     250,
-     490
+     406,
+     220,
+     440
     ],
-    "size_raw": "51 x 49 x 25 см",
-    "color": "Black/Blue",
+    "size_raw": "406×220×440mm",
+    "color": "钛灰银",
     "led_btn": null,
     "bad": [],
-    "u": "https://flashcom.ru/market/korpusa/76739-Korpus_ATX_Miditower_Thermaltake_Chaser_A41_VP200A1W2N_Black_Blue",
+    "u": "https://post.smzdm.com/p/adwn2w2z/",
+    "maker": false
+   },
+   {
+    "same_model": true,
+    "page_model": "TT启航者A1",
+    "ff": [
+     "MATX",
+     "Mini-ITX"
+    ],
+    "gpu_mm": 360,
+    "gpu_note": "显卡在前面板不装风扇的前提下可以支持360mm的长度，如果上了水冷排，300mm的显卡也没问题",
+    "gpu_w_mm": null,
+    "slots": 4,
+    "cooler_mm": 172,
+    "psu_mm": null,
+    "rad": {
+     "front": [
+      360
+     ],
+     "top": [
+      240
+     ],
+     "side": [],
+     "bottom": [],
+     "rear": []
+    },
+    "fans": {
+     "front": "3×120 / 2×200",
+     "top": "2×120 / 1×200",
+     "side": "",
+     "bottom": "",
+     "rear": "1×120"
+    },
+    "fans_in": "нет",
+    "size": [
+     406,
+     220,
+     440
+    ],
+    "size_raw": "406*220*440mm",
+    "color": "钛灰银",
+    "led_btn": false,
+    "bad": [],
+    "u": "https://post.smzdm.com/p/av7zrrlp/",
     "maker": false
    }
   ],
   "miss": [
-   "newegg.com 403",
-   "in-win.com 520",
-   "in-win.com 520",
-   "age.kz без размеров"
+   "blog.csdn.net 521"
   ]
  },
  "jiuweihu nine-tailed fox m15": {
   "q": "Jiuweihu Nine-Tailed Fox M15",
   "pages": [],
   "miss": [
-   "ebuy7.com 403",
-   "jiuweihu.en.alibaba.com без размеров",
-   "cablefied.com 403",
-   "pcspecchart.com 403",
-   "caseend.com без размеров"
+   "alibaba.com без размеров",
+   "teepublic.com 403",
+   "teepublic.com без размеров",
+   "anishope.com 403",
+   "etsy.com 403",
+   "teepublic.com без размеров",
+   "teepublic.com без размеров"
   ]
  },
  "msi mag forge m100a": {
@@ -3972,63 +2747,17 @@
  },
  "lc-wantian plus": {
   "q": "LC-Wantian Plus",
-  "pages": [
-   {
-    "same_model": false,
-    "page_model": "Lian Li V3000 PLUS, White",
-    "ff": [
-     "E-ATX",
-     "ATX",
-     "Micro-ITX",
-     "Mini-ITX"
-    ],
-    "gpu_mm": 589,
-    "gpu_note": null,
-    "gpu_w_mm": null,
-    "slots": 8,
-    "cooler_mm": 198,
-    "psu_mm": 220,
-    "rad": {
-     "front": [
-      420,
-      480
-     ],
-     "top": [
-      420,
-      480
-     ],
-     "side": [],
-     "bottom": [],
-     "rear": []
-    },
-    "fans": {
-     "front": "4 х 120 мм или 3 x 140 мм",
-     "top": "4 х 120 мм или 3 x 140 мм или 2 x 200 мм",
-     "side": "",
-     "bottom": "",
-     "rear": ""
-    },
-    "fans_in": "нет",
-    "size": [
-     67.8,
-     27.9,
-     67.4
-    ],
-    "size_raw": "27.9 x 67.4 x 67.8 см",
-    "color": "Белый",
-    "led_btn": null,
-    "bad": [],
-    "u": "https://shop.kz/offer/korpus-lian-li-v3000-plus-white/",
-    "maker": false
-   }
-  ],
+  "pages": [],
   "miss": [
+   "thermaltakeusa.com без размеров",
+   "detail.zol.com.cn без размеров",
+   "amazon.com 503",
    "newegg.com 403",
    "newegg.com 403",
-   "neweggbusiness.com 403",
    "newegg.com 403",
-   "antec.com без размеров",
-   "toptengamer.com fetch failed"
+   "amazon.com 503",
+   "amazon.com 503",
+   "amazon.com 503"
   ]
  },
  "msi mag pano 100r pz": {
@@ -4313,71 +3042,17 @@
   "q": "Nine-Tailed Fox T10",
   "pages": [
    {
-    "same_model": false,
-    "page_model": "T10 Digital EF",
+    "same_model": true,
+    "page_model": "九尾狐T10 diy組裝電腦主機殼桌上型電腦atx大板玻璃側透matx水冷外殼",
     "ff": [
      "ATX",
-     "Micro-ATX",
-     "Mini-ITX"
-    ],
-    "gpu_mm": 420,
-    "gpu_note": null,
-    "gpu_w_mm": null,
-    "slots": 7,
-    "cooler_mm": 155,
-    "psu_mm": 200,
-    "rad": {
-     "front": [],
-     "top": [
-      "360",
-      "280",
-      "240"
-     ],
-     "side": [
-      "360",
-      "280",
-      "240"
-     ],
-     "bottom": [
-      "280",
-      "240"
-     ],
-     "rear": [
-      "120"
-     ]
-    },
-    "fans": {
-     "front": "",
-     "top": "3×120 / 2×140",
-     "side": "3×120 / 2×140",
-     "bottom": "3×120 / 2×140",
-     "rear": "1×120"
-    },
-    "fans_in": "нет",
-    "size": [
-     443,
-     277,
-     426
-    ],
-    "size_raw": "277 mm x 426 mm x 443 mm",
-    "color": "Black / White",
-    "led_btn": null,
-    "bad": [],
-    "u": "https://www.bitfenix.com/case/t10_ef_overview/t10_ef_specs/",
-    "maker": false
-   },
-   {
-    "same_model": true,
-    "page_model": "T10",
-    "ff": [
-     "mATX",
-     "XL-ATX"
+     "Micro-ATX"
     ],
     "gpu_mm": null,
     "gpu_note": null,
     "gpu_w_mm": null,
-    "slots": 10,
-    "cooler_mm": 180,
+    "slots": null,
+    "cooler_mm": null,
     "psu_mm": null,
     "rad": {
      "front": [],
@@ -4395,166 +3070,28 @@
     },
     "fans_in": null,
     "size": [
-     510,
-     381,
-     637
+     null,
+     null,
+     null
     ],
-    "size_raw": "15\"W x 25.06\"H x 20.06\"D (381mm x 637mm x 510mm)",
+    "size_raw": null,
     "color": null,
     "led_btn": null,
     "bad": [],
-    "u": "https://www.overclock.net/threads/official-case-labs-owners-club.940461/page-1231",
+    "u": "https://world.taobao.com/dianpu/369986827.htm",
     "maker": false
    },
-   {
-    "same_model": false,
-    "page_model": "TL-M10",
-    "ff": [
-     "Mini-ITX",
-     "Micro-ATX"
-    ],
-    "gpu_mm": 360,
-    "gpu_note": null,
-    "gpu_w_mm": null,
-    "slots": 5,
-    "cooler_mm": 185,
-    "psu_mm": null,
-    "rad": {
-     "front": [],
-     "top": [
-      120,
-      140,
-      240,
-      280,
-      360
-     ],
-     "side": [],
-     "bottom": [],
-     "rear": [
-      120
-     ]
-    },
-    "fans": {
-     "front": "",
-     "top": "3 X 120 mm / 2 X 140 mm",
-     "side": "3 X 120 mm",
-     "bottom": "3 X 120 mm",
-     "rear": "1 X 120 mm"
-    },
-    "fans_in": "нет",
-    "size": [
-     476,
-     230,
-     450
-    ],
-    "size_raw": "476 x 230 x 450 mm (LxWxH)",
-    "color": "Standard",
-    "led_btn": null,
-    "bad": [],
-    "u": "https://www.thermalright.com/product/tl-m10/",
-    "maker": false
-   }
-  ],
-  "miss": [
-   "ebuy7.com 403",
-   "mal.al fetch failed"
-  ]
- },
- "nine-tailed fox t12": {
-  "q": "Nine-Tailed Fox T12",
-  "pages": [
    {
     "same_model": true,
-    "page_model": "Корпус XIAO CASE T12 Super Tower для AI-серверов и рабочих станций",
+    "page_model": "九尾狐T10",
     "ff": [
-     "E-ATX",
      "ATX",
-     "Micro-ATX",
-     "Mini-ITX"
+     "Micro-ATX"
     ],
-    "gpu_mm": 320,
+    "gpu_mm": null,
     "gpu_note": null,
     "gpu_w_mm": null,
-    "slots": 32,
-    "cooler_mm": 150,
-    "psu_mm": null,
-    "rad": {
-     "front": [],
-     "top": [],
-     "side": [],
-     "bottom": [],
-     "rear": []
-    },
-    "fans": {
-     "front": "",
-     "top": "",
-     "side": "",
-     "bottom": "",
-     "rear": ""
-    },
-    "fans_in": "6 × 120 мм",
-    "size": [
-     380,
-     603,
-     600
-    ],
-    "size_raw": "380 × 603 × 600 мм (662,5 мм с колёсами)",
-    "color": null,
-    "led_btn": null,
-    "bad": [],
-    "u": "https://abgreyd.servis2010.ru/xiao-case-t12",
-    "maker": false
-   },
-   {
-    "same_model": false,
-    "page_model": "Корпус Formula SFF T12 черный без БП mATX 1x80mm 4xUSB2.0 2xUSB3.0 1xUSB3.1 audio",
-    "ff": [
-     "mATX",
-     "Mini-ITX"
-    ],
-    "gpu_mm": 220,
-    "gpu_note": null,
-    "gpu_w_mm": null,
-    "slots": 4,
-    "cooler_mm": 80,
-    "psu_mm": null,
-    "rad": {
-     "front": [],
-     "top": [],
-     "side": [],
-     "bottom": [],
-     "rear": []
-    },
-    "fans": {
-     "front": "",
-     "top": "",
-     "side": "1",
-     "bottom": "",
-     "rear": ""
-    },
-    "fans_in": "1 вентилятор 80 мм на боковой панели",
-    "size": [
-     420,
-     103,
-     367
-    ],
-    "size_raw": "103x367x420мм",
-    "color": "черный",
-    "led_btn": null,
-    "bad": [],
-    "u": "https://spectrasoft.ru/items/korpus_formula_sff_t12_chernyiy_bez_bp_matx_1x80mm_4xusb2_0_2xusb3_0_1xusb3_1_audio.html",
-    "maker": false
-   },
-   {
-    "same_model": false,
-    "page_model": "Formula SFF T12",
-    "ff": [
-     "mATX"
-    ],
-    "gpu_mm": 220,
-    "gpu_note": null,
-    "gpu_w_mm": null,
-    "slots": 4,
+    "slots": null,
     "cooler_mm": null,
     "psu_mm": null,
     "rad": {
@@ -4569,24 +3106,80 @@
      "top": "",
      "side": "",
      "bottom": "",
-     "rear": "1x80mm"
+     "rear": ""
     },
-    "fans_in": "нет",
+    "fans_in": null,
     "size": [
-     420,
-     103,
-     367
+     null,
+     null,
+     null
     ],
-    "size_raw": "103x367x420мм",
-    "color": "Черный",
+    "size_raw": null,
+    "color": null,
     "led_btn": null,
     "bad": [],
-    "u": "https://salon2116.ru/catalog/cases/1517482",
+    "u": "https://mobile-phone.taobao.com/chanpin/5fe1ba33a6385adb70bb89be7bb3aed7.html",
     "maker": false
    }
   ],
   "miss": [
-   "ebuy7.com 403"
+   "guangtao.taobao.com без размеров",
+   "pingjia.taobao.com без размеров",
+   "jianghu.taobao.com без размеров",
+   "biggo.com.tw без размеров",
+   "taobao.com без размеров",
+   "taobao.com без размеров",
+   "metalfish.cn без размеров",
+   "yuzhiran.itch.io без размеров"
+  ]
+ },
+ "nine-tailed fox t12": {
+  "q": "Nine-Tailed Fox T12",
+  "pages": [
+   {
+    "same_model": true,
+    "page_model": "T12",
+    "ff": [],
+    "gpu_mm": null,
+    "gpu_note": null,
+    "gpu_w_mm": null,
+    "slots": null,
+    "cooler_mm": null,
+    "psu_mm": null,
+    "rad": {
+     "front": [],
+     "top": [],
+     "side": [],
+     "bottom": [],
+     "rear": []
+    },
+    "fans": {
+     "front": "",
+     "top": "",
+     "side": "",
+     "bottom": "",
+     "rear": "12cm"
+    },
+    "fans_in": "нет",
+    "size": [
+     216,
+     129,
+     null
+    ],
+    "size_raw": "129X216mm",
+    "color": null,
+    "led_btn": null,
+    "bad": [],
+    "u": "https://post.smzdm.com/p/776736/",
+    "maker": false
+   }
+  ],
+  "miss": [
+   "zhuanlan.zhihu.com 403",
+   "tvtropes.org 403",
+   "galactic-creatures.fandom.com 403",
+   "ebuy7.com 403",
+   "chinafetching.com без размеров"
   ]
  },
  "pccooler c3 d510 argb": {
@@ -4909,104 +3502,56 @@
   "pages": [
    {
     "same_model": false,
-    "page_model": "Meshroom D",
+    "page_model": "MeshBox Black",
     "ff": [
-     "Mini-ITX",
-     "Micro-ATX"
-    ],
-    "gpu_mm": 325,
-    "gpu_note": null,
-    "gpu_w_mm": 136,
-    "slots": 3,
-    "cooler_mm": 142,
-    "psu_mm": 140,
-    "rad": {
-     "front": [],
-     "top": [],
-     "side": [],
-     "bottom": [],
-     "rear": []
-    },
-    "fans": {
-     "front": "1x 120 / 140 mm",
-     "top": "",
-     "side": "2x 120 / 140 mm",
-     "bottom": "",
-     "rear": "1x 80 / 90 mm"
-    },
-    "fans_in": "нет",
-    "size": [
-     363,
-     167,
-     254
-    ],
-    "size_raw": "363 x 167 x 254 mm",
-    "color": null,
-    "led_btn": null,
-    "bad": [],
-    "u": "https://ssupd.co/products/cases-meshroom-d",
-    "maker": false
-   },
-   {
-    "same_model": false,
-    "page_model": "Deepcool Matrexx 55 MESH",
-    "ff": [
-     "E-ATX",
      "ATX",
      "Micro-ATX",
      "Mini-ITX"
     ],
-    "gpu_mm": 370,
+    "gpu_mm": 355,
     "gpu_note": null,
     "gpu_w_mm": null,
     "slots": 7,
     "cooler_mm": 168,
-    "psu_mm": 170,
+    "psu_mm": null,
     "rad": {
-     "front": [
-      120,
-      140,
-      240,
-      280,
-      360
-     ],
+     "front": [],
      "top": [
-      120,
-      140,
       240
      ],
      "side": [],
-     "bottom": [],
-     "rear": [
-      120
-     ]
+     "bottom": [
+      240
+     ],
+     "rear": []
     },
     "fans": {
-     "front": "3×120 мм или 3×140 мм",
-     "top": "1×120 мм или 2×140 мм",
+     "front": "",
+     "top": "2x120 or 2x140mm",
      "side": "",
-     "bottom": "",
-     "rear": "1×120 мм"
+     "bottom": "3x120 or 2x140mm",
+     "rear": "1x120mm"
     },
     "fans_in": "нет",
     "size": [
-     440,
-     210,
-     480
+     401,
+     204,
+     386
     ],
-    "size_raw": "440×210×480 мм",
-    "color": null,
+    "size_raw": "(L)401*(W)204*(H)386mm",
+    "color": "Black",
     "led_btn": null,
     "bad": [],
-    "u": "https://i2hard.ru/publications/25343/",
+    "u": "https://gamemaxpc.com/ru/list_175/3960.html",
     "maker": false
    }
   ],
   "miss": [
-   "sigma-computer.com 403",
-   "sigma-computer.com 403",
+   "megamarket.ru без размеров",
+   "remont-oshibki.ru fetch failed",
    "compit.pro fetch failed",
-   "tweaktown.com 403"
+   "jabbamarket.ru 404",
+   "wildberries.ru 498"
   ]
  },
  "thermaltake commander c31": {
@@ -5117,58 +3662,15 @@
   "q": "SIGMA SX-C5017",
   "pages": [
    {
-    "same_model": false,
-    "page_model": "Ocypus Sigma C50 / Sigma C50 ARGB",
-    "ff": [
-     "Micro-ATX",
-     "Mini-ITX"
-    ],
-    "gpu_mm": 400,
-    "gpu_note": null,
-    "gpu_w_mm": null,
-    "slots": 4,
-    "cooler_mm": 170,
-    "psu_mm": 200,
-    "rad": {
-     "front": [],
-     "top": [],
-     "side": [],
-     "bottom": [],
-     "rear": []
-    },
-    "fans": {
-     "front": "",
-     "top": "1x 120mm standard",
-     "side": "",
-     "bottom": "2x 120mm reverse-blade",
-     "rear": ""
-    },
-    "fans_in": "3x Gamma F12 Elite 120mm ARGB (ARGB edition)",
-    "size": [
-     null,
-     null,
-     null
-    ],
-    "size_raw": null,
-    "color": "Black, White",
-    "led_btn": null,
-    "bad": [],
-    "u": "https://xiaomitoday.com/ocypus-launches-sigma-c50-argb-microatx-pc-case-with-three-pre-installed-fans-for-79-90/",
-    "maker": false
-   },
-   {
-    "same_model": false,
-    "page_model": "Ocypus Sigma C50",
-    "ff": [
-     "Micro-ATX",
-     "Mini-ITX"
-    ],
-    "gpu_mm": 400,
+    "same_model": true,
+    "page_model": "Корпус SIGMA SX-C5017 Black",
+    "ff": [],
+    "gpu_mm": null,
     "gpu_note": null,
     "gpu_w_mm": null,
     "slots": null,
-    "cooler_mm": 170,
-    "psu_mm": 200,
+    "cooler_mm": null,
+    "psu_mm": null,
     "rad": {
      "front": [],
      "top": [],
@@ -5183,26 +3685,63 @@
      "bottom": "",
      "rear": ""
     },
-    "fans_in": "three 120mm Gamma F12 Elite fans, with one reverse-blade fan at the bottom and two standard fans at the top (для версии ARGB; у базовой версии нет вентиляторов)",
-    "size": [
-     null,
-     null,
-     null
-    ],
+    "fans_in": null,
+    "size": [],
     "size_raw": null,
-    "color": "black and white",
+    "color": "Black",
     "led_btn": null,
     "bad": [],
-    "u": "https://www.kitguru.net/components/cases/joao-silva/ocypus-launches-vertical-sigma-c50-micro-atx-case/",
+    "u": "https://deltatech.kg/sigma/",
+    "maker": false
+   },
+   {
+    "same_model": false,
+    "page_model": "Ocypus Sigma C50",
+    "ff": [
+     "Micro-ATX",
+     "Mini-ITX"
+    ],
+    "gpu_mm": 400,
+    "gpu_note": "до 400 мм с БП длиной 140 мм; до 270 мм с более длинным БП",
+    "gpu_w_mm": null,
+    "slots": 4,
+    "cooler_mm": 170,
+    "psu_mm": 200,
+    "rad": {
+     "front": [],
+     "top": [],
+     "side": [
+      240,
+      360
+     ],
+     "bottom": [],
+     "rear": []
+    },
+    "fans": {
+     "front": "",
+     "top": "2×120 мм",
+     "side": "3×120 мм",
+     "bottom": "1×120 мм",
+     "rear": ""
+    },
+    "fans_in": "3 × 120 мм PWM (Gamma F12 Elite ARGB) в версии ARGB, в базовой версии нет",
+    "size": [
+     315,
+     257,
+     508
+    ],
+    "size_raw": "315 × 257 × 508 мм (Д × Ш × В)",
+    "color": "черный, белый",
+    "led_btn": null,
+    "bad": [],
+    "u": "https://www.hardwareluxx.ru/news/hardware/gehaeuse/61198-ocypus-sigma-c50-vertikalnyj-korpus-micro-atx-s-u-obraznym-steklom-po-tsene-ot-usd69-90.html",
     "maker": false
    }
   ],
   "miss": [
    "sigma-computer.com 403",
-   "sigma-computer.com 403",
    "market.o.kg без размеров",
-   "tweaktown.com 403",
-   "modders-inc.com 403"
+   "kiosknews.app без размеров"
   ]
  },
  "pccooler c3 b310": {
@@ -7469,80 +6008,6 @@
    {
     "same_model": true,
     "page_model": "ATX WSC-6841 BLACK USB+AUDIO PANEL",
-    "ff": [
-     "ATX"
-    ],
-    "gpu_mm": null,
-    "gpu_note": null,
-    "gpu_w_mm": null,
-    "slots": null,
-    "cooler_mm": null,
-    "psu_mm": null,
-    "rad": {
-     "front": [],
-     "top": [],
-     "side": [],
-     "bottom": [],
-     "rear": []
-    },
-    "fans": {
-     "front": "",
-     "top": "",
-     "side": "",
-     "bottom": "",
-     "rear": ""
-    },
-    "fans_in": null,
-    "size": [
-     null,
-     null,
-     null
-    ],
-    "size_raw": null,
-    "color": "black",
-    "led_btn": null,
-    "bad": [],
-    "u": "https://wizard.kg/catalog/komplektuyushhie/korpusa/",
-    "maker": false
-   },
-   {
-    "same_model": true,
-    "page_model": "ATX WSC-6841 BLACK USB+AUDIO PANEL",
-    "ff": [
-     "ATX"
-    ],
-    "gpu_mm": null,
-    "gpu_note": null,
-    "gpu_w_mm": null,
-    "slots": null,
-    "cooler_mm": null,
-    "psu_mm": null,
-    "rad": {
-     "front": [],
-     "top": [],
-     "side": [],
-     "bottom": [],
-     "rear": []
-    },
-    "fans": {
-     "front": "",
-     "top": "",
-     "side": "",
-     "bottom": "",
-     "rear": ""
-    },
-    "fans_in": null,
-    "size": [],
-    "size_raw": null,
-    "color": "BLACK",
-    "led_btn": null,
-    "bad": [],
-    "u": "https://wizard.kg/manufacturer/winstar/",
-    "maker": false
-   },
-   {
-    "same_model": true,
-    "page_model": "ATX WSC-6841 BLACK USB+AUDIO PANEL",
     "ff": null,
     "gpu_mm": null,
     "gpu_note": null,
@@ -7578,62 +6043,8 @@
     "maker": false
    },
    {
-    "same_model": false,
-    "page_model": "WARTHOG",
-    "ff": [
-     "Mini-ITX",
-     "Micro-ITX",
-     "ATX",
-     "E-ATX"
-    ],
-    "gpu_mm": 435,
-    "gpu_note": "without fans",
-    "gpu_w_mm": null,
-    "slots": 10,
-    "cooler_mm": 190,
-    "psu_mm": 200,
-    "rad": {
-     "front": [
-      "360mm"
-     ],
-     "top": [],
-     "side": [],
-     "bottom": [],
-     "rear": []
-    },
-    "fans": {
-     "front": "",
-     "top": "",
-     "side": "",
-     "bottom": "",
-     "rear": "1x 120mm"
-    },
-    "fans_in": "нет",
-    "size": [
-     534,
-     284,
-     546
-    ],
-    "size_raw": "546mm x 284mm x 534mm",
-    "color": null,
-    "led_btn": null,
-    "bad": [],
-    "u": "https://www.corsair.com/us/en/explorer/diy-builder/cases/corsair-warthog/",
-    "maker": false
-   }
-  ],
-  "miss": [
-   "newegg.com 403",
-   "newegg.com 403",
-   "newegg.com 403"
-  ]
- },
- "winstar wsc-6845": {
-  "q": "Winstar WSC-6845",
-  "pages": [
-   {
     "same_model": true,
-    "page_model": "ATX WSC-6845 BLACK USB+AUDIO PANEL",
+    "page_model": "ATX WSC-6841 BLACK USB+AUDIO PANEL",
     "ff": [
      "ATX"
     ],
@@ -7667,9 +6078,19 @@
     "color": "BLACK",
     "led_btn": null,
     "bad": [],
-    "u": "https://wizard.kg/catalog/komplektuyushhie/korpusa/",
+    "u": "https://wizard.kg/manufacturer/winstar/",
     "maker": false
-   },
+   }
+  ],
+  "miss": [
+   "systema.kg 403",
+   "oyez.org без размеров",
+   "supreme.justia.com 403"
+  ]
+ },
+ "winstar wsc-6845": {
+  "q": "Winstar WSC-6845",
+  "pages": [
    {
     "same_model": true,
     "page_model": "ATX WSC-6845 BLACK USB+AUDIO PANEL",
@@ -7706,24 +6127,17 @@
     "maker": false
    },
    {
-    "same_model": false,
-    "page_model": "WARTHOG High-Performance Mid-Tower PC Case",
-    "ff": [
-     "Mini-ITX",
-     "Micro-ATX",
-     "ATX",
-     "E-ATX"
-    ],
-    "gpu_mm": 435,
-    "gpu_note": "without fans",
+    "same_model": true,
+    "page_model": "ATX WSC-6845 BLACK USB+AUDIO PANEL",
+    "ff": [],
+    "gpu_mm": null,
+    "gpu_note": null,
     "gpu_w_mm": null,
-    "slots": 10,
-    "cooler_mm": 190,
-    "psu_mm": 200,
+    "slots": null,
+    "cooler_mm": null,
+    "psu_mm": null,
     "rad": {
-     "front": [
-      360
-     ],
+     "front": [],
      "top": [],
      "side": [],
      "bottom": [],
@@ -7734,25 +6148,57 @@
      "top": "",
      "side": "",
      "bottom": "",
-     "rear": "1x 120mm"
+     "rear": ""
     },
-    "fans_in": "нет",
-    "size": [
-     534,
-     284,
-     546
-    ],
-    "size_raw": "546mm x 284mm x 534mm",
-    "color": null,
+    "fans_in": null,
+    "size": [],
+    "size_raw": null,
+    "color": "black",
     "led_btn": null,
     "bad": [],
-    "u": "https://www.corsair.com/us/en/explorer/diy-builder/cases/corsair-warthog/",
+    "u": "https://wizard.kg/product/atx-wsc-6845-black-usb-audio-panel/",
+    "maker": false
+   },
+   {
+    "same_model": true,
+    "page_model": "ATX WSC-6845 BLACK USB+AUDIO PANEL",
+    "ff": [
+     "ATX"
+    ],
+    "gpu_mm": null,
+    "gpu_note": null,
+    "gpu_w_mm": null,
+    "slots": null,
+    "cooler_mm": null,
+    "psu_mm": null,
+    "rad": {
+     "front": [],
+     "top": [],
+     "side": [],
+     "bottom": [],
+     "rear": []
+    },
+    "fans": {
+     "front": "",
+     "top": "",
+     "side": "",
+     "bottom": "",
+     "rear": ""
+    },
+    "fans_in": null,
+    "size": [],
+    "size_raw": null,
+    "color": "Black",
+    "led_btn": null,
+    "bad": [],
+    "u": "https://nt.kg/catalog/components-cases",
     "maker": false
    }
   ],
   "miss": [
-   "newegg.com 403",
-   "antec.com без размеров"
+   "elma.spb.ru без размеров",
+   "nt.kg без размеров",
+   "supreme.justia.com 403"
   ]
  },
  "winstar wsc-6846": {
@@ -7796,13 +6242,51 @@
     "bad": [],
     "u": "https://wizard.kg/catalog/komplektuyushhie/korpusa/",
     "maker": false
+   },
+   {
+    "same_model": true,
+    "page_model": "ATX WSC-6846 .BLACK USB+AUDIO PANEL",
+    "ff": [],
+    "gpu_mm": null,
+    "gpu_note": null,
+    "gpu_w_mm": null,
+    "slots": null,
+    "cooler_mm": null,
+    "psu_mm": null,
+    "rad": {
+     "front": [],
+     "top": [],
+     "side": [],
+     "bottom": [],
+     "rear": []
+    },
+    "fans": {
+     "front": "",
+     "top": "",
+     "side": "",
+     "bottom": "",
+     "rear": ""
+    },
+    "fans_in": null,
+    "size": [
+     null,
+     null,
+     null
+    ],
+    "size_raw": null,
+    "color": "black",
+    "led_btn": null,
+    "bad": [],
+    "u": "https://wizard.kg/product/atx-wsc-6846-black-usb-audio-panel-2/",
+    "maker": false
    }
   ],
   "miss": [
-   "newegg.com 403",
-   "newegg.com 403",
-   "newegg.com 403",
-   "antec.com без размеров"
+   "176.126.167.196 fetch failed",
+   "oyez.org без размеров",
+   "supreme.justia.com 403",
+   "en.wikipedia.org без размеров",
+   "casebriefs.com 403"
   ]
  },
  "winstar wsc-6840": {
@@ -7835,12 +6319,16 @@
      "rear": ""
     },
     "fans_in": null,
-    "size": [],
+    "size": [
+     null,
+     null,
+     null
+    ],
     "size_raw": null,
     "color": "BLACK",
     "led_btn": null,
     "bad": [],
-    "u": "https://wizard.kg/catalog/komplektuyushhie/korpusa/",
+    "u": "https://wizard.kg/manufacturer/winstar/",
     "maker": false
    },
    {
@@ -7880,10 +6368,8 @@
    },
    {
     "same_model": true,
-    "page_model": "Корпус WINSTAR WSC-6840, ATX ,USB+AUDIO PANEL, BLACK",
-    "ff": [
-     "ATX"
-    ],
+    "page_model": "ATX WSC-6840 BLACK USB+AUDIO PANEL",
+    "ff": [],
     "gpu_mm": null,
     "gpu_note": null,
     "gpu_w_mm": null,
@@ -7905,22 +6391,52 @@
      "rear": ""
     },
     "fans_in": null,
-    "size": [
-     null,
-     null,
-     null
-    ],
+    "size": [],
     "size_raw": null,
-    "color": "BLACK",
+    "color": "black",
     "led_btn": null,
     "bad": [],
-    "u": "https://wizard.kg/manufacturer/winstar/",
+    "u": "https://netco.kg/catalog/korpusa_i_bloki_pitaniya/korpusa/atx_wsc_6840_black_usb_audio_panel/",
+    "maker": false
+   },
+   {
+    "same_model": true,
+    "page_model": "ATX WSC-6840 BLACK USB+AUDIO PANEL",
+    "ff": [],
+    "gpu_mm": null,
+    "gpu_note": null,
+    "gpu_w_mm": null,
+    "slots": null,
+    "cooler_mm": null,
+    "psu_mm": null,
+    "rad": {
+     "front": [],
+     "top": [],
+     "side": [],
+     "bottom": [],
+     "rear": []
+    },
+    "fans": {
+     "front": "",
+     "top": "",
+     "side": "",
+     "bottom": "",
+     "rear": ""
+    },
+    "fans_in": null,
+    "size": [],
+    "size_raw": null,
+    "color": "black",
+    "led_btn": null,
+    "bad": [],
+    "u": "https://wizard.kg/product/atx-wsc-6840-black-usb-audio-panel/",
     "maker": false
    }
   ],
   "miss": [
-   "newegg.com 403",
-   "antec.com без размеров"
+   "systema.kg 403",
+   "oyez.org без размеров",
+   "casebriefs.com 403"
   ]
  },
  "darkflash df5000 bs": {
@@ -13332,6 +11848,62 @@
     "maker": true
    },
    {
+    "same_model": false,
+    "page_model": "CG590U 5F",
+    "ff": [
+     "ITX",
+     "Micro-ATX"
+    ],
+    "gpu_mm": 410,
+    "gpu_note": null,
+    "gpu_w_mm": null,
+    "slots": 7,
+    "cooler_mm": 160,
+    "psu_mm": 210,
+    "rad": {
+     "front": [],
+     "top": [
+      120,
+      140,
+      240,
+      280,
+      360
+     ],
+     "side": [
+      120,
+      240,
+      360
+     ],
+     "bottom": [
+      120,
+      240,
+      360
+     ],
+     "rear": [
+      120
+     ]
+    },
+    "fans": {
+     "front": "",
+     "top": "3×120 / 2×140",
+     "side": "3x120mm",
+     "bottom": "3×120mm",
+     "rear": "2×120mm"
+    },
+    "fans_in": "Side: 3x120mm, Rear: 2x120mm",
+    "size": [
+     437,
+     235,
+     451
+    ],
+    "size_raw": "437×235×451mm(L×W×H)",
+    "color": "black",
+    "led_btn": null,
+    "bad": [],
+    "u": "https://www.deepcool.com/products/Cases/2026/22730.shtml?status=authorization",
+    "maker": true
+   },
+   {
     "same_model": true,
     "page_model": "CG380U 3F",
     "ff": null,
@@ -14602,17 +13174,17 @@
    },
    {
     "same_model": true,
-    "page_model": "Delux DLC-DW605 ATX Mid Tower Thermal Casing With PSU",
+    "page_model": "DW605",
     "ff": [
      "ATX",
      "Micro-ATX",
      "Mini-ITX"
     ],
-    "gpu_mm": 370,
+    "gpu_mm": null,
     "gpu_note": null,
     "gpu_w_mm": null,
-    "slots": 7,
-    "cooler_mm": 170,
+    "slots": null,
+    "cooler_mm": null,
     "psu_mm": null,
     "rad": {
      "front": [],
@@ -14624,36 +13196,75 @@
     "fans": {
      "front": "",
      "top": "",
-     "side": "1 x 120mm or 1 x 140mm",
+     "side": "",
      "bottom": "",
      "rear": ""
     },
-    "fans_in": "1 x 120mm Black fan at the rear panel",
+    "fans_in": null,
     "size": [
-     410,
-     176,
-     370
+     460,
+     220,
+     450
     ],
-    "size_raw": "410 x 176 x 370mm",
-    "color": "Black",
+    "size_raw": "460*220*450mm",
+    "color": null,
     "led_btn": null,
     "bad": [],
-    "u": "https://www.cloudtechnologiesbd.com/product/delux-dlc-dw605-atx-mid-tower-thermal-casing-with-psu/",
+    "u": "https://www.deluxworld.com/index.php/en-pro-detail-DW605.html",
+    "maker": true
+   },
+   {
+    "same_model": true,
+    "page_model": "Delux DLC-DW605 Black",
+    "ff": [
+     "ATX",
+     "Micro-ATX"
+    ],
+    "gpu_mm": 320,
+    "gpu_note": null,
+    "gpu_w_mm": null,
+    "slots": 7,
+    "cooler_mm": 150,
+    "psu_mm": null,
+    "rad": {
+     "front": [],
+     "top": [],
+     "side": [],
+     "bottom": [],
+     "rear": []
+    },
+    "fans": {
+     "front": "",
+     "top": "",
+     "side": "",
+     "bottom": "",
+     "rear": ""
+    },
+    "fans_in": "нет",
+    "size": [
+     370,
+     176,
+     410
+    ],
+    "size_raw": "176 х 410 х 370 мм",
+    "color": "черный",
+    "led_btn": null,
+    "bad": [],
+    "u": "https://komp.1k.by/utility-cases/delux/Delux_DLC_DW605_Black-3070609.html",
     "maker": false
    },
    {
     "same_model": true,
-    "page_model": "Delux DLC-DW605 ATX Mid Tower Thermal Casing",
+    "page_model": "Корпус Delux DLC-DW605, Black",
     "ff": [
      "ATX",
-     "Micro-ATX",
-     "Mini-ITX"
+     "Micro-ATX"
     ],
-    "gpu_mm": 370,
+    "gpu_mm": 240,
     "gpu_note": null,
     "gpu_w_mm": null,
-    "slots": 7,
-    "cooler_mm": 170,
+    "slots": 6,
+    "cooler_mm": 160,
     "psu_mm": null,
     "rad": {
      "front": [],
@@ -14665,25 +13276,27 @@
     "fans": {
      "front": "",
      "top": "",
-     "side": "1 x 120mm or 1 x 140mm",
+     "side": "",
      "bottom": "",
-     "rear": ""
+     "rear": "1 х 80 мм"
     },
-    "fans_in": "1 x 120mm Black fan at the rear panel",
+    "fans_in": "нет",
     "size": [
-     410,
-     176,
-     370
+     40,
+     17.5,
+     41.5
     ],
-    "size_raw": "410 x 176 x 370mm",
-    "color": "Black",
+    "size_raw": "17.5 х 41.5 х 40 см",
+    "color": "Черный",
     "led_btn": null,
     "bad": [],
-    "u": "https://www.startech.com.bd/delux-dlc-dw605-atx-mid-tower-thermal-casing",
+    "u": "https://shop.kz/offer/korpus-delux-dlc-dw605-black/",
     "maker": false
    }
   ],
-  "miss": []
+  "miss": [
+   "kaspi.kz 404"
+  ]
  },
  "delux dlc-ds1113": {
   "q": "DELUX DLC-DS1113",
@@ -14765,11 +13378,49 @@
     "bad": [],
     "u": "https://000.kg/catalog/korpusa/delux",
     "maker": false
+   },
+   {
+    "same_model": true,
+    "page_model": "DELUX mATX DLC-DS1113 GAMING 341*200*452mm BLACK TAC 2.0 USB2.0+3.0 3*RGB FAN W/O PSU",
+    "ff": [
+     "Micro-ATX"
+    ],
+    "gpu_mm": null,
+    "gpu_note": null,
+    "gpu_w_mm": null,
+    "slots": null,
+    "cooler_mm": null,
+    "psu_mm": null,
+    "rad": {
+     "front": [],
+     "top": [],
+     "side": [],
+     "bottom": [],
+     "rear": []
+    },
+    "fans": {
+     "front": "",
+     "top": "",
+     "side": "",
+     "bottom": "",
+     "rear": ""
+    },
+    "fans_in": "3*RGB FAN",
+    "size": [
+     341,
+     200,
+     452
+    ],
+    "size_raw": "341*200*452mm",
+    "color": "BLACK",
+    "led_btn": null,
+    "bad": [],
+    "u": "https://wizard.kg/catalog/komplektuyushhie/korpusa/",
+    "maker": false
    }
   ],
   "miss": [
-   "cablefied.com 403",
-   "toptengamer.com fetch failed",
+   "allianceplus.kg без размеров",
    "newegg.com 403"
   ]
  },
@@ -15017,15 +13668,8 @@
  "gigabyte aorus c300 glass": {
   "q": "GIGABYTE AORUS C300 Glass",
   "pages": [],
-  "miss": [
-   "gigabyte.com 403",
-   "gigabyte.com 403",
-   "gigabyte.com 403",
-   "gigabyte.com 403",
-   "gigabyte.com 403",
-   "gigabyte.com 403",
-   "cz.gigabyte.com без размеров"
-  ]
+  "miss": [],
+  "err": "Brave 402 {\"type\":\"ErrorResponse\",\"error\":{\"id\":\"8c59b0ae-1b9d-4d2b-9e4e-e4463af4326f\",\"status\":402,\"detail\":\"Prepaid credit balance is insufficient for this request. Top up to continue.\",\"meta\":{\"plan\":\"Search"
  },
  "delux dlc-j601": {
   "q": "DELUX DLC-J601",
@@ -15069,17 +13713,16 @@
    },
    {
     "same_model": true,
-    "page_model": "DELUX J601 ATX MID TOWER GAMING CASING",
+    "page_model": "DELUX mATX DLC-J601 305*170*355mm BLACK TAC 2.0 W/O PSU",
     "ff": [
      "ATX",
-     "Micro-ATX",
-     "Mini-ITX"
+     "Micro-ATX"
     ],
-    "gpu_mm": 370,
+    "gpu_mm": 320,
     "gpu_note": null,
     "gpu_w_mm": null,
-    "slots": 7,
-    "cooler_mm": 160,
+    "slots": null,
+    "cooler_mm": 150,
     "psu_mm": null,
     "rad": {
      "front": [],
@@ -15091,11 +13734,130 @@
     "fans": {
      "front": "",
      "top": "",
-     "side": "2 x 120mm or 1 x 140mm",
+     "side": "",
      "bottom": "",
      "rear": ""
     },
-    "fans_in": "rear: 1 x 120mm black fan",
+    "fans_in": "нет",
+    "size": [
+     370,
+     176,
+     410
+    ],
+    "size_raw": "176х370х410 мм",
+    "color": "BLACK",
+    "led_btn": null,
+    "bad": [],
+    "u": "https://netco.kg/catalog/korpusa_i_bloki_pitaniya/korpusa/delux_matx_dlc_j601_305_170_355mm_black_tac_2_0_w_o_psu/",
+    "maker": false
+   },
+   {
+    "same_model": true,
+    "page_model": "Delux mATX DLC-J601 305*170*355mm чёрный TAC",
+    "ff": [
+     "Micro-ATX"
+    ],
+    "gpu_mm": null,
+    "gpu_note": null,
+    "gpu_w_mm": null,
+    "slots": null,
+    "cooler_mm": null,
+    "psu_mm": null,
+    "rad": {
+     "front": [],
+     "top": [],
+     "side": [],
+     "bottom": [],
+     "rear": []
+    },
+    "fans": {
+     "front": "",
+     "top": "",
+     "side": "",
+     "bottom": "",
+     "rear": ""
+    },
+    "fans_in": null,
+    "size": [
+     305,
+     170,
+     355
+    ],
+    "size_raw": "305*170*355mm",
+    "color": "чёрный",
+    "led_btn": null,
+    "bad": [],
+    "u": "https://000.kg/catalog/korpusa/delux",
+    "maker": false
+   },
+   {
+    "same_model": true,
+    "page_model": "DELUX mATX DLC-J601 305*170*355mm BLACK TAC 2.0 W/O PSU",
+    "ff": [
+     "Micro-ATX"
+    ],
+    "gpu_mm": null,
+    "gpu_note": null,
+    "gpu_w_mm": null,
+    "slots": null,
+    "cooler_mm": null,
+    "psu_mm": null,
+    "rad": {
+     "front": [],
+     "top": [],
+     "side": [],
+     "bottom": [],
+     "rear": []
+    },
+    "fans": {
+     "front": "",
+     "top": "",
+     "side": "",
+     "bottom": "",
+     "rear": ""
+    },
+    "fans_in": null,
+    "size": [
+     305,
+     170,
+     355
+    ],
+    "size_raw": "305*170*355mm",
+    "color": "BLACK",
+    "led_btn": null,
+    "bad": [],
+    "u": "https://wizard.kg/product/delux-matx-dlc-j601-black-tac-2-0-w-o-psu/",
+    "maker": false
+   },
+   {
+    "same_model": true,
+    "page_model": "Delux J601 Micro Atx Mid Tower Gaming Casing With PSU",
+    "ff": [
+     "ATX",
+     "Micro-ATX",
+     "Mini-ITX"
+    ],
+    "gpu_mm": 370,
+    "gpu_note": null,
+    "gpu_w_mm": null,
+    "slots": 7,
+    "cooler_mm": 155,
+    "psu_mm": 160,
+    "rad": {
+     "front": [],
+     "top": [],
+     "side": [],
+     "bottom": [],
+     "rear": []
+    },
+    "fans": {
+     "front": "",
+     "top": "",
+     "side": "2 x 120 mm or 1 x 140 mm at The Side Panel",
+     "bottom": "",
+     "rear": ""
+    },
+    "fans_in": "нет",
     "size": [
      275,
      170,
@@ -15105,54 +13867,13 @@
     "color": "Black",
     "led_btn": null,
     "bad": [],
-    "u": "https://jazztechcomputer.com/product/delux-j601-atx-mid-tower-gaming-case/",
-    "maker": false
-   },
-   {
-    "same_model": true,
-    "page_model": "DELUX J601 ATX MID TOWER GAMING CASING",
-    "ff": [
-     "ATX",
-     "Micro-ATX",
-     "Mini-ITX"
-    ],
-    "gpu_mm": 370,
-    "gpu_note": null,
-    "gpu_w_mm": null,
-    "slots": 7,
-    "cooler_mm": 160,
-    "psu_mm": null,
-    "rad": {
-     "front": [],
-     "top": [],
-     "side": [],
-     "bottom": [],
-     "rear": []
-    },
-    "fans": {
-     "front": "",
-     "top": "",
-     "side": "2 x 120mm or 1 x 140mm",
-     "bottom": "",
-     "rear": ""
-    },
-    "fans_in": "rear panel: 1x 120mm black fan",
-    "size": [
-     355,
-     170,
-     275
-    ],
-    "size_raw": "275*170*355MM",
-    "color": "Black",
-    "led_btn": null,
-    "bad": [],
-    "u": "https://mach9bd.com/products/delux-j601-atx-mid-tower-gaming-casing",
+    "u": "https://www.jananicomputers.com/delux-j601-micro-atx-mid-tower-gaming-casing-with-psu-delux-j601",
     "maker": false
    }
   ],
   "miss": [
-   "takeplus.net 403",
-   "techlandbd.com 403"
+   "allianceplus.kg без размеров",
+   "systema.kg 403"
   ]
  },
  "gigabyte aorus c400 glass": {
@@ -15251,18 +13972,17 @@
    },
    {
     "same_model": true,
-    "page_model": "Delux J603 ATX Mid Tower Gaming Casing",
+    "page_model": "DELUX mATX DLC-J603 305*170*355mm BLACK TAC 2.0 W/O PSU",
     "ff": [
      "ATX",
-     "Micro-ATX",
-     "Mini-ITX"
+     "Micro-ATX"
     ],
-    "gpu_mm": 370,
+    "gpu_mm": 320,
     "gpu_note": null,
     "gpu_w_mm": null,
-    "slots": 7,
-    "cooler_mm": 160,
-    "psu_mm": 180,
+    "slots": null,
+    "cooler_mm": 150,
+    "psu_mm": null,
     "rad": {
      "front": [],
      "top": [],
@@ -15273,21 +13993,21 @@
     "fans": {
      "front": "",
      "top": "",
-     "side": "2×120mm or 1×140mm",
+     "side": "",
      "bottom": "",
-     "rear": "1×120mm"
+     "rear": ""
     },
-    "fans_in": "1x 12cm led Blue fan (Rear)",
+    "fans_in": "нет",
     "size": [
-     410,
+     370,
      176,
-     370
+     410
     ],
-    "size_raw": "410×176×370mm",
-    "color": "Black",
+    "size_raw": "176х370х410 мм",
+    "color": "BLACK",
     "led_btn": null,
     "bad": [],
-    "u": "https://zettabyte.com.bd/delux-j603-atx-mid-tower-gaming-casing",
+    "u": "https://netco.kg/catalog/korpusa_i_bloki_pitaniya/korpusa/delux_matx_dlc_j603_305_170_355mm_black_tac_2_0_w_o_psu/",
     "maker": false
    }
   ],
@@ -15338,49 +14058,10 @@
    },
    {
     "same_model": true,
-    "page_model": "Delux DLC-DW301 ATX Mid Tower Thermal Casing",
+    "page_model": "Delux mATX DLC-DW301 380*170*355mm чёрный TAC",
     "ff": [
-     "ATX",
-     "Micro-ATX",
-     "Mini-ITX"
+     "Micro-ATX"
     ],
-    "gpu_mm": 370,
-    "gpu_note": null,
-    "gpu_w_mm": null,
-    "slots": 7,
-    "cooler_mm": 160,
-    "psu_mm": null,
-    "rad": {
-     "front": [],
-     "top": [],
-     "side": [],
-     "bottom": [],
-     "rear": []
-    },
-    "fans": {
-     "front": "",
-     "top": "",
-     "side": "2×120 / 1×140",
-     "bottom": "",
-     "rear": ""
-    },
-    "fans_in": "1 X 120mm Black Fan at the Rear Panel",
-    "size": [
-     410,
-     176,
-     370
-    ],
-    "size_raw": "410 x 176 x 370mm",
-    "color": "Black",
-    "led_btn": null,
-    "bad": [],
-    "u": "https://www.startech.com.bd/delux-dlc-dw301-atx-mid-tower-thermal-casing",
-    "maker": false
-   },
-   {
-    "same_model": true,
-    "page_model": "Delux DLC-DW301 ATX Mid Tower Thermal Casing With PSU",
-    "ff": [],
     "gpu_mm": null,
     "gpu_note": null,
     "gpu_w_mm": null,
@@ -15403,29 +14084,28 @@
     },
     "fans_in": null,
     "size": [
-     null,
-     null,
-     null
+     380,
+     170,
+     355
     ],
-    "size_raw": null,
-    "color": null,
+    "size_raw": "380*170*355mm",
+    "color": "чёрный",
     "led_btn": null,
     "bad": [],
-    "u": "https://smartbd.com/product/delux-atx-thermal-cassing/",
+    "u": "https://000.kg/catalog/korpusa/delux",
     "maker": false
    },
    {
     "same_model": true,
-    "page_model": "Delux DLC-DW301 ATX Mid Tower Casing",
+    "page_model": "DELUX mATX DLC-DW301 380*170*355mm BLACK TAC 2.0 W/O PSU",
     "ff": [
-     "ATX",
      "Micro-ATX",
      "Mini-ITX"
     ],
     "gpu_mm": null,
     "gpu_note": null,
     "gpu_w_mm": null,
-    "slots": 7,
+    "slots": 4,
     "cooler_mm": null,
     "psu_mm": null,
     "rad": {
@@ -15442,7 +14122,48 @@
      "bottom": "",
      "rear": ""
     },
-    "fans_in": "нет",
+    "fans_in": null,
+    "size": [
+     380,
+     170,
+     355
+    ],
+    "size_raw": "380*170*355mm",
+    "color": "black",
+    "led_btn": null,
+    "bad": [],
+    "u": "https://www.netco.kg/catalog/korpusa_i_bloki_pitaniya/delux_matx_dlc_dw301_380_170_355mm_black_tac_2_0_w_o_psu/",
+    "maker": false
+   },
+   {
+    "same_model": true,
+    "page_model": "Delux DLC-DW301 ATX Mid Tower Thermal Casing",
+    "ff": [
+     "ATX",
+     "Micro-ATX",
+     "Mini-ITX"
+    ],
+    "gpu_mm": 370,
+    "gpu_note": null,
+    "gpu_w_mm": null,
+    "slots": 7,
+    "cooler_mm": 160,
+    "psu_mm": null,
+    "rad": {
+     "front": [],
+     "top": [],
+     "side": [],
+     "bottom": [],
+     "rear": []
+    },
+    "fans": {
+     "front": "",
+     "top": "",
+     "side": "2 x 120 mm or 1 x 140 mm",
+     "bottom": "",
+     "rear": ""
+    },
+    "fans_in": "1 X 120mm Black Fan at the Rear Panel",
     "size": [
      410,
      176,
@@ -15452,7 +14173,7 @@
     "color": "Black",
     "led_btn": null,
     "bad": [],
-    "u": "https://trusttechbd.com/delux-dlc-dw301-atx-mid-tower-casing",
+    "u": "https://www.startech.com.bd/delux-dlc-dw301-atx-mid-tower-thermal-casing",
     "maker": false
    },
    {
@@ -15496,8 +14217,10 @@
    }
   ],
   "miss": [
+   "systema.kg 403",
    "techlandbd.com 403",
-   "techvalleydistribution.com без размеров"
+   "khancomputers.com.bd fetch failed",
+   "allianceplus.kg без размеров"
   ]
  },
  "gigabyte c103 glass": {
@@ -15564,15 +14287,8 @@
  "gigabyte c301 glass": {
   "q": "GIGABYTE C301 Glass",
   "pages": [],
-  "miss": [
-   "gigabyte.com 403",
-   "gigabyte.com 403",
-   "gigabyte.com 403",
-   "gigabyte.com 403",
-   "gigabyte.com 403",
-   "gigabyte.com 403",
-   "gigabyte.com 403"
-  ]
+  "miss": [],
+  "err": "Brave 402 {\"type\":\"ErrorResponse\",\"error\":{\"id\":\"8c59b0ae-1b9d-4d2b-9e4e-e4463af4326f\",\"status\":402,\"detail\":\"Prepaid credit balance is insufficient for this request. Top up to continue.\",\"meta\":{\"plan\":\"Search"
  },
  "gigabyte c500 panoramic": {
   "q": "GIGABYTE C500 Panoramic",
@@ -15834,531 +14550,27 @@
  },
  "winstar wsc-6708": {
   "q": "Winstar WSC-6708",
-  "pages": [
-   {
-    "same_model": true,
-    "page_model": "mATX WSC-6708 380*170*355mm BLACK USB+AUDIO PANEL",
-    "ff": [
-     "Micro-ATX"
-    ],
-    "gpu_mm": null,
-    "gpu_note": null,
-    "gpu_w_mm": null,
-    "slots": null,
-    "cooler_mm": null,
-    "psu_mm": null,
-    "rad": {
-     "front": [],
-     "top": [],
-     "side": [],
-     "bottom": [],
-     "rear": []
-    },
-    "fans": {
-     "front": "",
-     "top": "",
-     "side": "",
-     "bottom": "",
-     "rear": ""
-    },
-    "fans_in": "нет",
-    "size": [
-     380,
-     170,
-     355
-    ],
-    "size_raw": "380*170*355mm",
-    "color": "BLACK",
-    "led_btn": null,
-    "bad": [],
-    "u": "https://wizard.kg/catalog/komplektuyushhie/korpusa/",
-    "maker": false
-   },
-   {
-    "same_model": true,
-    "page_model": "Winstar mATX WSC-6708 380*170*355mm BLACK USB+AUDIO PANEL",
-    "ff": [
-     "Micro-ATX"
-    ],
-    "gpu_mm": null,
-    "gpu_note": null,
-    "gpu_w_mm": null,
-    "slots": null,
-    "cooler_mm": null,
-    "psu_mm": null,
-    "rad": {
-     "front": [],
-     "top": [],
-     "side": [],
-     "bottom": [],
-     "rear": []
-    },
-    "fans": {
-     "front": "",
-     "top": "",
-     "side": "",
-     "bottom": "",
-     "rear": ""
-    },
-    "fans_in": "нет",
-    "size": [
-     380,
-     170,
-     355
-    ],
-    "size_raw": "380*170*355mm",
-    "color": "BLACK",
-    "led_btn": null,
-    "bad": [],
-    "u": "https://nt.kg/catalog/components-cases",
-    "maker": false
-   },
-   {
-    "same_model": true,
-    "page_model": "mATX WSC-6708 380*170*355mm BLACK USB+AUDIO PANEL",
-    "ff": [
-     "Micro-ATX"
-    ],
-    "gpu_mm": null,
-    "gpu_note": null,
-    "gpu_w_mm": null,
-    "slots": null,
-    "cooler_mm": null,
-    "psu_mm": null,
-    "rad": {
-     "front": [],
-     "top": [],
-     "side": [],
-     "bottom": [],
-     "rear": []
-    },
-    "fans": {
-     "front": "",
-     "top": "",
-     "side": "",
-     "bottom": "",
-     "rear": ""
-    },
-    "fans_in": null,
-    "size": [
-     380,
-     170,
-     355
-    ],
-    "size_raw": "380*170*355mm",
-    "color": "BLACK",
-    "led_btn": null,
-    "bad": [],
-    "u": "https://wizard.kg/manufacturer/winstar/",
-    "maker": false
-   }
-  ],
-  "miss": [
-   "nt.kg без размеров",
-   "newegg.com 403",
-   "antec.com без размеров"
-  ]
+  "pages": [],
+  "miss": [],
+  "err": "Brave 402 {\"type\":\"ErrorResponse\",\"error\":{\"id\":\"8c59b0ae-1b9d-4d2b-9e4e-e4463af4326f\",\"status\":402,\"detail\":\"Prepaid credit balance is insufficient for this request. Top up to continue.\",\"meta\":{\"plan\":\"Search"
  },
  "ruix halo x": {
   "q": "RUIX Halo X",
-  "pages": [
-   {
-    "same_model": false,
-    "page_model": "Корпус для ПК Harbor Halo ATX",
-    "ff": [
-     "ATX"
-    ],
-    "gpu_mm": 315,
-    "gpu_note": null,
-    "gpu_w_mm": null,
-    "slots": 7,
-    "cooler_mm": 160,
-    "psu_mm": 180,
-    "rad": {
-     "front": [],
-     "top": [],
-     "side": [],
-     "bottom": [],
-     "rear": []
-    },
-    "fans": {
-     "front": "",
-     "top": "",
-     "side": "",
-     "bottom": "",
-     "rear": ""
-    },
-    "fans_in": "нет",
-    "size": [],
-    "size_raw": null,
-    "color": "Black",
-    "led_btn": null,
-    "bad": [],
-    "u": "https://ga.com.tm/product/korpus-dlya-pk-harbor-halo-atx/",
-    "maker": false
-   },
-   {
-    "same_model": false,
-    "page_model": "RUIX OV603",
-    "ff": [
-     "ATX"
-    ],
-    "gpu_mm": 400,
-    "gpu_note": null,
-    "gpu_w_mm": null,
-    "slots": null,
-    "cooler_mm": 165,
-    "psu_mm": null,
-    "rad": {
-     "front": [],
-     "top": [],
-     "side": [],
-     "bottom": [],
-     "rear": []
-    },
-    "fans": {
-     "front": "3×120",
-     "top": "",
-     "side": "",
-     "bottom": "",
-     "rear": "1×120"
-    },
-    "fans_in": "3 впереди и 1 сзади, 120 мм, ARGB PWM",
-    "size": [
-     423,
-     212,
-     492
-    ],
-    "size_raw": "423×212×492mm",
-    "color": "Black",
-    "led_btn": null,
-    "bad": [],
-    "u": "https://www.amazon.com/RUIX-Mid-Tower-Spacious-High-Airflow-Tempered/dp/B0F1F4CMF9",
-    "maker": false
-   },
-   {
-    "same_model": true,
-    "page_model": "RUIX HALO-X Pro",
-    "ff": [
-     "ATX"
-    ],
-    "gpu_mm": null,
-    "gpu_note": null,
-    "gpu_w_mm": null,
-    "slots": null,
-    "cooler_mm": null,
-    "psu_mm": null,
-    "rad": {
-     "front": [],
-     "top": [],
-     "side": [],
-     "bottom": [],
-     "rear": []
-    },
-    "fans": {
-     "front": "",
-     "top": "",
-     "side": "",
-     "bottom": "",
-     "rear": ""
-    },
-    "fans_in": null,
-    "size": [],
-    "size_raw": null,
-    "color": null,
-    "led_btn": null,
-    "bad": [],
-    "u": "https://www.accio.com/business/ruix-gaming-case",
-    "maker": false
-   }
-  ],
-  "miss": [
-   "ruixgaming.com fetch failed",
-   "newegg.com 403",
-   "manuals.plus 403"
-  ]
+  "pages": [],
+  "miss": [],
+  "err": "Brave 402 {\"type\":\"ErrorResponse\",\"error\":{\"id\":\"8c59b0ae-1b9d-4d2b-9e4e-e4463af4326f\",\"status\":402,\"detail\":\"Prepaid credit balance is insufficient for this request. Top up to continue.\",\"meta\":{\"plan\":\"Search"
  },
  "ruix p31": {
   "q": "RUIX P31",
-  "pages": [
-   {
-    "same_model": false,
-    "page_model": "RUIX P31 Plus Mesh ATX PC Casing",
-    "ff": [
-     "ATX",
-     "Micro-ATX"
-    ],
-    "gpu_mm": 350,
-    "gpu_note": null,
-    "gpu_w_mm": null,
-    "slots": null,
-    "cooler_mm": 185,
-    "psu_mm": null,
-    "rad": {
-     "front": [],
-     "top": [],
-     "side": [],
-     "bottom": [],
-     "rear": []
-    },
-    "fans": {
-     "front": "3 x 120 mm",
-     "top": "2 x 120 mm",
-     "side": "",
-     "bottom": "2 x 120 mm",
-     "rear": "1 x 120 mm"
-    },
-    "fans_in": null,
-    "size": [
-     397,
-     230,
-     457
-    ],
-    "size_raw": "397 x 230 x 457 mm",
-    "color": null,
-    "led_btn": null,
-    "bad": [],
-    "u": "https://pcpro.lk/product/ruix-p31-plus-mesh-atx-mid-tower-pc-casing/",
-    "maker": false
-   },
-   {
-    "same_model": false,
-    "page_model": "P31 WS",
-    "ff": [
-     "ATX",
-     "Micro-ATX",
-     "Mini-ITX"
-    ],
-    "gpu_mm": 355,
-    "gpu_note": null,
-    "gpu_w_mm": null,
-    "slots": 7,
-    "cooler_mm": 168,
-    "psu_mm": null,
-    "rad": {
-     "front": [],
-     "top": [
-      240
-     ],
-     "side": [],
-     "bottom": [],
-     "rear": []
-    },
-    "fans": {
-     "front": "1x120mm",
-     "top": "",
-     "side": "",
-     "bottom": "",
-     "rear": "1x120mm"
-    },
-    "fans_in": "front: 1 x 120mm (FN12-B1 PWM), rear: 1 x 120mm (FN12-B1 PWM)",
-    "size": [
-     436.5,
-     204,
-     403
-    ],
-    "size_raw": "(L)436.5*(W)204*(H)403mm",
-    "color": "Black",
-    "led_btn": null,
-    "bad": [],
-    "u": "https://gamemaxpc.com/en/Ai-Terminal/7018.html",
-    "maker": false
-   },
-   {
-    "same_model": true,
-    "page_model": "GameMax P31 BK Mid Tower PC Case",
-    "ff": [
-     "ATX",
-     "Micro-ATX",
-     "Mini-ITX"
-    ],
-    "gpu_mm": 355,
-    "gpu_note": null,
-    "gpu_w_mm": null,
-    "slots": 7,
-    "cooler_mm": 168,
-    "psu_mm": null,
-    "rad": {
-     "front": [],
-     "top": [
-      240
-     ],
-     "side": [],
-     "bottom": [
-      240
-     ],
-     "rear": []
-    },
-    "fans": {
-     "front": "1x120mm",
-     "top": "2x120 or 2x140mm",
-     "side": "",
-     "bottom": "3x120 or 2x140mm",
-     "rear": "1x120mm"
-    },
-    "fans_in": "rear: 1x120mm (Include), front: 1x120mm (Include)",
-    "size": [
-     436.5,
-     204,
-     403
-    ],
-    "size_raw": "(L)436.5*(W)204*(H)403mm",
-    "color": "BK",
-    "led_btn": null,
-    "bad": [],
-    "u": "https://gamemaxpc.com/mechanic/2705.html",
-    "maker": false
-   },
-   {
-    "same_model": true,
-    "page_model": "P31 WH",
-    "ff": [
-     "ATX",
-     "Micro-ATX",
-     "Mini-ITX"
-    ],
-    "gpu_mm": 355,
-    "gpu_note": null,
-    "gpu_w_mm": null,
-    "slots": 7,
-    "cooler_mm": 168,
-    "psu_mm": null,
-    "rad": {
-     "front": [],
-     "top": [
-      240
-     ],
-     "side": [],
-     "bottom": [
-      240
-     ],
-     "rear": []
-    },
-    "fans": {
-     "front": "1x120mm",
-     "top": "2x120 or 2x140mm",
-     "side": "0",
-     "bottom": "3x120 or 2x140mm",
-     "rear": "1x120mm"
-    },
-    "fans_in": "Pre-installed 120mm rear fan",
-    "size": [
-     436.5,
-     204,
-     403
-    ],
-    "size_raw": "(L)436.5*(W)204*(H)403mm",
-    "color": "White",
-    "led_btn": null,
-    "bad": [],
-    "u": "https://gamemaxpc.com/en/mechanic/2704.html",
-    "maker": false
-   }
-  ],
-  "miss": [
-   "e-catalog.com 403"
-  ]
+  "pages": [],
+  "miss": [],
+  "err": "Brave 402 {\"type\":\"ErrorResponse\",\"error\":{\"id\":\"8c59b0ae-1b9d-4d2b-9e4e-e4463af4326f\",\"status\":402,\"detail\":\"Prepaid credit balance is insufficient for this request. Top up to continue.\",\"meta\":{\"plan\":\"Search"
  },
  "ruix thor": {
   "q": "RUIX THOR",
-  "pages": [
-   {
-    "same_model": false,
-    "page_model": "THOR NAS",
-    "ff": [
-     "E-ATX",
-     "ATX",
-     "Mini-ITX"
-    ],
-    "gpu_mm": 400,
-    "gpu_note": null,
-    "gpu_w_mm": null,
-    "slots": 10,
-    "cooler_mm": 185,
-    "psu_mm": 240,
-    "rad": {
-     "front": [],
-     "top": [
-      "Up to 360mm"
-     ],
-     "side": [],
-     "bottom": [],
-     "rear": [
-      "Up to 120mm"
-     ]
-    },
-    "fans": {
-     "front": "3 x 120mm / 3 x 140mm",
-     "top": "3 x 120mm",
-     "side": "",
-     "bottom": "",
-     "rear": "1 x 120mm / 1 x 140mm"
-    },
-    "fans_in": "Rear - 1 x 140mm (PWM Fan)",
-    "size": [
-     null,
-     null,
-     null
-    ],
-    "size_raw": null,
-    "color": "Black",
-    "led_btn": null,
-    "bad": [],
-    "u": "https://www.rosewill.com/rosewill-thor-nas-black/p/9SIA072KHF3202",
-    "maker": false
-   },
-   {
-    "same_model": true,
-    "page_model": "Thor Zone NANOQ R",
-    "ff": [
-     "Mini-ITX"
-    ],
-    "gpu_mm": 378,
-    "gpu_note": null,
-    "gpu_w_mm": 167,
-    "slots": null,
-    "cooler_mm": 91,
-    "psu_mm": null,
-    "rad": {
-     "front": [],
-     "top": [
-      120,
-      140,
-      240,
-      280
-     ],
-     "side": [],
-     "bottom": [],
-     "rear": []
-    },
-    "fans": {
-     "front": "",
-     "top": "",
-     "side": "",
-     "bottom": "",
-     "rear": ""
-    },
-    "fans_in": "нет",
-    "size": [
-     407,
-     164,
-     245
-    ],
-    "size_raw": "407mm x 164mm x 245mm",
-    "color": null,
-    "led_btn": null,
-    "bad": [],
-    "u": "https://devynpc.com/cases/thor-zone-nanoq-r/",
-    "maker": false
-   }
-  ],
-  "miss": [
-   "azzatek.com без размеров",
-   "newegg.com 403",
-   "pcpartpicker.com 403",
-   "pcpartpicker.com 403",
-   "al-style.kz 403"
-  ]
+  "pages": [],
+  "miss": [],
+  "err": "Brave 402 {\"type\":\"ErrorResponse\",\"error\":{\"id\":\"8c59b0ae-1b9d-4d2b-9e4e-e4463af4326f\",\"status\":402,\"detail\":\"Prepaid credit balance is insufficient for this request. Top up to continue.\",\"meta\":{\"plan\":\"Search"
  },
  "sama s50": {
   "q": "SAMA S50",
@@ -16926,954 +15138,45 @@
  },
  "thermaltake f4 mesh": {
   "q": "Thermaltake F4 MESH",
-  "pages": [
-   {
-    "same_model": true,
-    "page_model": "Thermaltake Navigator F4 Mesh черный",
-    "ff": [
-     "Micro-ATX",
-     "Mini-ITX"
-    ],
-    "gpu_mm": 330,
-    "gpu_note": null,
-    "gpu_w_mm": null,
-    "slots": null,
-    "cooler_mm": 175,
-    "psu_mm": null,
-    "rad": {
-     "front": [],
-     "top": [],
-     "side": [],
-     "bottom": [],
-     "rear": []
-    },
-    "fans": {
-     "front": "",
-     "top": "",
-     "side": "",
-     "bottom": "",
-     "rear": ""
-    },
-    "fans_in": "нет",
-    "size": [
-     365,
-     216,
-     405
-    ],
-    "size_raw": "365x216x405",
-    "color": "черный",
-    "led_btn": false,
-    "bad": [],
-    "u": "https://kaspi.kz/shop/p/thermaltake-navigator-f4-mesh-chernyi-112483702/",
-    "maker": false
-   },
-   {
-    "same_model": false,
-    "page_model": "Thermaltake Navigator F4 Mini Small Chassis Water-Cooled Computer Case",
-    "ff": [
-     "Micro-ATX",
-     "Mini-ITX"
-    ],
-    "gpu_mm": 330,
-    "gpu_note": null,
-    "gpu_w_mm": null,
-    "slots": null,
-    "cooler_mm": 175,
-    "psu_mm": 170,
-    "rad": {
-     "front": [
-      "240 water row",
-      "280 water row"
-     ],
-     "top": [
-      "240 water row (memory height below 57MM)"
-     ],
-     "side": [],
-     "bottom": [],
-     "rear": []
-    },
-    "fans": {
-     "front": "2*120mm/2*140mm",
-     "top": "2*120mm/2*140mm",
-     "side": "",
-     "bottom": "",
-     "rear": "1*120mm"
-    },
-    "fans_in": "нет",
-    "size": [
-     365,
-     216,
-     405
-    ],
-    "size_raw": "365*216*405 mm",
-    "color": "Black and White Color",
-    "led_btn": null,
-    "bad": [],
-    "u": "https://www.compumarts.com/products/thermaltake-navigator-f4-mini-small-chassis-water-cooled-computer-case-egypt",
-    "maker": false
-   },
-   {
-    "same_model": false,
-    "page_model": "Thermaltake Startier F4",
-    "ff": [
-     "Micro-ATX",
-     "Mini-ITX"
-    ],
-    "gpu_mm": 330,
-    "gpu_note": null,
-    "gpu_w_mm": null,
-    "slots": 4,
-    "cooler_mm": 175,
-    "psu_mm": 170,
-    "rad": {
-     "front": [
-      240,
-      280
-     ],
-     "top": [
-      240
-     ],
-     "side": [],
-     "bottom": [],
-     "rear": []
-    },
-    "fans": {
-     "front": "2×120 / 2×140",
-     "top": "",
-     "side": "",
-     "bottom": "",
-     "rear": "1×120"
-    },
-    "fans_in": "нет",
-    "size": [
-     365,
-     216,
-     405
-    ],
-    "size_raw": "365x216x405mm",
-    "color": null,
-    "led_btn": null,
-    "bad": [],
-    "u": "https://pccentral.net/thermaltake-startier-f4-pc-case-listed-139-cny-independent-psu-compartment/",
-    "maker": false
-   }
-  ],
-  "miss": [
-   "newegg.com 403",
-   "newegg.com 403",
-   "molly.mn fetch failed",
-   "3dnews.ru 401"
-  ]
+  "pages": [],
+  "miss": [],
+  "err": "Brave 402 {\"type\":\"ErrorResponse\",\"error\":{\"id\":\"8c59b0ae-1b9d-4d2b-9e4e-e4463af4326f\",\"status\":402,\"detail\":\"Prepaid credit balance is insufficient for this request. Top up to continue.\",\"meta\":{\"plan\":\"Search"
  },
  "thermaltake steel shadow transparent es seaview room": {
   "q": "Thermaltake Steel Shadow Transparent ES Seaview Room",
-  "pages": [
-   {
-    "same_model": true,
-    "page_model": "Thermaltake Steel Shadow Transparent S Panoramic PC Case - White",
-    "ff": [
-     "E-ATX",
-     "ATX",
-     "Micro-ATX",
-     "Mini-ITX"
-    ],
-    "gpu_mm": 425,
-    "gpu_note": null,
-    "gpu_w_mm": null,
-    "slots": 7,
-    "cooler_mm": 185,
-    "psu_mm": null,
-    "rad": {
-     "front": [],
-     "top": [
-      240,
-      360
-     ],
-     "side": [],
-     "bottom": [],
-     "rear": [
-      120
-     ]
-    },
-    "fans": {
-     "front": "",
-     "top": "3×120 / 2×140",
-     "side": "2×120",
-     "bottom": "3×120",
-     "rear": "1×120 / 1×140"
-    },
-    "fans_in": "нет",
-    "size": [
-     435,
-     230,
-     456
-    ],
-    "size_raw": "435 × 230 × 456mm",
-    "color": "White",
-    "led_btn": null,
-    "bad": [],
-    "u": "https://qutech.mv/product/thermaltake-steel-shadow-transparent-s-panoramic-pc-case-white",
-    "maker": false
-   },
-   {
-    "same_model": true,
-    "page_model": "Thermaltake Steel Shadow Transparent S Panoramic ATX Gaming PC Case - Black",
-    "ff": [
-     "E-ATX",
-     "ATX",
-     "Micro-ATX",
-     "Mini-ITX"
-    ],
-    "gpu_mm": 425,
-    "gpu_note": null,
-    "gpu_w_mm": null,
-    "slots": 7,
-    "cooler_mm": 185,
-    "psu_mm": null,
-    "rad": {
-     "front": [],
-     "top": [
-      240,
-      360
-     ],
-     "side": [],
-     "bottom": [],
-     "rear": [
-      120
-     ]
-    },
-    "fans": {
-     "front": "",
-     "top": "3×120 / 2×140",
-     "side": "2×120",
-     "bottom": "3×120",
-     "rear": "1×120 / 1×140"
-    },
-    "fans_in": "нет",
-    "size": [
-     435,
-     230,
-     456
-    ],
-    "size_raw": "435 × 230 × 456mm",
-    "color": "Black",
-    "led_btn": null,
-    "bad": [],
-    "u": "https://qutech.mv/product/thermaltake-steel-shadow-transparent-s-panoramic-atx-gaming-pc-case-black",
-    "maker": false
-   }
-  ],
-  "miss": [
-   "gamersarenacustompc.co.ke 403"
-  ]
+  "pages": [],
+  "miss": [],
+  "err": "Brave 402 {\"type\":\"ErrorResponse\",\"error\":{\"id\":\"8c59b0ae-1b9d-4d2b-9e4e-e4463af4326f\",\"status\":402,\"detail\":\"Prepaid credit balance is insufficient for this request. Top up to continue.\",\"meta\":{\"plan\":\"Search"
  },
  "thermaltake steel shadow transparent es ocean view room": {
   "q": "Thermaltake Steel Shadow Transparent ES Ocean View Room",
-  "pages": [
-   {
-    "same_model": false,
-    "page_model": "Thermaltake Steel Shadow Transparent S Panoramic PC Case - White",
-    "ff": [
-     "E-ATX",
-     "ATX",
-     "Micro-ATX",
-     "Mini-ITX"
-    ],
-    "gpu_mm": 425,
-    "gpu_note": null,
-    "gpu_w_mm": null,
-    "slots": 7,
-    "cooler_mm": 185,
-    "psu_mm": null,
-    "rad": {
-     "front": [],
-     "top": [
-      240,
-      360
-     ],
-     "side": [],
-     "bottom": [],
-     "rear": [
-      120
-     ]
-    },
-    "fans": {
-     "front": "",
-     "top": "3×120 / 2×140",
-     "side": "2×120",
-     "bottom": "3×120",
-     "rear": "1×120 / 1×140"
-    },
-    "fans_in": "нет",
-    "size": [
-     435,
-     230,
-     456
-    ],
-    "size_raw": "435 × 230 × 456mm",
-    "color": "White",
-    "led_btn": null,
-    "bad": [],
-    "u": "https://qutech.mv/product/thermaltake-steel-shadow-transparent-s-panoramic-pc-case-white",
-    "maker": false
-   },
-   {
-    "same_model": false,
-    "page_model": "Thermaltake Steel Shadow Transparent S Panoramic ATX Gaming PC Case - Black",
-    "ff": [
-     "E-ATX",
-     "ATX",
-     "Micro-ATX",
-     "Mini-ITX"
-    ],
-    "gpu_mm": 425,
-    "gpu_note": null,
-    "gpu_w_mm": null,
-    "slots": 7,
-    "cooler_mm": 185,
-    "psu_mm": null,
-    "rad": {
-     "front": [],
-     "top": [
-      240,
-      360
-     ],
-     "side": [],
-     "bottom": [],
-     "rear": [
-      120
-     ]
-    },
-    "fans": {
-     "front": "",
-     "top": "3×120 / 2×140",
-     "side": "2×120",
-     "bottom": "3×120",
-     "rear": "1×120 / 1×140"
-    },
-    "fans_in": "нет",
-    "size": [
-     435,
-     230,
-     456
-    ],
-    "size_raw": "435 × 230 × 456mm",
-    "color": "Black",
-    "led_btn": null,
-    "bad": [],
-    "u": "https://qutech.mv/product/thermaltake-steel-shadow-transparent-s-panoramic-atx-gaming-pc-case-black",
-    "maker": false
-   },
-   {
-    "same_model": false,
-    "page_model": "TR100 Mini Tower Chassis",
-    "ff": [
-     "Mini-ITX"
-    ],
-    "gpu_mm": 360,
-    "gpu_note": null,
-    "gpu_w_mm": 70,
-    "slots": 3,
-    "cooler_mm": 68,
-    "psu_mm": 130,
-    "rad": {
-     "front": [],
-     "top": [
-      240,
-      120,
-      280,
-      140
-     ],
-     "side": [],
-     "bottom": [],
-     "rear": []
-    },
-    "fans": {
-     "front": "",
-     "top": "2 x 120mm / 2 x 140mm",
-     "side": "",
-     "bottom": "",
-     "rear": ""
-    },
-    "fans_in": "нет",
-    "size": [
-     294,
-     179,
-     391
-    ],
-    "size_raw": "294 x 179 x 391 mm",
-    "color": null,
-    "led_btn": null,
-    "bad": [],
-    "u": "https://thermaltakeusa.com/products/tr100-mini-tower-chassis-ca-11a-00s1nn-00",
-    "maker": true
-   },
-   {
-    "same_model": false,
-    "page_model": "Thermaltake View 71",
-    "ff": [
-     "E-ATX",
-     "ATX",
-     "Micro-ATX",
-     "Mini-ITX"
-    ],
-    "gpu_mm": 410,
-    "gpu_note": "310mm with HDD rack installed; 410mm without HDD rack installed",
-    "gpu_w_mm": null,
-    "slots": 10,
-    "cooler_mm": 190,
-    "psu_mm": 220,
-    "rad": {
-     "front": [],
-     "top": [],
-     "side": [],
-     "bottom": [],
-     "rear": []
-    },
-    "fans": {
-     "front": "3 x 120 or 2x 140mm",
-     "top": "",
-     "side": "",
-     "bottom": "",
-     "rear": ""
-    },
-    "fans_in": "three LED fans",
-    "size": [
-     592,
-     274,
-     577
-    ],
-    "size_raw": "592 x 274 x 577 (L x W x H)",
-    "color": null,
-    "led_btn": null,
-    "bad": [],
-    "u": "https://www.wepc.com/reviews/thermaltake-view-71/",
-    "maker": false
-   }
-  ],
-  "miss": [
-   "gamersarenacustompc.co.ke 403",
-   "newegg.com 403",
-   "technologyblog.co.za без размеров"
-  ]
+  "pages": [],
+  "miss": [],
+  "err": "Brave 402 {\"type\":\"ErrorResponse\",\"error\":{\"id\":\"8c59b0ae-1b9d-4d2b-9e4e-e4463af4326f\",\"status\":402,\"detail\":\"Prepaid credit balance is insufficient for this request. Top up to continue.\",\"meta\":{\"plan\":\"Search"
  },
  "thermaltake steel shadow transparent es seaview room matx": {
   "q": "Thermaltake Steel Shadow Transparent ES Seaview Room mATX",
-  "pages": [
-   {
-    "same_model": false,
-    "page_model": "S100 TG",
-    "ff": [
-     "Micro-ATX",
-     "Mini-ITX"
-    ],
-    "gpu_mm": 330,
-    "gpu_note": null,
-    "gpu_w_mm": null,
-    "slots": 4,
-    "cooler_mm": 165,
-    "psu_mm": 160,
-    "rad": {
-     "front": [
-      120,
-      240,
-      140,
-      280
-     ],
-     "top": [
-      120,
-      240,
-      140,
-      280
-     ],
-     "side": [],
-     "bottom": [],
-     "rear": [
-      120
-     ]
-    },
-    "fans": {
-     "front": "2 x 120mm, 2 x 140mm",
-     "top": "2 x 120mm, 2 x 140mm, 1 x 200mm",
-     "side": "",
-     "bottom": "",
-     "rear": "1 x 120mm"
-    },
-    "fans_in": "Rear (exhaust) : 120 x 120 x 25 mm fan (1000rpm, 16 dBA)",
-    "size": [
-     411,
-     220,
-     441
-    ],
-    "size_raw": "411 x 220 x 441 mm",
-    "color": "Black",
-    "led_btn": null,
-    "bad": [],
-    "u": "https://thermaltakeusa.com/products/s100-tempered-glass-micro-chassis-ca-1q9-00s1wn-00",
-    "maker": true
-   },
-   {
-    "same_model": false,
-    "page_model": "Thermaltake Steel Shadow Transparent S Panoramic ATX Gaming PC Case - Black",
-    "ff": [
-     "E-ATX",
-     "ATX",
-     "Micro-ATX",
-     "Mini-ITX"
-    ],
-    "gpu_mm": 425,
-    "gpu_note": null,
-    "gpu_w_mm": null,
-    "slots": 7,
-    "cooler_mm": 185,
-    "psu_mm": null,
-    "rad": {
-     "front": [],
-     "top": [
-      240,
-      360
-     ],
-     "side": [],
-     "bottom": [],
-     "rear": [
-      120
-     ]
-    },
-    "fans": {
-     "front": "",
-     "top": "3×120 / 2×140",
-     "side": "2×120",
-     "bottom": "3×120",
-     "rear": "1×120 / 1×140"
-    },
-    "fans_in": "нет",
-    "size": [
-     435,
-     230,
-     456
-    ],
-    "size_raw": "435 × 230 × 456mm",
-    "color": "Black",
-    "led_btn": null,
-    "bad": [],
-    "u": "https://qutech.mv/product/thermaltake-steel-shadow-transparent-s-panoramic-atx-gaming-pc-case-black",
-    "maker": false
-   },
-   {
-    "same_model": true,
-    "page_model": "Thermaltake Steel Shadow Transparent S Panoramic PC Case - White",
-    "ff": [
-     "E-ATX",
-     "ATX",
-     "Micro-ATX",
-     "Mini-ITX"
-    ],
-    "gpu_mm": 425,
-    "gpu_note": null,
-    "gpu_w_mm": null,
-    "slots": 7,
-    "cooler_mm": 185,
-    "psu_mm": null,
-    "rad": {
-     "front": [],
-     "top": [
-      240,
-      360
-     ],
-     "side": [],
-     "bottom": [],
-     "rear": [
-      120
-     ]
-    },
-    "fans": {
-     "front": "",
-     "top": "3×120mm / 2×140mm",
-     "side": "2×120mm",
-     "bottom": "3×120mm",
-     "rear": "1×120mm / 1×140mm"
-    },
-    "fans_in": "нет",
-    "size": [
-     435,
-     230,
-     456
-    ],
-    "size_raw": "435 × 230 × 456mm",
-    "color": "White",
-    "led_btn": null,
-    "bad": [],
-    "u": "https://qutech.mv/product/thermaltake-steel-shadow-transparent-s-panoramic-pc-case-white",
-    "maker": false
-   },
-   {
-    "same_model": false,
-    "page_model": "S100 Tempered Glass Snow Edition Micro Chassis",
-    "ff": [
-     "Micro-ATX",
-     "Mini-ITX"
-    ],
-    "gpu_mm": 330,
-    "gpu_note": null,
-    "gpu_w_mm": null,
-    "slots": 4,
-    "cooler_mm": 165,
-    "psu_mm": 160,
-    "rad": {
-     "front": [
-      240,
-      280
-     ],
-     "top": [
-      240,
-      280
-     ],
-     "side": [],
-     "bottom": [],
-     "rear": [
-      120
-     ]
-    },
-    "fans": {
-     "front": "3×120 / 2×140",
-     "top": "2x120mm, 2x140mm, 1x200mm",
-     "side": "",
-     "bottom": "",
-     "rear": "1 x 120mm"
-    },
-    "fans_in": "Rear (exhaust) : 120 x 120 x 25 mm fan (1000rpm, 16 dBA)",
-    "size": [
-     411,
-     220,
-     441
-    ],
-    "size_raw": "441 x 220 x 411 mm",
-    "color": "White",
-    "led_btn": null,
-    "bad": [],
-    "u": "https://www.thermaltake.com/s100-tempered-glass-snow-edition-micro-chassis.html",
-    "maker": true
-   }
-  ],
-  "miss": [
-   "gamersarenacustompc.co.ke 403",
-   "gamersarenacustompc.co.ke 403",
-   "newegg.com 403"
-  ]
+  "pages": [],
+  "miss": [],
+  "err": "Brave 402 {\"type\":\"ErrorResponse\",\"error\":{\"id\":\"8c59b0ae-1b9d-4d2b-9e4e-e4463af4326f\",\"status\":402,\"detail\":\"Prepaid credit balance is insufficient for this request. Top up to continue.\",\"meta\":{\"plan\":\"Search"
  },
  "zemo z30": {
   "q": "ZEMO Z30",
-  "pages": [
-   {
-    "same_model": false,
-    "page_model": "Z20 Tempered Glass Version Black",
-    "ff": [
-     "Micro-ATX",
-     "Mini-ITX"
-    ],
-    "gpu_mm": 363,
-    "gpu_note": "depends on other hardware configurations",
-    "gpu_w_mm": null,
-    "slots": 4,
-    "cooler_mm": 164,
-    "psu_mm": 180,
-    "rad": {
-     "front": [],
-     "top": [
-      240
-     ],
-     "side": [],
-     "bottom": [],
-     "rear": []
-    },
-    "fans": {
-     "front": "",
-     "top": "2 x 120mm / 2 x 140mm",
-     "side": "",
-     "bottom": "2 x 120mm / 2 x 140mm",
-     "rear": "1 x 120mm / 92mm"
-    },
-    "fans_in": "нет",
-    "size": [
-     370,
-     186,
-     295
-    ],
-    "size_raw": "370mm*186mm*295mm",
-    "color": "Black",
-    "led_btn": null,
-    "bad": [],
-    "u": "https://www.jonsplus.com/products/z20b.html",
-    "maker": false
-   }
-  ],
-  "miss": [
-   "newegg.com 403",
-   "newegg.com 403",
-   "pangoly.com 403",
-   "toptengamer.com fetch failed"
-  ]
+  "pages": [],
+  "miss": [],
+  "err": "Brave 402 {\"type\":\"ErrorResponse\",\"error\":{\"id\":\"8c59b0ae-1b9d-4d2b-9e4e-e4463af4326f\",\"status\":402,\"detail\":\"Prepaid credit balance is insufficient for this request. Top up to continue.\",\"meta\":{\"plan\":\"Search"
  },
  "thermaltake steel shadow wind s": {
   "q": "Thermaltake Steel Shadow Wind S",
-  "pages": [
-   {
-    "same_model": false,
-    "page_model": "S100 Tempered Glass Snow Edition Micro Chassis",
-    "ff": [
-     "Micro-ATX",
-     "Mini-ITX"
-    ],
-    "gpu_mm": 330,
-    "gpu_note": null,
-    "gpu_w_mm": null,
-    "slots": 4,
-    "cooler_mm": 165,
-    "psu_mm": 160,
-    "rad": {
-     "front": [
-      240,
-      280
-     ],
-     "top": [
-      240,
-      280
-     ],
-     "side": [],
-     "bottom": [],
-     "rear": [
-      120
-     ]
-    },
-    "fans": {
-     "front": "2×120 / 2×140",
-     "top": "2×120 / 2×140 / 1×200",
-     "side": "",
-     "bottom": "",
-     "rear": "1×120"
-    },
-    "fans_in": "Rear (exhaust) : 1 x 120 x 120 x 25 mm fan (1000rpm, 16 dBA)",
-    "size": [
-     411,
-     220,
-     441
-    ],
-    "size_raw": "411 x 220 x 441 mm (16.18 x 8.66 x 17.36 inch)",
-    "color": "White",
-    "led_btn": null,
-    "bad": [],
-    "u": "https://thermaltakeusa.com/products/s100-tempered-glass-snow-edition-micro-chassis-ca-1q9-00s6wn-00",
-    "maker": true
-   },
-   {
-    "same_model": false,
-    "page_model": "S100 Tempered Glass Snow Edition Micro Chassis",
-    "ff": [
-     "Micro-ATX",
-     "Mini-ITX"
-    ],
-    "gpu_mm": 330,
-    "gpu_note": null,
-    "gpu_w_mm": null,
-    "slots": 4,
-    "cooler_mm": 165,
-    "psu_mm": 160,
-    "rad": {
-     "front": [
-      "240mm",
-      "280mm"
-     ],
-     "top": [
-      "240mm",
-      "280mm"
-     ],
-     "side": [],
-     "bottom": [],
-     "rear": [
-      "120mm"
-     ]
-    },
-    "fans": {
-     "front": "3 x 120mm, 2 x 140mm",
-     "top": "2 x 120mm, 2 x 140mm, 1 x 200mm",
-     "side": "",
-     "bottom": "",
-     "rear": "1 x 120mm"
-    },
-    "fans_in": "rear: 1 fan, 120mm, standard fan (1000rpm, 16 dBA)",
-    "size": [
-     "441",
-     "220",
-     "411"
-    ],
-    "size_raw": "441 x 220 x 411 mm",
-    "color": "White",
-    "led_btn": null,
-    "bad": [],
-    "u": "https://www.thermaltake.com/s100-tempered-glass-snow-edition-micro-chassis.html",
-    "maker": true
-   },
-   {
-    "same_model": false,
-    "page_model": "S500 TG Snow",
-    "ff": [
-     "ATX",
-     "Micro-ATX",
-     "Mini-ITX"
-    ],
-    "gpu_mm": 400,
-    "gpu_note": "without an HDD rack",
-    "gpu_w_mm": null,
-    "slots": 8,
-    "cooler_mm": 172,
-    "psu_mm": 220,
-    "rad": {
-     "front": [
-      360,
-      420
-     ],
-     "top": [
-      280,
-      360
-     ],
-     "side": [
-      360
-     ],
-     "bottom": [],
-     "rear": [
-      120
-     ]
-    },
-    "fans": {
-     "front": "3 x 120mm, 3 x 140mm, 2 x 200mm",
-     "top": "3 x 120mm, 2 x 140mm, 2 x 200mm",
-     "side": "",
-     "bottom": "",
-     "rear": "1 x 120mm"
-    },
-    "fans_in": "Rear (exhaust) : 120 x 120 x 25 mm fan (1000rpm, 16 dBA), Front (intake) : 140 x 140 x 25 mm fan (1000rpm, 20dBA)",
-    "size": [
-     565,
-     240,
-     500
-    ],
-    "size_raw": "565 x 240 x 500 mm",
-    "color": "White",
-    "led_btn": null,
-    "bad": [],
-    "u": "https://thermaltake.com/products/s500-tg-snow-mid-tower",
-    "maker": true
-   },
-   {
-    "same_model": true,
-    "page_model": "Thermaltake Steel Shadow Transparent S Panoramic ATX Gaming PC Case - Black",
-    "ff": [
-     "E-ATX",
-     "ATX",
-     "Micro-ATX",
-     "Mini-ITX"
-    ],
-    "gpu_mm": 425,
-    "gpu_note": null,
-    "gpu_w_mm": null,
-    "slots": 7,
-    "cooler_mm": 185,
-    "psu_mm": null,
-    "rad": {
-     "front": [],
-     "top": [
-      240,
-      360
-     ],
-     "side": [],
-     "bottom": [],
-     "rear": [
-      120
-     ]
-    },
-    "fans": {
-     "front": "",
-     "top": "3×120 / 2×140",
-     "side": "2×120",
-     "bottom": "3×120",
-     "rear": "1×120 / 1×140"
-    },
-    "fans_in": "нет",
-    "size": [
-     435,
-     230,
-     456
-    ],
-    "size_raw": "435 × 230 × 456mm",
-    "color": "Black",
-    "led_btn": null,
-    "bad": [],
-    "u": "https://qutech.mv/product/thermaltake-steel-shadow-transparent-s-panoramic-atx-gaming-pc-case-black",
-    "maker": false
-   },
-   {
-    "same_model": true,
-    "page_model": "Thermaltake Steel Shadow Transparent S Panoramic PC Case - White",
-    "ff": [
-     "E-ATX",
-     "ATX",
-     "Micro-ATX",
-     "Mini-ITX"
-    ],
-    "gpu_mm": 425,
-    "gpu_note": null,
-    "gpu_w_mm": null,
-    "slots": 7,
-    "cooler_mm": 185,
-    "psu_mm": null,
-    "rad": {
-     "front": [],
-     "top": [
-      "240mm",
-      "360mm"
-     ],
-     "side": [],
-     "bottom": [],
-     "rear": [
-      "120mm"
-     ]
-    },
-    "fans": {
-     "front": "",
-     "top": "3 × 120mm / 2 × 140mm",
-     "side": "2 × 120mm",
-     "bottom": "",
-     "rear": "1 × 120mm / 1 × 140mm"
-    },
-    "fans_in": "нет",
-    "size": [
-     435,
-     230,
-     456
-    ],
-    "size_raw": "435 × 230 × 456mm",
-    "color": "White",
-    "led_btn": null,
-    "bad": [],
-    "u": "https://qutech.mv/product/thermaltake-steel-shadow-transparent-s-panoramic-pc-case-white",
-    "maker": false
-   }
-  ],
-  "miss": [
-   "gamersarenacustompc.co.ke 403"
-  ]
+  "pages": [],
+  "miss": [],
+  "err": "Brave 402 {\"type\":\"ErrorResponse\",\"error\":{\"id\":\"8c59b0ae-1b9d-4d2b-9e4e-e4463af4326f\",\"status\":402,\"detail\":\"Prepaid credit balance is insufficient for this request. Top up to continue.\",\"meta\":{\"plan\":\"Search"
  },
  "zemo z50": {
   "q": "ZEMO Z50",
   "pages": [],
-  "miss": [
-   "prom.ua без размеров",
-   "market.yandex.ru без размеров",
-   "vseplus.com 403",
-   "dns-shop.ru 401",
-   "citilink.ru 429",
-   "psref.lenovo.com без размеров"
-  ]
+  "miss": [],
+  "err": "Brave 402 {\"type\":\"ErrorResponse\",\"error\":{\"id\":\"8c59b0ae-1b9d-4d2b-9e4e-e4463af4326f\",\"status\":402,\"detail\":\"Prepaid credit balance is insufficient for this request. Top up to continue.\",\"meta\":{\"plan\":\"Search"
  },
  "asus rog hyperion gr701": {
   "q": "ASUS ROG Hyperion GR701",
