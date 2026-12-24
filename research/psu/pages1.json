@@ -1,0 +1,153 @@
+{
+ "aoc": [
+  {
+   "u": "https://www.aocbuild.com/psu/",
+   "follow": "/psu/|B[AG]\\s?\\d{3}|GA\\s?\\d{3}",
+   "max": 14
+  }
+ ],
+ "jl": [
+  "https://www.nextstore.com.kw/jungle-leopard-bpm850-reformation-80plus-bronze-atx12v-v3-1-850w-power-supply.html",
+  "https://powerelectronics.ae/product/jungle-leopard-bpm850-850w-80-power-supply-high-efficiency-psu"
+ ],
+ "pfd": [
+  "https://deepcool.com/products/PowerSupplyUnits/powersupplyunits/PF750D-230V-Power-Supply-Unit/2021/15134.shtml",
+  "https://deepcool.com/products/PowerSupplyUnits/powersupplyunits/PF700D-230V-Power-Supply-Unit/2021/15136.shtml",
+  "https://deepcool.com/products/PowerSupplyUnits/powersupplyunits/PF650D-230V-Power-Supply-Unit/2021/15137.shtml",
+  "https://deepcool.com/products/PowerSupplyUnits/powersupplyunits/PF600D-230V-Power-Supply-Unit/2021/15138.shtml",
+  "https://deepcool.com/products/PowerSupplyUnits/powersupplyunits/PF550D-230V-Power-Supply-Unit/2021/15139.shtml"
+ ],
+ "dcidx": [
+  {
+   "u": "https://www.deepcool.com/products/PowerSupplyUnits/index.shtml",
+   "follow": "PK700D|PF\\d{3}[XL]|PF\\d{3}D-?V2|PN1000M|PQ650G|PQ-?G|DE600|DE-?600",
+   "max": 24
+  }
+ ],
+ "dcidx2": [
+  {
+   "u": "https://global.deepcool.com/products/PowerSupplyUnits/index.shtml",
+   "follow": "PK700D|PF\\d{3}[XL]|PF\\d{3}D-?V2|PN1000M|PQ650G|DE600|PF450D|PF500D",
+   "max": 24
+  }
+ ],
+ "pfx": [
+  "https://www.jbhifi.com.au/products/deepcool-gamer-storm-pf600x-600w-80-bronze-power-supply-black",
+  "https://www.jbhifi.com.au/products/deepcool-gamer-storm-pf500x-500w-80-bronze-power-supply-black",
+  "https://jbhifi.com.au/products/deepcool-gamer-storm-pf700x-700w-80-bronze-power-supply-black",
+  "https://www.pbtech.co.nz/product/PSUDPC0006/DEEPCOOL-Gamer-Storm-PF600x-600W-80PLUS-230V-Bronz"
+ ],
+ "pfl": [
+  "https://arvutitark.ee/en/pc-components/power-supplies-psu/650w-deepcool-pf650l-1489266"
+ ],
+ "pfv2": [
+  "https://www.pbtech.co.nz/product/PSUDPC0020/DEEPCOOL-Gamer-Storm-PF750D-V2-750W-80Plus-230V-Si"
+ ],
+ "pk": [
+  "https://deepcool.com/products/PowerSupplyUnits/powersupplyunits/PK700D-80-PLUS-Bronze-Power-Supply/2022/15618.shtml",
+  "https://deepcool.com/products/PowerSupplyUnits/powersupplyunits/PK650D-80-PLUS-Bronze-Power-Supply/2022/15619.shtml",
+  "https://deepcool.com/products/PowerSupplyUnits/powersupplyunits/PK600D-80-PLUS-Bronze-Power-Supply/2022/15620.shtml"
+ ],
+ "bx1": [
+  "https://www.thermaltake.com/smart-bx1-750w.html",
+  "https://thermaltake.com/smart-bx1-750w-dc-to-dc-version.html",
+  "https://www.thermaltake.com/smart-bx1-850w.html",
+  "https://www.thermaltake.com/smart-bx1-1000w.html",
+  "https://www.komplett.no/product/1332137"
+ ],
+ "bx1se": [
+  "https://www.thermaltake.com/smart-bx1-se-550w.html",
+  "https://www.thermaltake.com/smart-bx1-se-650w.html"
+ ],
+ "tr2": [
+  "https://www.thermaltake.com/C_00002825.htm",
+  "https://ru.thermaltake.com/tr2-s-650w.html",
+  "https://in.thermaltake.com/tr2-s-ma-650w.html",
+  "https://www.regard.ru/product/225657/blok-pitaniia-650w-thermaltake-tr2-s-ps-trs-0650npcweu-2"
+ ],
+ "tr2w": [
+  "https://www.thermaltake.com/tr2-s-650w-snow.html",
+  "https://www.thermaltake.com/tr2-s-snow-650w.html",
+  {
+   "u": "https://www.thermaltake.com/products/power-supply.html?cat=83",
+   "follow": "snow|dragon|tr2",
+   "max": 14
+  }
+ ],
+ "lite": [
+  "https://www.thermaltake.com/thermaltake-litepower-650w.html"
+ ],
+ "srgb": [
+  "https://www.thermaltakeusa.com/smart-rgb-500w.html",
+  "https://kr.thermaltake.com/C_00003109.htm"
+ ],
+ "tgt": [
+  "https://www.thermaltake.com.au/toughpower-gt-850w-atx31.html",
+  "https://thermaltake.com/products/toughpower-gt-850w-atx31"
+ ],
+ "vxs": [
+  "https://www.moyo.ua/blok_zhyvlennya_aerocool_600w_vx_plus_stealth_acpn-vs60ney_12/730351.html",
+  "https://jabko.ua/rus/product/blok-zhyvlennya-aerocool-vx-plus-stealth-600w-acpn-vs60ney12",
+  "https://aerocool.io/product/vx-plus-stealth/"
+ ],
+ "aebr": [
+  "https://ldlc.com/en/product/PB00334794.html",
+  "https://www.ldlc.com/en/product/PB00334793.html",
+  "https://computermania.co.za/products/aerocool-aero-bronze-650w-atx-230v-eu-power-supply",
+  "https://aerocool.io/product/aero-bronze/"
+ ],
+ "aewh": [
+  "https://www.ldlc.com/en/product/PB00400965.html",
+  "https://aerocool.io/product/aero-white/"
+ ],
+ "af": [
+  "https://e-katalog.kz/PCCOOLER-AF.htm",
+  "https://e-katalog.kz/PCCOOLER-AF400.htm",
+  "https://ek.ua/PCCOOLER-AF.htm"
+ ],
+ "kf": [
+  "https://www.regard.ru/product/699773/blok-pitaniia-650w-pccooler-kf650-p3-f650-w1h",
+  "https://www.regard.ru/product/699775/blok-pitaniia-750w-pccooler-kf750-p3-f750-w1h"
+ ],
+ "yk": [
+  "https://catalog.onliner.by/powersupply/pccooler/p5yk650b1f",
+  "https://www.newegg.com/p/3C6-059A-000D2"
+ ],
+ "msibn": [
+  "https://www.msi.com/Power-Supply/MAG-A650BN",
+  "https://www.msi.com/Power-Supply/MAG-A650BN/Gallery"
+ ],
+ "msidn": [
+  "https://www.msi.com/Power-Supply/MAG-A500DN",
+  "https://www.msi.com/Power-Supply/MAG-A600DN",
+  "https://www.msi.com/Power-Supply/MAG-A600DN/Gallery",
+  "https://www.msi.com/Power-Supply/MAG-A500DN/Gallery"
+ ],
+ "gigss": [
+  "https://www.gigabyte.com/Power-Supply/GP-P650SS",
+  "https://www.gigabyte.com/Power-Supply/GP-P650SS/gallery"
+ ],
+ "gigice": [
+  "https://www.gigabyte.com/Power-Supply/GP-P650SS-ICE",
+  "https://www.gigabyte.com/Power-Supply/GP-P650SS-ICE/gallery"
+ ],
+ "sama": [
+  "https://www.inet.se/produkt/6907426/sama-h700-700w-svart",
+  "https://ecommerce.datablitz.com.ph/products/sama-h700-700w-80-atx-2-5-non-modular-power-supply-black-h0700-bkshw001-us",
+  "https://multitronic.fi/en/products/4621216/sama-h700-700w---psu--80-plus-white"
+ ],
+ "galax": [
+  "https://galax.com/en/product/galax-omega-gl500s/",
+  "https://ecommerce.datablitz.com.ph/products/galax-omega-gl500s-500w-80-bronze-cybenetics-bronze-atx-2-51-non-modular-power-supply-pgo50botnatb0"
+ ],
+ "xpgw": [
+  "https://us-shop.xpg.com/xpg-core-reactor-ii-white-80-gold-full-modular-850w-atx-24x1-eps-8x2-pcie-6-2x6-molexx3-12vhpwrx1-satax9-100-japanese-capacitor-10-years-limited-warranty-corereactorii850g-whcus",
+  "https://www.xpg.com/en/xpg/pc-components-core-reactor-ii-se",
+  "https://www.compumarts.com/collections/xpg-products-collection/products/xpg-core-reactor-ii-power-supply-unit"
+ ],
+ "delux": [
+  "https://www.moyo.ua/blok_pitaniya_delux_400w_fan_120mm_atx_dlp-25d/395217.html",
+  "https://hard.rozetka.com.ua/98234782/p98234782/",
+  "https://e-katalog.kz/DELUX-ATX.htm"
+ ]
+}
