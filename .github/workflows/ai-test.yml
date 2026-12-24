@@ -34,7 +34,7 @@ jobs:
         run: |
           # ключ OpenRouter уходит только на openrouter.ai, ключ своего сервера — только на свой сервер
           case "$AI_BASE_URL" in
-            https://openrouter.ai/*) if [ -z "$KEY_OR" ]; then echo "Нет секрета OPENROUTER_API_KEY"; exit 1; fi; export AI_API_KEY="$KEY_OR" ;;
+            https://openrouter.ai/*) if [ -z "$KEY_OR" ]; then echo "Нет секрета OPENROUTER_API_KEY"; exit 1; fi; export OPENROUTER_API_KEY="$KEY_OR" ;;
             *) export AI_API_KEY="$KEY_OWN" ;;
           esac
           unset KEY_OR KEY_OWN
