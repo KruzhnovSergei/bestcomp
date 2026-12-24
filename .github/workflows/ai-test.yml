@@ -26,7 +26,7 @@ jobs:
           AI_BASE_URL: ${{ inputs.base_url }}
           KEY_OWN: ${{ secrets.QWEN_API_KEY }}
           KEY_OR: ${{ secrets.OPENROUTER_API_KEY }}
-          FALLBACK_MODEL: gemini-3.8-flash
+          FALLBACK_MODEL: gemini-4-hydrogen
           AI_FALLBACK: ${{ inputs.fallback }}
           AI_THINKING: ${{ inputs.thinking }}
           DIALOGS: ${{ inputs.dialogs }}
