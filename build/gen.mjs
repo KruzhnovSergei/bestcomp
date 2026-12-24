@@ -54,7 +54,7 @@ ${robots ? `<meta name="robots" content="${robots}">\n` : ''}<link rel="canonica
 <meta property="og:description" content="${esc(desc)}">
 <meta property="og:url" content="${SITE}/${url}">
 <meta property="og:image" content="${og}">
-<meta property="og:site_name" content="Bestcomp">
+${/rezerv-link/.test(og) ? '<meta property="og:image:width" content="1200">\n<meta property="og:image:height" content="630">\n<meta name="twitter:card" content="summary_large_image">\n' : ''}<meta property="og:site_name" content="Bestcomp">
 <link rel="icon" href="favicon-48.png?v=3" sizes="48x48" type="image/png">
 <link rel="icon" href="favicon-32.png?v=3" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=3">
@@ -295,6 +295,8 @@ const KITS = [
 ].filter(k => k.parts.every(p => kitPart[p])).map(k => ({ ...k, items: k.parts.map(p => kitPart[p]), total: k.parts.reduce((t, p) => t + kitPart[p].p, 0) }));
 const kitOf = new Map(); for (const k of KITS) for (const x of k.items) { if (!kitOf.has(x)) kitOf.set(x, []); kitOf.get(x).push(k); }
 const KIT_URL = 'rezervnoe-pitanie.html', KIT_CAT = 'Стабилизаторы, ИБП, инверторы';
+// картинка для ссылки в мессенджерах: с ценами, пока они совпадают с нарисованными, иначе вариант без цен
+const KIT_IMG = SITE + (KITS.map(k => k.total).join() === '22760,25180,52210' ? '/rezerv-link.jpg' : '/rezerv-link0.jpg');
 const kitMin = KITS.length ? Math.min(...KITS.map(k => k.total)) : 0;
 const kitBanner = () => KITS.length ? `<a class="kit-ban" href="${KIT_URL}" style="display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;justify-content:space-between;text-decoration:none;background:var(--panel,var(--dark));color:var(--text,var(--paper));border:1.5px solid var(--a1,var(--accent));border-radius:14px;padding:16px 20px;margin:0 0 18px">
 <span><b style="display:block;font-size:19px">Отключили свет? Готовые комплекты резервного питания</b><span style="color:var(--muted,var(--dmuted))">Инвертор + аккумулятор, переключается сам. Посчитайте, сколько проработает ваша техника.</span></span>
@@ -592,11 +594,11 @@ ${SCHEME}
   draw();
 })();
 </script>`;
-  const prodLd = KITS.map(k => ({ '@type': 'Product', name: `Комплект резервного питания «${k.name}»: ${k.items.map(x => x.n).join(' + ')}`, image: SITE + '/rezerv.jpg',
+  const prodLd = KITS.map(k => ({ '@type': 'Product', name: `Комплект резервного питания «${k.name}»: ${k.items.map(x => x.n).join(' + ')}`, image: KIT_IMG,
     offers: { '@type': 'Offer', url: `${SITE}/${KIT_URL}#kit-${k.id}`, priceCurrency: 'KGS', price: k.total, availability: 'https://schema.org/' + (k.items.every(x => x.st) ? 'InStock' : 'BackOrder'), seller: STORE } }));
   write(KIT_URL, page({ url: KIT_URL, title: `Резервное питание в Бишкеке: калькулятор и комплекты инвертор + аккумулятор | Bestcomp`,
     desc: `Готовые комплекты резервного питания при отключении света: инвертор + аккумулятор, от ${money(kitMin)}. Калькулятор мощности: сколько часов проработают котёл, роутер, холодильник, компьютер. Bestcomp, Бишкек, ул. Сыдыкова 178.`,
-    body, ld: [crumbLd(C), { '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) }, ...prodLd], og: SITE + '/rezerv.jpg' }));
+    body, ld: [crumbLd(C), { '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) }, ...prodLd], og: KIT_IMG }));
   urls.push([KIT_URL, 0.8]);
   // на главной — сразу под шапкой, узкой полосой: видно без прокрутки
   inject('index.html', h => h.replace('<!--GEN:kitban--><!--/GEN-->', `<div class="wrap" style="margin-top:12px"><a href="${KIT_URL}" style="display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;justify-content:space-between;text-decoration:none;background:var(--panel,var(--dark));color:var(--text,var(--paper));border:1.5px solid var(--a1,var(--accent));border-radius:12px;padding:10px 16px">
