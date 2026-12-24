@@ -33,15 +33,16 @@ JSON: {"same_model": true|false (страница именно про эту м�
 Страница: ${u}
 Текст:
 ${t}`;
+const Q2 = rd('q2.json', {});
 if (mode === 'spec') {
-  const res = rd('spec.json', {}); const uq = [...new Map(rows.map(r => [r.q.toLowerCase(), r])).values()]; const [a, b] = arg.split('-').map(Number); const Q = uq.slice(a, b).filter(r => !res[r.q.toLowerCase()]?.pages?.some(p => p.same_model));
+  const res = rd('spec.json', {}); const uq = [...new Map(rows.map(r => [r.q.toLowerCase(), r])).values()]; const [a, b] = arg.split('-').map(Number); const Q = arg === 'q2' ? uq.filter(r => Q2[r.q.toLowerCase()]) : uq.slice(a, b).filter(r => !res[r.q.toLowerCase()]?.pages?.some(p => p.same_model));
   const one = async r => { const key = r.q.toLowerCase(), out = { q: r.q, pages: [], miss: [] };
     try { const seen = new Set(), C = [];
-      for (const q of [r.q + ' pc case specifications max GPU length CPU cooler height radiator', 'корпус ' + r.q + ' характеристики длина видеокарты высота кулера']) { const j = await brave('web', q); for (const x of j.web?.results || []) { const h = host(x.url); if (seen.has(x.url) || BLOCK.test(h) || /\.pdf($|\?)/i.test(x.url)) continue; seen.add(x.url); C.push({ u: x.url, h, t: x.title, d: x.description || '' }); } if (C.filter(c => MAKER.test(c.h)).length && r.q.match(/deepcool|thermaltake|msi|asus|gigabyte/i)) break; }
+      for (const q of Q2[key] || [r.q + ' pc case specifications max GPU length CPU cooler height radiator', 'корпус ' + r.q + ' характеристики длина видеокарты высота кулера']) { const j = await brave('web', q); for (const x of j.web?.results || []) { const h = host(x.url); if (seen.has(x.url) || BLOCK.test(h) || /\.pdf($|\?)/i.test(x.url)) continue; seen.add(x.url); C.push({ u: x.url, h, t: x.title, d: x.description || '' }); } if (!Q2[key] && C.filter(c => MAKER.test(c.h)).length && r.q.match(/deepcool|thermaltake|msi|asus|gigabyte/i)) break; }
       const tok = r.q.toLowerCase().split(/[\s-]+/).filter(t => /\d/.test(t) || t.length > 3).slice(1);
       const sc = c => (MAKER.test(c.h) ? 6 : 0) + tok.filter(t => (c.t + ' ' + c.u + ' ' + c.d).toLowerCase().includes(t)).length * 2;
       C.sort((x, y) => sc(y) - sc(x)); let good = 0;
-      for (const c of C.slice(0, 7)) { if (good >= 2) break; let t = ''; try { const p = await get(c.u); if (!p.ok) { out.miss.push(c.h + ' ' + p.status); continue; } t = strip((await p.text()).slice(0, 4e6)); } catch (e) { out.miss.push(c.h + ' ' + String(e.message).slice(0, 30)); continue; }
+      for (const c of C.slice(0, Q2[key] ? 10 : 7)) { if (good >= 2) break; let t = ''; try { const p = await get(c.u); if (!p.ok) { out.miss.push(c.h + ' ' + p.status); continue; } t = strip((await p.text()).slice(0, 4e6)); } catch (e) { out.miss.push(c.h + ' ' + String(e.message).slice(0, 30)); continue; }
         if (!/gpu|vga|graphic|видеокарт|显卡/i.test(t)) { out.miss.push(c.h + ' без размеров'); continue; }
         const f = focus(t), v = await gem(PROMPT(r.q, c.u, f)); if (!v) { out.miss.push(c.h + ' ИИ'); continue; }
         const nums = [v.gpu_mm, v.cooler_mm, ...(v.size || [])].filter(Boolean); v.bad = nums.filter(n => !f.includes(String(n)) && !f.includes(String(n).replace('.', ',')) && !f.includes(String(n / 10))); v.u = c.u; v.maker = MAKER.test(c.h);
