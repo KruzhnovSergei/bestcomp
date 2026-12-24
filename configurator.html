@@ -225,7 +225,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="hide.js?v=1"></script>
 <script src="config.js?v=2"></script>
-<script src="cfg-lib.js?v=12"></script>
+<script src="cfg-lib.js?v=13"></script>
 <script>
 (function(){
   const C=window.CFG, WA='996707198806', PAGE=40;
@@ -258,7 +258,7 @@
     return null;
   }
   // фильтры-кнопки в окне выбора
-  const CHIP={fan:f=>f.argb?'ARGB':f.rev?'Реверсивные':'Обычные',
+  const CHIP={fan:f=>f.argb?'ARGB':f.rev?'Реверсивные':'Обычные',ctl:f=>f.remote?'С пультом':'Другие',
     cpu:f=>f.socket, mb:f=>f.socket, ram:f=>f.ddr+(f.gb?' · '+f.gb+' ГБ':''), gpu:f=>/^(RTX|GTX|GT )/.test(f.chip)?'NVIDIA':/^RX/.test(f.chip)?'AMD':/^Arc/.test(f.chip)?'Intel Arc':'Другие',
     ssd:f=>f.type, hdd:f=>f.type.replace(' (для видеонаблюдения)',''), psu:f=>f.w<500?'до 500 Вт':f.w<700?'500–650 Вт':f.w<900?'700–850 Вт':'1000 Вт и выше',
     case:f=>f.ff, cooler:f=>f.aio?'Водяное':'Башенный кулер', mon:f=>f.res||'Другие'

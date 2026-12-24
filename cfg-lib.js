@@ -17,6 +17,7 @@
     { id: 'psu', name: 'Блок питания', cat: 'Блоки питания', need: true },
     { id: 'case', name: 'Корпус', cat: 'Корпуса', need: true },
     { id: 'fan', name: 'Вентиляторы корпуса', cat: 'Охлаждение', qty: true, max: 8, def: 3 },
+    { id: 'ctl', name: 'Контроллер подсветки', cat: 'Охлаждение' },
     { id: 'mon', name: 'Монитор', cat: 'Мониторы' },
   ];
 
@@ -255,6 +256,7 @@
     return n || (/установлен\S*\s+(кулер|вентил)|\bfans?\b|вентил/.test(t) ? 1 : 0); }
   // примерная длина видеокарты, мм: точная известна у немногих, остальные — по числу вентиляторов и классу (с запасом)
   function gpuLen(l, chip) {
+    if (/1660/.test(l)) return 230; // короткие, двухвентиляторные (владелец, 24.12.2026)
     if (/3060\s?ti.*gaming x(?! trio)/.test(l)) return 278; if (/3080.*ventus/.test(l)) return 305;
     if (/low\s?profile|низкопроф|\blp\b/.test(l)) return 185;
     if (/^(gt\s?\d{3,4})$/i.test(chip || '')) return 180;
@@ -268,6 +270,9 @@
   function fanInfo(l) {
     if (!/кулер|вентилят|\bfan|cooler/.test(l) || !/120/.test(l) || /процессор|cpu|lga|am[45]\b|башен|liquid|водян|жидкост|радиатор для|radiator|видеокарт|ноутбук|kit\b|3\s?[x*]\s?120|\bpack\b|контрол|хаб|hub|блок питания/.test(l)) return null;
     return { mm: 120, rev: /реверс|reverse/.test(l), argb: /argb|frgb|drgb/.test(l), molex: /molex|молекс/.test(l), white: /white|бел/.test(l) }; }
+
+  // контроллер с пультом: без него (или без разъёма ARGB 5V на плате) цвета ARGB-вентиляторов не переключить
+  function ctlInfo(l) { return /контрол|controller|argb\s*hub/.test(l) && /argb|rgb|подсветк/.test(l) && !/корпус|\bcase\b|кулер для|liquid/.test(l) ? { remote: /пульт|remote/.test(l) } : null; }
 
   // ---------- корпуса ----------
   function caseInfo(l) {
@@ -332,11 +337,11 @@
     if (c === 'Накопители') { const d = diskInfo(l); if (!d) return null; return { slot: 'disk', ...d }; }
     if (c === 'Блоки питания') { const p = psuInfo(l); if (!p) return null; return { slot: 'psu', ...p }; }
     if (c === 'Корпуса') { const k = caseInfo(l); if (!k || !k.ff) return null; return { slot: 'case', ...k }; }
-    if (c === 'Охлаждение') { const k = coolerInfo(l); if (!k) { const fn = fanInfo(l); return fn ? { slot: 'fan', ...fn } : null; } return { slot: 'cooler', ...k, h: coolerH(l, k.aio) }; }
+    if (c === 'Охлаждение') { const k = coolerInfo(l); if (!k) { const ct = ctlInfo(l); if (ct) return { slot: 'ctl', ...ct }; const fn = fanInfo(l); return fn ? { slot: 'fan', ...fn } : null; } return { slot: 'cooler', ...k, h: coolerH(l, k.aio) }; }
     if (c === 'Мониторы') { const k = monInfo(l); if (!k || !k.inch) return null; return { slot: 'mon', ...k }; }
     return null;
   }
-  const slotOfKind = { cpu: ['cpu'], mb: ['mb'], ram: ['ram'], gpu: ['gpu'], disk: ['ssd', 'hdd'], psu: ['psu'], case: ['case'], cooler: ['cooler'], fan: ['fan'], mon: ['mon'] };
+  const slotOfKind = { cpu: ['cpu'], mb: ['mb'], ram: ['ram'], gpu: ['gpu'], disk: ['ssd', 'hdd'], psu: ['psu'], case: ['case'], cooler: ['cooler'], fan: ['fan'], ctl: ['ctl'], mon: ['mon'] };
 
   // ---------- правила совместимости ----------
   // build: {cpu:{x,f}, mb:{...}, ram:{x,f,q}, ...} где x — товар, f — разобранные характеристики
@@ -429,6 +434,8 @@
     if (cs && cool && cs.cool && cool.h > cs.cool) add('warn', `Кулер может не войти: в корпус помещаются до ${cs.cool} мм, а высота этого около ${cool.h} мм.`);
     if (cs && cool && cool.aio && cs.aio === 0) add('warn', 'В этот корпус не ставится водяное охлаждение — возьмите башенный кулер или другой корпус.');
     if (cs && b.fan) { const fq = b.fan.q || 1; if (cs.fmax != null && fq + (cs.fans || 0) > cs.fmax) add('warn', `В корпусе мест под вентиляторы 120 мм: ${cs.fmax}${cs.fans ? ` (${cs.fans} уже стоит)` : ''}, а выбрано ${fq}.`); }
+    if (b.fan && b.fan.f.molex && !b.fan.f.argb) add('info', 'Вентиляторы на молексе: подсветка горит, но цвета не переключаются.');
+    if (b.fan && b.fan.f.argb && !b.ctl) add('info', 'Чтобы переключать цвета ARGB-вентиляторов, нужен контроллер подсветки или разъём ARGB 5V на плате.');
     if (cs && gpu && gpu.w >= 150 && !(cs.fans || 0) && !b.fan) add('warn', `В корпусе нет вентиляторов, а видеокарта потребляет около ${gpu.w} Вт — добавьте вентиляторы корпуса.`);
     if (gpu && cpu && cpu.md) { // явный дисбаланс
       const ct = cpuTier(cpu);
@@ -452,7 +459,8 @@
       case 'disk': return [f.type, f.gb >= 1000 ? (f.gb / 1000) + ' ТБ' : f.gb + ' ГБ'];
       case 'psu': return [f.w + ' Вт', f.cert ? '80+ ' + f.cert[0].toUpperCase() + f.cert.slice(1) : '', f.modular ? 'модульный' : ''];
       case 'case': return [f.ff, f.psuW ? 'с БП ' + f.psuW + ' Вт' : '', f.vga ? 'карта до ' + f.vga + ' мм' : '', f.fans ? 'вентиляторов: ' + f.fans : 'без вентиляторов'];
-      case 'fan': return ['120 мм', f.rev ? 'реверсивный' : '', f.argb ? 'ARGB' : ''];
+      case 'fan': return ['120 мм', f.rev ? 'реверсивный' : '', f.argb ? 'ARGB' : f.molex ? 'молекс, цвета не переключаются' : ''];
+      case 'ctl': return ['ARGB', f.remote ? 'с пультом' : ''];
       case 'cooler': return [f.aio ? 'водяное' + (f.rad ? ' ' + f.rad + ' мм' : '') : 'башенный', f.tdp ? 'до ' + f.tdp + ' Вт' : ''];
       case 'mon': return [f.inch + '"', f.res, f.hz ? f.hz + ' Гц' : ''];
     }
@@ -460,7 +468,7 @@
   }
 
   // какие подразделы сайта (data/classes.json) годятся для каждого шага; товар без раздела — по названию
-  const ALLOW = { cpu: /^cpu\./, mb: /^mb\./, ram: /^ram\.ddr/, gpu: /^gpu\.(nv|amd|arc)$/, ssd: /^disk\.(nvme|sata)$/, hdd: /^disk\.(nvme|sata|hdd|cctv)$/, cooler: /^cool\.(cpu|aio)$/, fan: /^cool\.fan$/, psu: /^psu\.pc$/, case: /^case\.(atx|matx|itx|eatx)$/, mon: /^mon\.(22|24|27|32)$/ };
+  const ALLOW = { cpu: /^cpu\./, mb: /^mb\./, ram: /^ram\.ddr/, gpu: /^gpu\.(nv|amd|arc)$/, ssd: /^disk\.(nvme|sata)$/, hdd: /^disk\.(nvme|sata|hdd|cctv)$/, cooler: /^cool\.(cpu|aio)$/, fan: /^cool\.fan$/, ctl: /^cool\.ctrl$/, psu: /^psu\.pc$/, case: /^case\.(atx|matx|itx|eatx)$/, mon: /^mon\.(22|24|27|32)$/ };
   function inSlot(id, f, code) {
     if (!f) return false;
     if (code && ALLOW[id] && !ALLOW[id].test(code)) return false;

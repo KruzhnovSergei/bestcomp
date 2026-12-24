@@ -512,7 +512,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 36px;justify-content:space-bet
     $('plB').textContent=task?'Укажите бюджет':'ИИ-подбор';$('askQ').focus()});
 
   // ---- ИИ-подбор ----
-  const AI=(window.SK_CONFIG||{}).ai, SN={cpu:'Процессор',mb:'Плата',ram:'Память',gpu:'Видеокарта',ssd:'SSD',hdd:'Диск',cooler:'Охлаждение',psu:'Блок питания',case:'Корпус',fan:'Вентиляторы',mon:'Монитор'};
+  const AI=(window.SK_CONFIG||{}).ai, SN={cpu:'Процессор',mb:'Плата',ram:'Память',gpu:'Видеокарта',ssd:'SSD',hdd:'Диск',cooler:'Охлаждение',psu:'Блок питания',case:'Корпус',fan:'Вентиляторы',ctl:'Контроллер подсветки',mon:'Монитор'};
   let hist=[], last=null, lastB=null, kit=[], busy=false, PARTS=null, PHOTO={}, CARDS=new Map();
   fetch('img/catalog.json').then(r=>r.ok?r.json():{}).then(j=>PHOTO=j||{}).catch(()=>{});
   const parts=async()=>{if(PARTS)return PARTS;const j=await (await fetch('data/parts.json')).json();PARTS=new Map(j.items.map(x=>[x.k,x]));return PARTS};
