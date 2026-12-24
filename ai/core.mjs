@@ -659,6 +659,8 @@ async function consult1(env, cat, messages, build) {
               const v0 = validate(cat, { ...args, budget: 0 }, { allowUsed, gpuUsed: !wantNew }), old = cs.p + (at('fan') ? at('fan').p * (+args.fan_qty || 1) : 0);
               if (n && (!(+args.budget > 0) || v0.total - old + n.p <= +args.budget || !okFit)) { log.push(`корпус и обдув: ${n.case.n.slice(0, 40)}${n.fan ? ' + вентиляторы ×' + n.q : ''}`); if (n.case !== cs) caseSwap = n.case; args.case = n.case.k; if (n.fan) { args.fan = n.fan.k; args.fan_qty = n.q; } else { delete args.fan; delete args.fan_qty; } }
             } } }
+        // сколько мест под вентиляторы, в названии корпуса не сказано — больше двух не кладём
+        { const cs = args.case && cat.byK.get(String(args.case).trim()); if (args.fan && cs) { const room = cs.f.fmax != null ? cs.f.fmax - (cs.f.fans || 0) : 2; if (room < 1) { delete args.fan; delete args.fan_qty; } else if ((+args.fan_qty || 1) > room) args.fan_qty = room; } }
         const v = validate(cat, args, { allowUsed, wantNew, gpuUsed: !wantNew }); last = { args, v };
         // намного дороже бюджета, хотя клиент не называл видеокарту и не просил мощнее/дороже — сначала вариант в бюджете
         if (v.ok && capB && v.total > capB * 1.1 && !overNoted && !gpuModels(lastU).size && !/дороже|мощн|добав|доплач|больше|сильнее/i.test(lastU)) {

@@ -258,7 +258,7 @@
     return null;
   }
   // фильтры-кнопки в окне выбора
-  const CHIP={
+  const CHIP={fan:f=>f.argb?'ARGB':f.rev?'Реверсивные':'Обычные',
     cpu:f=>f.socket, mb:f=>f.socket, ram:f=>f.ddr+(f.gb?' · '+f.gb+' ГБ':''), gpu:f=>/^(RTX|GTX|GT )/.test(f.chip)?'NVIDIA':/^RX/.test(f.chip)?'AMD':/^Arc/.test(f.chip)?'Intel Arc':'Другие',
     ssd:f=>f.type, hdd:f=>f.type.replace(' (для видеонаблюдения)',''), psu:f=>f.w<500?'до 500 Вт':f.w<700?'500–650 Вт':f.w<900?'700–850 Вт':'1000 Вт и выше',
     case:f=>f.ff, cooler:f=>f.aio?'Водяное':'Башенный кулер', mon:f=>f.res||'Другие'
