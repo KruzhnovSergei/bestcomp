@@ -474,12 +474,21 @@ if (KITS.length) {
     <p class="lead" style="margin:16px 0 0;color:var(--dmuted);max-width:560px">${KITS.length} готовых комплекта: инвертор + аккумулятор, от ${money(kitMin)}. Переключается и заряжается сам. Отметьте свою технику — калькулятор покажет, сколько часов она проработает без света.</p>
     <div class="row" style="margin-top:22px;gap:10px;flex-wrap:wrap"><a class="btn btn-accent btn-lg" href="${KIT_URL}#calc">Посчитать время работы</a><a class="btn btn-line btn-lg" href="${KIT_URL}#kits">Смотреть комплекты</a><a class="btn btn-line btn-lg" href="${KIT_URL}#scheme">Как подключается</a></div>
   </div>
-  <img src="rezerv.jpg" width="1080" height="1350" alt="Комплекты резервного питания Bestcomp: Базовый, Мощный, Литий" loading="eager">
+  <div class="rz-k">${KITS.map((k, i) => `<a href="${KIT_URL}#kit-${k.id}"${i === KITS.length - 1 ? ' class="top"' : ''}><span class="h"><b>${esc(k.name)}</b><b class="p">${money(k.total)}</b></span><span class="l">Инвертор ${esc(k.label.replace('AGM', 'аккумулятор AGM').replace('LiFePO4', 'батарея LiFePO4').replace(' А·ч', '\u00a0А·ч'))}</span><span class="f">${k.facts.map(([a, b]) => `<span><b>${esc(a)}</b>${esc(b)}</span>`).join('')}</span></a>`).join('')}</div>
 </div></section>
 <style>
 .rz-hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:32px;align-items:center}
-.rz-hero img{width:100%;height:auto;border-radius:16px;max-height:520px;object-fit:cover;object-position:top}
-@media(max-width:820px){.rz-hero{grid-template-columns:1fr}.rz-hero img{max-height:none}}
+.rz-k{display:grid;gap:12px}
+.rz-k a{display:block;text-decoration:none;background:var(--panel,var(--dark));color:var(--text,var(--paper));border:1px solid var(--line,var(--dline));border-radius:16px;padding:14px 18px;transition:border-color .15s}
+.rz-k a.top,.rz-k a:hover{border-color:var(--a1,var(--accent))}
+.rz-k .h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 12px}
+.rz-k .h b{font-family:var(--f-display);font-size:20px}
+.rz-k .h .p{font-size:23px;color:var(--a1,var(--accent));white-space:nowrap}
+.rz-k .l{display:block;font-size:14px;line-height:1.35;color:var(--muted,var(--dmuted));margin-top:2px}
+.rz-k .f{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;border-top:1px solid var(--line,var(--dline));margin-top:10px;padding-top:10px;font-size:13.5px;line-height:1.3;color:var(--muted,var(--dmuted))}
+.rz-k .f b{display:block;font-size:17px;color:var(--text,var(--paper));margin-bottom:2px}
+.kit{scroll-margin-top:90px}
+@media(max-width:820px){.rz-hero{grid-template-columns:1fr}}
 .kits{display:grid;gap:16px}
 .kit{background:var(--panel,var(--dark));color:var(--text,var(--paper));border:1px solid var(--line,var(--dline));border-radius:18px;padding:22px 24px;display:flex;flex-direction:column;gap:14px}
 .kit-top{border:1.5px solid var(--a1,var(--accent))}
