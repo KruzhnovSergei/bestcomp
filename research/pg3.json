@@ -1,0 +1,187 @@
+{
+ "dfb": [
+  {
+   "u": "https://www.darkflash.com/product/df5000bs",
+   "st": 404,
+   "len": 0,
+   "cand": 0,
+   "t": "",
+   "spec": "",
+   "imgs": []
+  },
+  {
+   "u": "https://www.darkflash.com/product/df5000bsatx",
+   "st": 404,
+   "len": 0,
+   "cand": 0,
+   "t": "",
+   "spec": "",
+   "imgs": []
+  },
+  {
+   "u": "https://www.darkflash.com/eu/product/df5000bs",
+   "st": 404,
+   "len": 0,
+   "cand": 0,
+   "t": "",
+   "spec": "",
+   "imgs": []
+  },
+  {
+   "u": "https://www.darkflash.com/product/df5000bsmesh",
+   "st": 404,
+   "len": 0,
+   "cand": 0,
+   "t": "",
+   "spec": "",
+   "imgs": []
+  },
+  {
+   "u": "https://www.darkflash.com/eu/product/df5000atx",
+   "st": 404,
+   "len": 0,
+   "cand": 0,
+   "t": "",
+   "spec": "",
+   "imgs": []
+  },
+  {
+   "u": "https://www.darkflash.com/product/",
+   "st": 404,
+   "len": 0,
+   "cand": 0,
+   "t": "",
+   "spec": "",
+   "imgs": []
+  },
+  {
+   "u": "https://www.darkflash.com/category/case",
+   "st": 404,
+   "len": 0,
+   "cand": 0,
+   "t": "",
+   "spec": "",
+   "imgs": []
+  }
+ ],
+ "raw": [
+  {
+   "u": "https://detail.zol.com.cn/",
+   "st": 1,
+   "len": 1316,
+   "cand": 18,
+   "t": "src=\"https://2e.zol-img.com.cn/product/275_400x300/578/cekCfBsNV1LHs.jpg\" src=\"https://2e.zol-img.com.cn/product/275_800x600/578/cekCfBsNV1LHs.jpg\" src=\"https://2e.zol-img.com.cn/product/275_1200x900/",
+   "spec": "",
+   "imgs": [
+    {
+     "x": "https://2e.zol-img.com.cn/product/275_400x300/578/cekCfBsNV1LHs.jpg",
+     "w": 400,
+     "h": 300,
+     "fn": "raw_0.jpg"
+    },
+    {
+     "x": "https://2e.zol-img.com.cn/product/275_800x600/578/cekCfBsNV1LHs.jpg",
+     "w": 800,
+     "h": 600,
+     "fn": "raw_1.jpg"
+    },
+    {
+     "x": "https://2e.zol-img.com.cn/product/275_1200x900/578/cekCfBsNV1LHs.jpg",
+     "w": 1067,
+     "h": 800,
+     "fn": "raw_2.jpg"
+    },
+    {
+     "x": "https://2e.zol-img.com.cn/product/275_1600x1200/578/cekCfBsNV1LHs.jpg",
+     "w": 1067,
+     "h": 800,
+     "fn": "raw_3.jpg"
+    },
+    {
+     "x": "https://2e.zol-img.com.cn/product/275_2000x1500/578/cekCfBsNV1LHs.jpg",
+     "w": 1067,
+     "h": 800,
+     "fn": "raw_4.jpg"
+    },
+    {
+     "x": "https://2e.zol-img.com.cn/product/275/578/cekCfBsNV1LHs.jpg",
+     "w": 1067,
+     "h": 800,
+     "fn": "raw_5.jpg"
+    },
+    {
+     "x": "https://2e.zol-img.com.cn/product/271_400x300/786/ceDlokrPP2LTM.jpg",
+     "w": 400,
+     "h": 300,
+     "fn": "raw_6.jpg"
+    },
+    {
+     "x": "https://2e.zol-img.com.cn/product/271_800x600/786/ceDlokrPP2LTM.jpg",
+     "w": 800,
+     "h": 600,
+     "fn": "raw_7.jpg"
+    },
+    {
+     "x": "https://2e.zol-img.com.cn/product/271_1200x900/786/ceDlokrPP2LTM.jpg",
+     "w": 1067,
+     "h": 800,
+     "fn": "raw_8.jpg"
+    },
+    {
+     "x": "https://2e.zol-img.com.cn/product/271_1600x1200/786/ceDlokrPP2LTM.jpg",
+     "w": 1067,
+     "h": 800,
+     "fn": "raw_9.jpg"
+    },
+    {
+     "x": "https://2e.zol-img.com.cn/product/271_2000x1500/786/ceDlokrPP2LTM.jpg",
+     "w": 1067,
+     "h": 800,
+     "fn": "raw_10.jpg"
+    },
+    {
+     "x": "https://2e.zol-img.com.cn/product/271/786/ceDlokrPP2LTM.jpg",
+     "w": 1067,
+     "h": 800,
+     "fn": "raw_11.jpg"
+    },
+    {
+     "x": "https://2d.zol-img.com.cn/product/271_400x300/785/ceATJqjc5R9Q.jpg",
+     "w": 400,
+     "h": 300,
+     "fn": "raw_12.jpg"
+    },
+    {
+     "x": "https://2d.zol-img.com.cn/product/271_800x600/785/ceATJqjc5R9Q.jpg",
+     "w": 800,
+     "h": 600,
+     "fn": "raw_13.jpg"
+    },
+    {
+     "x": "https://2d.zol-img.com.cn/product/271_1200x900/785/ceATJqjc5R9Q.jpg",
+     "w": 1067,
+     "h": 800,
+     "fn": "raw_14.jpg"
+    },
+    {
+     "x": "https://2d.zol-img.com.cn/product/271_1600x1200/785/ceATJqjc5R9Q.jpg",
+     "w": 1067,
+     "h": 800,
+     "fn": "raw_15.jpg"
+    },
+    {
+     "x": "https://2d.zol-img.com.cn/product/271_2000x1500/785/ceATJqjc5R9Q.jpg",
+     "w": 1067,
+     "h": 800,
+     "fn": "raw_16.jpg"
+    },
+    {
+     "x": "https://2d.zol-img.com.cn/product/271/785/ceATJqjc5R9Q.jpg",
+     "w": 1067,
+     "h": 800,
+     "fn": "raw_17.jpg"
+    }
+   ]
+  }
+ ]
+}
