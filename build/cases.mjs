@@ -34,7 +34,7 @@ export const noteOf = e => ({ производитель: 'Размеры — п
 // shot — отметка из img/index.json: 0 — на фото один корпус, 1 — внутри собранный ПК, 2 — видны лишние вентиляторы, undefined — фото ещё не смотрели
 export function kitOf(e, name, shot, psuW) {
   const n = String(name || ''), no = e.inn === 'нет', psu = psuW ? ` и блок питания ${psuW} Вт` : '';
-  const m = e.inn && !no && e.inn.match(/^(\d+\s*шт\.)(.*)$/);
+  const m = e.inn && !no && e.inn.match(/^(\d+(?:\s*или\s*\d+)?\s*шт\.)(.*)$/);
   const box = (no ? `только корпус${psu}, без вентиляторов` : m ? `корпус${psu}; вентиляторы — ${m[1]}${m[2]}` : e.inn ? `корпус${psu}; ${e.inn}` : `корпус${psu}`).replace(/\.$/, '') + '.';
   const ask = e.inn ? '' : /with fans/i.test(n) ? ' Вентиляторы есть, их число уточним при заказе.' : ' Есть ли в нём вентиляторы, уточним при заказе.';
   const nopsu = !psuW && /без\s*б\s*\/?\s*п|w\/o\s*psu/i.test(n) ? ' Блок питания покупается отдельно.' : '';
