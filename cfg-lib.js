@@ -269,7 +269,7 @@
   // вентиляторы 120 мм для корпуса, поштучно
   function fanInfo(l) {
     if (!/кулер|вентилят|\bfan|cooler/.test(l) || !/120/.test(l) || /процессор|cpu|lga|am[45]\b|башен|liquid|водян|жидкост|радиатор для|radiator|видеокарт|ноутбук|kit\b|3\s?[x*]\s?120|\bpack\b|контрол|хаб|hub|блок питания/.test(l)) return null;
-    return { mm: 120, rev: /реверс|reverse/.test(l), argb: /argb|frgb|drgb/.test(l), molex: /molex|молекс/.test(l), white: /white|бел/.test(l) }; }
+    return { mm: 120, rev: /реверс|reverse/.test(l), argb: /argb|frgb|drgb/.test(l), molex: /molex|молекс/.test(l), led: /\bled\b|rgb|подсветк/.test(l), white: /white|бел/.test(l) }; }
 
   // контроллер с пультом: без него (или без разъёма ARGB 5V на плате) цвета ARGB-вентиляторов не переключить
   function ctlInfo(l) { return /контрол|controller|argb\s*hub/.test(l) && /argb|rgb|подсветк/.test(l) && !/корпус|\bcase\b|кулер для|liquid/.test(l) ? { remote: /пульт|remote/.test(l) } : null; }
@@ -434,7 +434,7 @@
     if (cs && cool && cs.cool && cool.h > cs.cool) add('warn', `Кулер может не войти: в корпус помещаются до ${cs.cool} мм, а высота этого около ${cool.h} мм.`);
     if (cs && cool && cool.aio && cs.aio === 0) add('warn', 'В этот корпус не ставится водяное охлаждение — возьмите башенный кулер или другой корпус.');
     if (cs && b.fan) { const fq = b.fan.q || 1; if (cs.fmax != null && fq + (cs.fans || 0) > cs.fmax) add('warn', `В корпусе мест под вентиляторы 120 мм: ${cs.fmax}${cs.fans ? ` (${cs.fans} уже стоит)` : ''}, а выбрано ${fq}.`); }
-    if (b.fan && b.fan.f.molex && !b.fan.f.argb) add('info', 'Вентиляторы на молексе: подсветка горит, но цвета не переключаются.');
+    if (b.fan && b.fan.f.molex && b.fan.f.led && !b.fan.f.argb) add('info', 'Вентиляторы на молексе: подсветка горит, но цвета не переключаются.');
     if (b.fan && b.fan.f.argb && !b.ctl) add('info', 'Чтобы переключать цвета ARGB-вентиляторов, нужен контроллер подсветки или разъём ARGB 5V на плате.');
     if (cs && gpu && gpu.w >= 150 && !(cs.fans || 0) && !b.fan) add('warn', `В корпусе нет вентиляторов, а видеокарта потребляет около ${gpu.w} Вт — добавьте вентиляторы корпуса.`);
     if (gpu && cpu && cpu.md) { // явный дисбаланс
@@ -459,7 +459,7 @@
       case 'disk': return [f.type, f.gb >= 1000 ? (f.gb / 1000) + ' ТБ' : f.gb + ' ГБ'];
       case 'psu': return [f.w + ' Вт', f.cert ? '80+ ' + f.cert[0].toUpperCase() + f.cert.slice(1) : '', f.modular ? 'модульный' : ''];
       case 'case': return [f.ff, f.psuW ? 'с БП ' + f.psuW + ' Вт' : '', f.vga ? 'карта до ' + f.vga + ' мм' : '', f.fans ? 'вентиляторов: ' + f.fans : 'без вентиляторов'];
-      case 'fan': return ['120 мм', f.rev ? 'реверсивный' : '', f.argb ? 'ARGB' : f.molex ? 'молекс, цвета не переключаются' : ''];
+      case 'fan': return ['120 мм', f.rev ? 'реверсивный' : '', f.argb ? 'ARGB' : f.molex ? (f.led ? 'молекс, цвета не переключаются' : 'молекс, без подсветки') : ''];
       case 'ctl': return ['ARGB', f.remote ? 'с пультом' : ''];
       case 'cooler': return [f.aio ? 'водяное' + (f.rad ? ' ' + f.rad + ' мм' : '') : 'башенный', f.tdp ? 'до ' + f.tdp + ' Вт' : ''];
       case 'mon': return [f.inch + '"', f.res, f.hz ? f.hz + ' Гц' : ''];
