@@ -72,26 +72,37 @@
     if(!o){var t='';try{t=new URL(w.href,location.href).searchParams.get('text')||''}catch(e){}if(!/\d\s*сом/.test(t)||/продать/.test(t))return null;o=fromWa(w)}
     var L=(o.items||[]).filter(function(x){return x&&x.n}).slice(0,100).map(function(x){return{n:String(x.n).slice(0,300),p:Math.round(+x.p||0),q:Math.max(1,Math.round(+x.q||1)),st:x.st?1:0}});
     return L.length?{items:L,total:Math.round(+o.total||L.reduce(function(a,x){return a+x.p*x.q},0)),note:o.note||''}:null}
+  function say(t){var d=document.getElementById('bcOrdMsg');if(!d){d=document.createElement('div');d.id='bcOrdMsg';d.setAttribute('role','status');
+      d.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:10000;width:max-content;max-width:min(92vw,440px);box-sizing:border-box;padding:12px 16px;border-radius:12px;background:#1f2937;color:#fff;font:600 15px/1.35 system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.35);text-align:center';document.body.appendChild(d)}
+    d.textContent=t;d.hidden=false;clearTimeout(d._h);d._h=setTimeout(function(){d.hidden=true},12000)}
   function waOrder(w,ch){
     var C=window.SK_CONFIG&&SK_CONFIG.firebase;if(!C||navigator.webdriver||!/(^|\.)bestcomp\.kg$/.test(location.hostname)||/bot|crawl|spider|headless|lighthouse/i.test(navigator.userAgent||''))return '';
     var o=waItems(w);if(!o)return '';
     var key=o.items.map(function(x){return x.n+'|'+x.p+'|'+x.q}).join(';'),h=0;for(var i=0;i<key.length;i++)h=(h*31+key.charCodeAt(i))|0;key='k'+h;
     var M={};try{M=JSON.parse(localStorage.getItem('bc_waord')||'{}')||{}}catch(e){}
     var T=Date.now();for(var k in M)if(!M[k]||T-M[k].t>864e5)delete M[k];
-    var num=function(id){return 'С-'+id.slice(-5).toUpperCase()};if(M[key])return num(M[key].id);
-    var AB='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789',id='',R=new Uint8Array(20);crypto.getRandomValues(R);for(i=0;i<20;i++)id+=AB[R[i]%62];
+    var num=function(id){return 'С-'+id.slice(-5).toUpperCase()};if(M[key]&&M[key].ok)return num(M[key].id);
+    // номер уже показан, но база запись не подтвердила — отправляем ещё раз с тем же номером
+    var old=M[key];
+    var AB='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789',id='',R=new Uint8Array(20);crypto.getRandomValues(R);for(i=0;i<20;i++)id+=AB[R[i]%62];if(old)id=old.id;
     var save=function(){try{localStorage.setItem('bc_waord',JSON.stringify(M))}catch(e){}};M[key]={id:id,t:T};save();
     var who={};try{who=JSON.parse(localStorage.getItem('bc_who')||'{}')||{}}catch(e){}
     var S=function(v){return{stringValue:String(v)}},I=function(v){return{integerValue:String(v)}};
     var c='Нажал «'+(ch==='tg'?'Telegram':'Заказать в WhatsApp')+'» на сайте. '+(o.note?o.note+' ':'')+'Страница: '+location.pathname;
     var f={name:S(String(who.n||'').slice(0,80)),phone:S(String(who.p||'').replace(/\D/g,'').length>=9?String(who.p).slice(0,30):(ch==='tg'?'в Telegram':'в WhatsApp')),comment:S(c.slice(0,500)),total:I(o.total),st:S('new'),
       items:{arrayValue:{values:o.items.map(function(x){return{mapValue:{fields:{n:S(x.n),p:I(x.p),q:I(x.q),st:I(x.st)}}}})}}};
-    var back=function(){delete M[key];save()};
+    var no=num(id),mark=function(){try{M=JSON.parse(localStorage.getItem('bc_waord')||'{}')||{}}catch(e){}M[key]={id:id,t:T,ok:1};save();if(ch!=='tg')say('Заказ '+no+' записан. Отправьте сообщение в WhatsApp, и мы ответим.')};
+    // три пути по очереди: прямо в базу, через сервер консультанта, через библиотеку Firebase (что-то из этого может блокировать браузер клиента)
     // keepalive: запись уходит, даже если телефон сразу переключился в WhatsApp
-    fetch('https://firestore.googleapis.com/v1/projects/'+C.projectId+'/databases/(default)/documents:commit?key='+C.apiKey,{method:'POST',keepalive:true,headers:{'Content-Type':'text/plain'},
-      body:JSON.stringify({writes:[{update:{name:'projects/'+C.projectId+'/databases/(default)/documents/siteorders/'+id,fields:f},updateTransforms:[{fieldPath:'at',setToServerValue:'REQUEST_TIME'}],currentDocument:{exists:false}}]})})
-      .then(function(r){if(!r.ok)back()}).catch(back);
-    return num(id)}
+    var why=[],go=function(u,b){var a=window.AbortController?new AbortController():null,tm=a&&setTimeout(function(){a.abort()},9000);
+      return fetch(u,{method:'POST',keepalive:true,headers:{'Content-Type':'text/plain'},body:JSON.stringify(b),signal:a?a.signal:undefined}).then(function(r){clearTimeout(tm);if(!r.ok&&r.status!==409)throw r.status},function(e){clearTimeout(tm);throw 'сеть'})};
+    go('https://firestore.googleapis.com/v1/projects/'+C.projectId+'/databases/(default)/documents:commit?key='+C.apiKey,
+      {writes:[{update:{name:'projects/'+C.projectId+'/databases/(default)/documents/siteorders/'+id,fields:f},updateTransforms:[{fieldPath:'at',setToServerValue:'REQUEST_TIME'}],currentDocument:{exists:false}}]})
+      .catch(function(e){why.push(e);if(!SK_CONFIG.ai)throw e;return go(SK_CONFIG.ai+'/order',{id:id,name:f.name.stringValue,phone:f.phone.stringValue,comment:f.comment.stringValue,items:o.items,total:o.total,why:String(e)})})
+      .catch(function(e){why.push(e);if(!window.firebase)throw 'нет';if(!firebase.apps.length)firebase.initializeApp(C);
+        return firebase.firestore().collection('siteorders').doc(id).set({at:firebase.firestore.FieldValue.serverTimestamp(),name:f.name.stringValue,phone:f.phone.stringValue,comment:f.comment.stringValue,items:o.items,total:o.total,st:'new'}).catch(function(x){throw x&&x.code||'ошибка'})})
+      .then(mark,function(e){why.push(e);console.warn('waorder',why);if(!old)say('Заказ '+no+' не записался на сайте (код: '+why.join(', ')+'). Отправьте сообщение, менеджер примет заказ.')});
+    return no}
   document.addEventListener('click',function(e){if(!e.isTrusted)return;var a=e.target.closest&&e.target.closest('a');if(!a)return;var tg=a.matches('[data-tg]'),w=tg?a.previousElementSibling:a;
     if(!w||!w.matches||!w.matches('a[href*="wa.me/996707198806"]'))return;
     try{var no=waOrder(w,tg?'tg':'wa');if(!no)return;var was=w.getAttribute('href'),u=new URL(was,location.href),t=u.searchParams.get('text')||'';

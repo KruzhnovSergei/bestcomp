@@ -97,6 +97,20 @@ async function tgOrder(env, b, who) {
 }
 // нажатия кнопок заказа: пишутся в тот же журнал (aichats) как отметка без вопроса и ответа, turn = -1
 const CLICKS = { wa: 'нажал WhatsApp', tg: 'нажал Telegram', form: 'открыл заявку', order: 'отправил заявку', cfg: 'открыл конфигуратор' };
+async function saveOrder(env, b, ip) {
+  const P = env.FS_PROJECT, K = env.FS_API_KEY || FS_WEB_KEY, T = (x, n) => String(x == null ? '' : x).slice(0, n), N = x => Math.max(0, Math.round(+x || 0));
+  const id = String(b.id || ''), items = (Array.isArray(b.items) ? b.items : []).slice(0, 100).filter(x => x && x.n).map(x => ({ n: T(x.n, 300), p: N(x.p), q: Math.max(1, N(x.q)), st: x.st ? 1 : 0 }));
+  if (!P || !K || !/^[A-Za-z0-9]{20}$/.test(id) || !items.length || T(b.phone, 30).length < 6) return 400;
+  try {
+    const day = new Date(Date.now() + 6 * 3600e3).toISOString().slice(0, 10);
+    if (env.LIM && await env.LIM.get(env.LIM.idFromName('global')).hit(day, [['waall', 500], ['wa:' + await sha(ip), 30]])) return 429;
+    const rec = { name: T(b.name, 80), phone: T(b.phone, 30), comment: T(b.comment, 500), items, total: N(b.total), st: 'new' };
+    const r = await fetch(`https://firestore.googleapis.com/v1/projects/${P}/databases/(default)/documents:commit?key=${K}`, { method: 'POST', headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ writes: [{ update: { name: `projects/${P}/databases/(default)/documents/siteorders/${id}`, fields: Object.fromEntries(Object.entries(rec).map(([k, x]) => [k, fv(x)])) }, updateTransforms: [{ fieldPath: 'at', setToServerValue: 'REQUEST_TIME' }], currentDocument: { exists: false } }] }) });
+    console.log('order', id, r.status, 'браузер:', T(b.why, 40), r.ok ? '' : (await r.text()).slice(0, 200));
+    return r.ok || r.status === 409 ? 200 : 502;
+  } catch (e) { console.log('order error', String(e && e.message || e)); return 502; }
+}
 async function saveClick(env, cid, what, page) {
   const P = env.FS_PROJECT, K = env.FS_API_KEY || FS_WEB_KEY; if (!P || !K) return;
   const rec = { cid, page, turn: -1, q: '', a: '', total: 0, parts: [], cards: [], flags: [what], steps: 'клик', model: '', cfg: '' };
@@ -172,6 +186,11 @@ export default {
         if (!over) ctx.waitUntil(tgOrder(env, b, whoOf(req, b)));
       }
       return json({ ok: true }, 200, h);
+    }
+    if (req.method === 'POST' && url.pathname === '/order') { // запасной путь для заказа с кнопки WhatsApp/Telegram: браузер клиента не смог записать его в базу сам
+      let b = {}; try { b = JSON.parse(await req.text()); } catch (e) {}
+      const r = await saveOrder(env, b, req.headers.get('cf-connecting-ip') || '');
+      return json({ ok: r === 200 }, r, h);
     }
     if (req.method === 'POST' && url.pathname === '/click') { // клиент консультанта нажал кнопку заказа — отметка в журнале разговоров
       let b = {}; try { b = JSON.parse(await req.text()); } catch (e) {}
