@@ -301,7 +301,7 @@
   let hitCat=null;
   function renderChips(){const box=$('chips');
     if(cat>=0){box.hidden=false;box.innerHTML=`<button data-c="-1" aria-pressed="false">‹ Все разделы</button><b>${esc(CATS[cat])}</b>`;return}
-    const L=q&&hitCat?[...hitCat.entries()].sort((a,b)=>b[1]-a[1]).slice(0,5):[];box.hidden=L.length<2;
+    const L=q&&hitCat?[...hitCat.entries()].slice(0,5):[];box.hidden=L.length<2;
     box.innerHTML=box.hidden?'':L.map(([c,k])=>`<button data-c="${c}" aria-pressed="false">${esc(CATS[c])}<span>${NF.format(k)}</span></button>`).join('')}
   function renderCats(){
     const all=[['Все товары',ITEMS.length,-1],...CATS.map((n,i)=>[n,CNT[i]||0,i]).filter(x=>x[1]>0)];
