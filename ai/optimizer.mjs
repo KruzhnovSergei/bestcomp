@@ -74,6 +74,7 @@ export function autoBuild(cat, o) {
   const RAM = {};
   for (const x of S('ram')) {
     const f = x.f, opts = [];
+    if (+o.ram_mhz && f.mhz < +o.ram_mhz) continue; // клиент назвал частоту памяти
     if (o.ram_ddr && f.ddr !== o.ram_ddr) continue; // клиент просил конкретный тип памяти (DDR5) — платы под другой тип отпадут сами (для них не будет памяти)
     if (f.sticks >= 2 && f.gb >= ramGb) opts.push(1);
     if (f.sticks === 1 && f.gb * 2 >= ramGb) opts.push(2);
@@ -92,7 +93,7 @@ export function autoBuild(cat, o) {
   // к видеокарте от ~150 Вт (RTX 2060 и мощнее) — только корпус с вентиляторами (учитывается сразу в цене, а не «если останутся деньги»)
   const caseFanFor = {}; for (const ff of ['ITX', 'mATX', 'ATX', 'E-ATX', '']) caseFanFor[ff] = cheapest(cases, x => hasFans(x.n) && !C.blocks('case', x.f, { mb: { f: { ff } } }));
   // блоки питания по мощности
-  const psus = S('psu').filter(x => !good || x.f.cert);
+  const psus = S('psu').filter(x => (!good || x.f.cert) && !(+o.psu_w && x.f.w < +o.psu_w)); // psu_w — мощность, которую назвал клиент
   const psuFor = (w, cert) => cheapest(psus, x => x.f.w >= w && (!cert || x.f.cert));
 
   // процессоры и видеокарты — по одной (самой выгодной) позиции каждой модели
@@ -163,7 +164,7 @@ export function autoBuild(cat, o) {
     // (было: Cyberpunk в 2K за 150 000 — сборка 129 590 с 16 ГБ, 20 000 не потрачены)
     if (P.ram && left >= 100000 && /^(gaming|aaa|render3d)$/.test(o.profile || 'gaming') && !(+o.ram_gb) && (P.ram.f.gb || 0) * best.ramQ < 32) {
       const pl = /^AM/i.test(P.mb.f.socket || '') ? 'amd' : 'intel'; let r32 = null;
-      for (const x of S('ram')) { const f = x.f; if (f.ddr !== P.mb.f.ddr || (f.only && f.only !== pl) || (o.ram_ddr && f.ddr !== o.ram_ddr)) continue;
+      for (const x of S('ram')) { const f = x.f; if (f.ddr !== P.mb.f.ddr || (+o.ram_mhz && f.mhz < +o.ram_mhz) || (f.only && f.only !== pl) || (o.ram_ddr && f.ddr !== o.ram_ddr)) continue;
         const q = f.sticks >= 2 && f.gb >= 32 ? 1 : f.sticks === 1 && f.gb * 2 >= 32 ? 2 : 0; if (!q || (P.mb.f.ramSlots && f.sticks * q > P.mb.f.ramSlots)) continue;
         const cost = x.p * q; if (!r32 || cost < r32.cost) r32 = { x, q, cost }; }
       const d = r32 ? r32.cost - P.ram.p * best.ramQ : Infinity;
