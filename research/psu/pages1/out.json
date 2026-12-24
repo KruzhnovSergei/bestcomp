@@ -1,0 +1,2284 @@
+{
+ "aoc": [
+  {
+   "u": "https://www.aocbuild.com/psu/",
+   "imgs": [],
+   "st": 200,
+   "t": "AOC ATX 3.1 RGB Fully Modular 80+ Power Supply",
+   "links": [
+    [
+     "https://www.aocbuild.com/psu/",
+     "PSU"
+    ],
+    [
+     "https://www.aocbuild.com/psu/97.html",
+     "GA 850"
+    ],
+    [
+     "https://www.aocbuild.com/psu/96.html",
+     "GA 750"
+    ],
+    [
+     "https://www.aocbuild.com/psu/95.html",
+     "GA 650"
+    ],
+    [
+     "https://www.aocbuild.com/psu/94.html",
+     "BA 650"
+    ],
+    [
+     "https://www.aocbuild.com/psu/93.html",
+     "BA 500"
+    ],
+    [
+     "https://www.aocbuild.com/psu/92.html",
+     "BA 350"
+    ],
+    [
+     "https://www.aocbuild.com/psu/91.html",
+     "BA 300"
+    ],
+    [
+     "https://www.aocbuild.com/psu/90.html",
+     "BA 250"
+    ],
+    [
+     "https://www.aocbuild.com/psu/89.html",
+     "BA 230"
+    ],
+    [
+     "https://www.aocbuild.com/psu/61.html",
+     "GA650R 650W RGB ATX Power Supply"
+    ],
+    [
+     "https://www.aocbuild.com/psu/60.html",
+     "GA750R 750W RGB ATX 3.1 Power Supply"
+    ],
+    [
+     "https://www.aocbuild.com/psu/59.html",
+     "GA1050R 1050W RGB ATX 3.1 Power Supply"
+    ]
+   ]
+  },
+  {
+   "u": "https://www.aocbuild.com/psu/97.html",
+   "name": "GA 850",
+   "imgs": [
+    [
+     "aoc_0.jpg",
+     1000,
+     1000,
+     "https://www.aocbuild.com/static/upload/image/20250329/1743215358422016.png"
+    ],
+    [
+     "aoc_1.jpg",
+     500,
+     500,
+     "https://www.aocbuild.com/runtime/image/w500px_h500px_1743215358422016.png"
+    ],
+    [
+     "aoc_2.jpg",
+     1000,
+     1000,
+     "https://www.aocbuild.com/static/upload/image/20250329/1743215372974347.png"
+    ],
+    [
+     "aoc_3.jpg",
+     500,
+     500,
+     "https://www.aocbuild.com/runtime/image/w500px_h500px_1743215372974347.png"
+    ],
+    [
+     "aoc_4.jpg",
+     1000,
+     1000,
+     "https://www.aocbuild.com/static/upload/image/20250329/1743215372609021.png"
+    ]
+   ],
+   "st": 200,
+   "t": "GA 850-AOC ATX 3.1 RGB Fully Modular 80+ Power Supply",
+   "cand": 48
+  },
+  {
+   "u": "https://www.aocbuild.com/psu/96.html",
+   "name": "GA 750",
+   "imgs": [
+    [
+     "aoc_5.jpg",
+     1000,
+     1000,
+     "https://www.aocbuild.com/static/upload/image/20250329/1743215685535601.png"
+    ],
+    [
+     "aoc_6.jpg",
+     500,
+     500,
+     "https://www.aocbuild.com/runtime/image/w500px_h500px_1743215685535601.png"
+    ],
+    [
+     "aoc_7.jpg",
+     1000,
+     1000,
+     "https://www.aocbuild.com/static/upload/image/20250322/1742602696913255.png"
+    ],
+    [
+     "aoc_8.jpg",
+     500,
+     500,
+     "https://www.aocbuild.com/runtime/image/w500px_h500px_1742602696913255.png"
+    ],
+    [
+     "aoc_9.jpg",
+     1000,
+     1000,
+     "https://www.aocbuild.com/static/upload/image/20250329/1743215699505146.png"
+    ]
+   ],
+   "st": 200,
+   "t": "GA 750-AOC ATX 3.1 RGB Fully Modular 80+ Power Supply",
+   "cand": 59
+  },
+  {
+   "u": "https://www.aocbuild.com/psu/95.html",
+   "name": "GA 650",
+   "imgs": [
+    [
+     "aoc_10.jpg",
+     500,
+     500,
+     "https://www.aocbuild.com/runtime/image/w500px_h500px_1743215798573393.png"
+    ],
+    [
+     "aoc_11.jpg",
+     1000,
+     1000,
+     "https://www.aocbuild.com/static/upload/image/20250329/1743215811191456.png"
+    ],
+    [
+     "aoc_12.jpg",
+     500,
+     500,
+     "https://www.aocbuild.com/runtime/image/w500px_h500px_1743215811598275.png"
+    ],
+    [
+     "aoc_13.jpg",
+     1000,
+     1000,
+     "https://www.aocbuild.com/static/upload/image/20250322/1742602697567910.png"
+    ],
+    [
+     "aoc_14.jpg",
+     500,
+     500,
+     "https://www.aocbuild.com/runtime/image/w500px_h500px_1742602697567910.png"
+    ]
+   ],
+   "st": 200,
+   "t": "GA 650-AOC ATX 3.1 RGB Fully Modular 80+ Power Supply",
+   "cand": 47
+  },
+  {
+   "u": "https://www.aocbuild.com/psu/94.html",
+   "name": "BA 650",
+   "imgs": [
+    [
+     "aoc_15.jpg",
+     1000,
+     1000,
+     "https://www.aocbuild.com/static/upload/image/20250321/1742549149675910.png"
+    ],
+    [
+     "aoc_16.jpg",
+     500,
+     500,
+     "https://www.aocbuild.com/runtime/image/w500px_h500px_1742549149675910.png"
+    ],
+    [
+     "aoc_17.jpg",
+     1000,
+     1000,
+     "https://www.aocbuild.com/static/upload/image/20250321/1742548655712857.png"
+    ],
+    [
+     "aoc_18.jpg",
+     500,
+     500,
+     "https://www.aocbuild.com/runtime/image/w500px_h500px_1742548655712857.png"
+    ],
+    [
+     "aoc_19.jpg",
+     1000,
+     1000,
+     "https://www.aocbuild.com/static/upload/image/20250321/1742548654943093.png"
+    ]
+   ],
+   "st": 200,
+   "t": "BA 650-AOC ATX 3.1 RGB Fully Modular 80+ Power Supply",
+   "cand": 47
+  },
+  {
+   "u": "https://www.aocbuild.com/psu/93.html",
+   "name": "BA 500",
+   "imgs": [
+    [
+     "aoc_20.jpg",
+     1000,
+     1000,
+     "https://www.aocbuild.com/static/upload/image/20250321/1742548890714462.png"
+    ],
+    [
+     "aoc_21.jpg",
+     500,
+     500,
+     "https://www.aocbuild.com/runtime/image/w500px_h500px_1742548890714462.png"
+    ],
+    [
+     "aoc_22.jpg",
+     500,
+     500,
+     "https://www.aocbuild.com/runtime/image/w500px_h500px_1742548654943093.png"
+    ],
+    [
+     "aoc_23.jpg",
+     1000,
+     1000,
+     "https://www.aocbuild.com/static/upload/image/20250321/1742548659348093.png"
+    ],
+    [
+     "aoc_24.jpg",
+     500,
+     500,
+     "https://www.aocbuild.com/runtime/image/w500px_h500px_1742548659348093.png"
+    ]
+   ],
+   "st": 200,
+   "t": "BA 500-AOC ATX 3.1 RGB Fully Modular 80+ Power Supply",
+   "cand": 47
+  },
+  {
+   "u": "https://www.aocbuild.com/psu/92.html",
+   "name": "BA 350",
+   "imgs": [
+    [
+     "aoc_25.jpg",
+     1000,
+     1000,
+     "https://www.aocbuild.com/static/upload/image/20250419/1745049293144466.png"
+    ],
+    [
+     "aoc_26.jpg",
+     500,
+     500,
+     "https://www.aocbuild.com/runtime/image/w500px_h500px_1745049293144466.png"
+    ],
+    [
+     "aoc_27.jpg",
+     1000,
+     1000,
+     "https://www.aocbuild.com/static/upload/image/20250419/1745049293148221.png"
+    ],
+    [
+     "aoc_28.jpg",
+     500,
+     500,
+     "https://www.aocbuild.com/runtime/image/w500px_h500px_1745049293148221.png"
+    ],
+    [
+     "aoc_29.jpg",
+     1000,
+     1000,
+     "https://www.aocbuild.com/static/upload/image/20250419/1745049294229147.png"
+    ]
+   ],
+   "st": 200,
+   "t": "BA 350-AOC ATX 3.1 RGB Fully Modular 80+ Power Supply",
+   "cand": 45
+  },
+  {
+   "u": "https://www.aocbuild.com/psu/91.html",
+   "name": "BA 300",
+   "imgs": [
+    [
+     "aoc_30.jpg",
+     1000,
+     1000,
+     "https://www.aocbuild.com/static/upload/image/20250321/1742548267656314.png"
+    ],
+    [
+     "aoc_31.jpg",
+     500,
+     500,
+     "https://www.aocbuild.com/runtime/image/w500px_h500px_1742548267656314.png"
+    ],
+    [
+     "aoc_32.jpg",
+     1000,
+     1000,
+     "https://www.aocbuild.com/static/upload/image/20250321/1742547052411906.png"
+    ],
+    [
+     "aoc_33.jpg",
+     500,
+     500,
+     "https://www.aocbuild.com/runtime/image/w500px_h500px_1742547052411906.png"
+    ],
+    [
+     "aoc_34.jpg",
+     1000,
+     1000,
+     "https://www.aocbuild.com/static/upload/image/20250321/1742547056237209.png"
+    ]
+   ],
+   "st": 200,
+   "t": "BA 300-AOC ATX 3.1 RGB Fully Modular 80+ Power Supply",
+   "cand": 45
+  },
+  {
+   "u": "https://www.aocbuild.com/psu/90.html",
+   "name": "BA 250",
+   "imgs": [
+    [
+     "aoc_35.jpg",
+     1000,
+     1000,
+     "https://www.aocbuild.com/static/upload/image/20250414/1744610989807020.png"
+    ],
+    [
+     "aoc_36.jpg",
+     500,
+     500,
+     "https://www.aocbuild.com/runtime/image/w500px_h500px_1744610989807020.png"
+    ],
+    [
+     "aoc_37.jpg",
+     1000,
+     1000,
+     "https://www.aocbuild.com/static/upload/image/20250414/1744610996105791.png"
+    ],
+    [
+     "aoc_38.jpg",
+     500,
+     500,
+     "https://www.aocbuild.com/runtime/image/w500px_h500px_1744610996105791.png"
+    ],
+    [
+     "aoc_39.jpg",
+     1000,
+     1000,
+     "https://www.aocbuild.com/static/upload/image/20250321/1742547056891064.png"
+    ]
+   ],
+   "st": 200,
+   "t": "BA 250-AOC ATX 3.1 RGB Fully Modular 80+ Power Supply",
+   "cand": 45
+  },
+  {
+   "u": "https://www.aocbuild.com/psu/89.html",
+   "name": "BA 230",
+   "imgs": [
+    [
+     "aoc_40.jpg",
+     1000,
+     1000,
+     "https://www.aocbuild.com/static/upload/image/20250321/1742547044740079.png"
+    ],
+    [
+     "aoc_41.jpg",
+     500,
+     500,
+     "https://www.aocbuild.com/runtime/image/w500px_h500px_1742547044740079.png"
+    ],
+    [
+     "aoc_42.jpg",
+     500,
+     500,
+     "https://www.aocbuild.com/runtime/image/w500px_h500px_1742547056237209.png"
+    ],
+    [
+     "aoc_43.jpg",
+     500,
+     500,
+     "https://www.aocbuild.com/runtime/image/w500px_h500px_1742547056891064.png"
+    ],
+    [
+     "aoc_44.jpg",
+     1000,
+     1000,
+     "https://www.aocbuild.com/static/upload/image/20250321/1742547058673032.png"
+    ]
+   ],
+   "st": 200,
+   "t": "BA 230-AOC ATX 3.1 RGB Fully Modular 80+ Power Supply",
+   "cand": 45
+  },
+  {
+   "u": "https://www.aocbuild.com/psu/61.html",
+   "name": "GA650R 650W RGB ATX Power Supply",
+   "imgs": [
+    [
+     "aoc_45.jpg",
+     1000,
+     1000,
+     "https://www.aocbuild.com/static/upload/image/20250322/1742626392203596.png"
+    ],
+    [
+     "aoc_46.jpg",
+     500,
+     500,
+     "https://www.aocbuild.com/runtime/image/w500px_h500px_1742626392203596.png"
+    ],
+    [
+     "aoc_47.jpg",
+     1000,
+     1000,
+     "https://www.aocbuild.com/static/upload/image/20250322/1742626404535669.png"
+    ],
+    [
+     "aoc_48.jpg",
+     500,
+     500,
+     "https://www.aocbuild.com/runtime/image/w500px_h500px_1742626404535669.png"
+    ],
+    [
+     "aoc_49.jpg",
+     1000,
+     1000,
+     "https://www.aocbuild.com/static/upload/image/20250314/1741916419923260.png"
+    ]
+   ],
+   "st": 200,
+   "t": "GA650R-AOC ATX 3.1 RGB Fully Modular 80+ Power Supply",
+   "cand": 64
+  },
+  {
+   "u": "https://www.aocbuild.com/psu/60.html",
+   "name": "GA750R 750W RGB ATX 3.1 Power Supply",
+   "imgs": [
+    [
+     "aoc_50.jpg",
+     1000,
+     1000,
+     "https://www.aocbuild.com/static/upload/image/20250322/1742626440288429.png"
+    ],
+    [
+     "aoc_51.jpg",
+     500,
+     500,
+     "https://www.aocbuild.com/runtime/image/w500px_h500px_1742626440288429.png"
+    ],
+    [
+     "aoc_52.jpg",
+     1000,
+     1000,
+     "https://www.aocbuild.com/static/upload/image/20250322/1742626451536505.png"
+    ],
+    [
+     "aoc_53.jpg",
+     500,
+     500,
+     "https://www.aocbuild.com/runtime/image/w500px_h500px_1741916419923260.png"
+    ],
+    [
+     "aoc_54.jpg",
+     1000,
+     1000,
+     "https://www.aocbuild.com/static/upload/image/20250321/1742542592339575.png"
+    ]
+   ],
+   "st": 200,
+   "t": "GA750R-AOC ATX 3.1 RGB Fully Modular 80+ Power Supply",
+   "cand": 68
+  },
+  {
+   "u": "https://www.aocbuild.com/psu/59.html",
+   "name": "GA1050R 1050W RGB ATX 3.1 Power Supply",
+   "imgs": [
+    [
+     "aoc_55.jpg",
+     1000,
+     1000,
+     "https://www.aocbuild.com/static/upload/image/20250321/1742542638408073.png"
+    ],
+    [
+     "aoc_56.jpg",
+     500,
+     500,
+     "https://www.aocbuild.com/runtime/image/w500px_h500px_1742542638408073.png"
+    ],
+    [
+     "aoc_57.jpg",
+     1000,
+     1000,
+     "https://www.aocbuild.com/static/upload/image/20250321/1742542657950514.png"
+    ],
+    [
+     "aoc_58.jpg",
+     500,
+     500,
+     "https://www.aocbuild.com/runtime/image/w500px_h500px_1742542657950514.png"
+    ],
+    [
+     "aoc_59.jpg",
+     1000,
+     1000,
+     "https://www.aocbuild.com/static/upload/image/20250322/1742626498319563.png"
+    ]
+   ],
+   "st": 200,
+   "t": "1050W 80+ Certified ATX 3.1 Power Supply with ARGB Fan and Comprehensive Safety Features",
+   "cand": 60
+  }
+ ],
+ "jl": [
+  {
+   "u": "https://www.nextstore.com.kw/jungle-leopard-bpm850-reformation-80plus-bronze-atx12v-v3-1-850w-power-supply.html",
+   "imgs": [],
+   "st": 403
+  },
+  {
+   "u": "https://powerelectronics.ae/product/jungle-leopard-bpm850-850w-80-power-supply-high-efficiency-psu",
+   "imgs": [],
+   "st": "fetch failed"
+  }
+ ],
+ "pfd": [
+  {
+   "u": "https://deepcool.com/products/PowerSupplyUnits/powersupplyunits/PF750D-230V-Power-Supply-Unit/2021/15134.shtml",
+   "imgs": [
+    [
+     "pfd_0.jpg",
+     1920,
+     3534,
+     "https://cdn.deepcool.com/Design/homepage/mainbg.jpg?auto=format,compress&q=90"
+    ],
+    [
+     "pfd_1.jpg",
+     608,
+     760,
+     "https://cdn.deepcool.com/public/ProductFile/DEEPCOOL/PowerSupplyUnits/PF750/Gallery/608X760/01.jpg?auto=format,compress&q=90"
+    ],
+    [
+     "pfd_2.jpg",
+     800,
+     800,
+     "https://cdn.deepcool.com/public/ProductFile/DEEPCOOL/PowerSupplyUnits/PF750/Gallery/800X800/01.jpg?auto=format,compress&q=90"
+    ],
+    [
+     "pfd_3.jpg",
+     608,
+     760,
+     "https://cdn.deepcool.com/public/ProductFile/DEEPCOOL/PowerSupplyUnits/PF750/Gallery/608X760/02.jpg?auto=format,compress&q=90"
+    ],
+    [
+     "pfd_4.jpg",
+     800,
+     800,
+     "https://cdn.deepcool.com/public/ProductFile/DEEPCOOL/PowerSupplyUnits/PF750/Gallery/800X800/02.jpg?auto=format,compress&q=90"
+    ],
+    [
+     "pfd_5.jpg",
+     608,
+     760,
+     "https://cdn.deepcool.com/public/ProductFile/DEEPCOOL/PowerSupplyUnits/PF750/Gallery/608X760/04.jpg?auto=format,compress&q=90"
+    ]
+   ],
+   "st": 200,
+   "t": "PF750 - DeepCool",
+   "cand": 93
+  },
+  {
+   "u": "https://deepcool.com/products/PowerSupplyUnits/powersupplyunits/PF700D-230V-Power-Supply-Unit/2021/15136.shtml",
+   "imgs": [
+    [
+     "pfd_6.jpg",
+     800,
+     800,
+     "https://cdn.deepcool.com/public/ProductFile/DEEPCOOL/PowerSupplyUnits/PF700/Gallery/800X800/04.jpg?auto=format,compress&q=90"
+    ],
+    [
+     "pfd_7.jpg",
+     608,
+     760,
+     "https://cdn.deepcool.com/public/ProductFile/DEEPCOOL/PowerSupplyUnits/PF700/Gallery/608X760/05.jpg?auto=format,compress&q=90"
+    ],
+    [
+     "pfd_8.jpg",
+     800,
+     800,
+     "https://cdn.deepcool.com/public/ProductFile/DEEPCOOL/PowerSupplyUnits/PF700/Gallery/800X800/05.jpg?auto=format,compress&q=90"
+    ],
+    [
+     "pfd_9.jpg",
+     608,
+     760,
+     "https://cdn.deepcool.com/public/ProductFile/DEEPCOOL/PowerSupplyUnits/PF700/Gallery/608X760/06.jpg?auto=format,compress&q=90"
+    ],
+    [
+     "pfd_10.jpg",
+     800,
+     800,
+     "https://cdn.deepcool.com/public/ProductFile/DEEPCOOL/PowerSupplyUnits/PF700/Gallery/800X800/06.jpg?auto=format,compress&q=90"
+    ],
+    [
+     "pfd_11.jpg",
+     1280,
+     891,
+     "https://cdn.deepcool.com/public/ProductFile/DEEPCOOL/PowerSupplyUnits/PF750/Overview/01_01.jpg?auto=format,compress&q=90"
+    ]
+   ],
+   "st": 200,
+   "t": "PF700 - DeepCool",
+   "cand": 93
+  },
+  {
+   "u": "https://deepcool.com/products/PowerSupplyUnits/powersupplyunits/PF650D-230V-Power-Supply-Unit/2021/15137.shtml",
+   "imgs": [
+    [
+     "pfd_12.jpg",
+     800,
+     800,
+     "https://cdn.deepcool.com/public/ProductFile/DEEPCOOL/PowerSupplyUnits/PF650/Gallery/800X800/06.jpg?auto=format,compress&q=90"
+    ],
+    [
+     "pfd_13.jpg",
+     1280,
+     891,
+     "https://cdn.deepcool.com/public/ProductFile/DEEPCOOL/PowerSupplyUnits/PF750/Overview/01_02.png?auto=format,compress&q=90"
+    ],
+    [
+     "pfd_14.jpg",
+     960,
+     748,
+     "https://cdn.deepcool.com/public/ProductFile/DEEPCOOL/PowerSupplyUnits/PF750/Overview/05_01.jpg?auto=format,compress&q=90"
+    ],
+    [
+     "pfd_15.jpg",
+     960,
+     748,
+     "https://cdn.deepcool.com/public/ProductFile/DEEPCOOL/PowerSupplyUnits/PF750/Overview/05_02.jpg?auto=format,compress&q=90"
+    ],
+    [
+     "pfd_16.jpg",
+     1440,
+     850,
+     "https://deepcool.com/public/ProductFile/DEEPCOOL/PowerSupplyUnits/PF650/Gallery/1440X850/01.jpg"
+    ],
+    [
+     "pfd_17.jpg",
+     365,
+     365,
+     "https://cdn.deepcool.com/public/ProductFile/DEEPCOOL/PowerSupplyUnits/PF650/Gallery/365X365/01.jpg?auto=format,compress&q=90"
+    ]
+   ],
+   "st": 200,
+   "t": "PF650 - DeepCool",
+   "cand": 93
+  },
+  {
+   "u": "https://deepcool.com/products/PowerSupplyUnits/powersupplyunits/PF600D-230V-Power-Supply-Unit/2021/15138.shtml",
+   "imgs": [
+    [
+     "pfd_18.jpg",
+     608,
+     760,
+     "https://cdn.deepcool.com/public/ProductFile/DEEPCOOL/PowerSupplyUnits/PF600/Gallery/608X760/06.jpg?auto=format,compress&q=90"
+    ],
+    [
+     "pfd_19.jpg",
+     1440,
+     850,
+     "https://deepcool.com/public/ProductFile/DEEPCOOL/PowerSupplyUnits/PF600/Gallery/1440X850/02.jpg"
+    ],
+    [
+     "pfd_20.jpg",
+     365,
+     365,
+     "https://cdn.deepcool.com/public/ProductFile/DEEPCOOL/PowerSupplyUnits/PF600/Gallery/365X365/02.jpg?auto=format,compress&q=90"
+    ],
+    [
+     "pfd_21.jpg",
+     1440,
+     850,
+     "https://deepcool.com/public/ProductFile/DEEPCOOL/PowerSupplyUnits/PF600/Gallery/1440X850/04.jpg"
+    ],
+    [
+     "pfd_22.jpg",
+     365,
+     365,
+     "https://cdn.deepcool.com/public/ProductFile/DEEPCOOL/PowerSupplyUnits/PF600/Gallery/365X365/04.jpg?auto=format,compress&q=90"
+    ],
+    [
+     "pfd_23.jpg",
+     1440,
+     850,
+     "https://deepcool.com/public/ProductFile/DEEPCOOL/PowerSupplyUnits/PF600/Gallery/1440X850/05.jpg"
+    ]
+   ],
+   "st": 200,
+   "t": "PF600 - DeepCool",
+   "cand": 93
+  },
+  {
+   "u": "https://deepcool.com/products/PowerSupplyUnits/powersupplyunits/PF550D-230V-Power-Supply-Unit/2021/15139.shtml",
+   "imgs": [
+    [
+     "pfd_24.jpg",
+     365,
+     365,
+     "https://cdn.deepcool.com/public/ProductFile/DEEPCOOL/PowerSupplyUnits/PF550/Gallery/365X365/05.jpg?auto=format,compress&q=90"
+    ],
+    [
+     "pfd_25.jpg",
+     1440,
+     850,
+     "https://deepcool.com/public/ProductFile/DEEPCOOL/PowerSupplyUnits/PF550/Gallery/1440X850/06.jpg"
+    ],
+    [
+     "pfd_26.jpg",
+     365,
+     365,
+     "https://cdn.deepcool.com/public/ProductFile/DEEPCOOL/PowerSupplyUnits/PF550/Gallery/365X365/06.jpg?auto=format,compress&q=90"
+    ],
+    [
+     "pfd_27.jpg",
+     1440,
+     850,
+     "https://deepcool.com/public/ProductFile/DEEPCOOL/PowerSupplyUnits/PF550/Gallery/1440X850/07.jpg"
+    ],
+    [
+     "pfd_28.jpg",
+     365,
+     365,
+     "https://cdn.deepcool.com/public/ProductFile/DEEPCOOL/PowerSupplyUnits/PF550/Gallery/365X365/07.jpg?auto=format,compress&q=90"
+    ]
+   ],
+   "st": 200,
+   "t": "PF550 - DeepCool",
+   "cand": 93
+  }
+ ],
+ "dcidx": [
+  {
+   "u": "https://www.deepcool.com/products/PowerSupplyUnits/index.shtml",
+   "imgs": [],
+   "st": 200,
+   "t": "Power Supply Units - Products -DeepCool",
+   "links": [
+    [
+     "https://www.deepcool.com/products/PowerSupplyUnits/powersupplyunits/PN1000M-ATX3.1-Modular-Power-Supply/2024/18962.shtml",
+     ""
+    ],
+    [
+     "https://www.deepcool.com/products/PowerSupplyUnits/powersupplyunits/PK700D-80-PLUS-Bronze-Power-Supply/2022/15617.shtml",
+     ""
+    ]
+   ]
+  },
+  {
+   "u": "https://www.deepcool.com/products/PowerSupplyUnits/powersupplyunits/PN1000M-ATX3.1-Modular-Power-Supply/2024/18962.shtml",
+   "name": "",
+   "imgs": [
+    [
+     "dcidx_0.jpg",
+     1920,
+     3534,
+     "https://cdn.deepcool.com/Design/homepage/mainbg.jpg?auto=format,compress&q=90"
+    ],
+    [
+     "dcidx_1.jpg",
+     608,
+     760,
+     "https://cdn.deepcool.com/public/ProductFile/DEEPCOOL/PowerSupplyUnits/PN1000M/Gallery/608X760/01.jpg?auto=format,compress&q=90"
+    ],
+    [
+     "dcidx_2.jpg",
+     800,
+     800,
+     "https://cdn.deepcool.com/public/ProductFile/DEEPCOOL/PowerSupplyUnits/PN1000M/Gallery/800X800/01.jpg?auto=format,compress&q=90"
+    ],
+    [
+     "dcidx_3.jpg",
+     608,
+     760,
+     "https://cdn.deepcool.com/public/ProductFile/DEEPCOOL/PowerSupplyUnits/PN1000M/Gallery/608X760/02.jpg?auto=format,compress&q=90"
+    ],
+    [
+     "dcidx_4.jpg",
+     800,
+     800,
+     "https://cdn.deepcool.com/public/ProductFile/DEEPCOOL/PowerSupplyUnits/PN1000M/Gallery/800X800/02.jpg?auto=format,compress&q=90"
+    ]
+   ],
+   "st": 200,
+   "t": "PN1000M - DeepCool",
+   "cand": 129
+  },
+  {
+   "u": "https://www.deepcool.com/products/PowerSupplyUnits/powersupplyunits/PK700D-80-PLUS-Bronze-Power-Supply/2022/15617.shtml",
+   "name": "",
+   "imgs": [
+    [
+     "dcidx_5.jpg",
+     608,
+     760,
+     "https://cdn.deepcool.com/public/ProductFile/DEEPCOOL/PowerSupplyUnits/PK700D/Gallery/608X760/01.jpg?auto=format,compress&q=90"
+    ],
+    [
+     "dcidx_6.jpg",
+     800,
+     800,
+     "https://cdn.deepcool.com/public/ProductFile/DEEPCOOL/PowerSupplyUnits/PK700D/Gallery/800X800/01.jpg?auto=format,compress&q=90"
+    ],
+    [
+     "dcidx_7.jpg",
+     608,
+     760,
+     "https://cdn.deepcool.com/public/ProductFile/DEEPCOOL/PowerSupplyUnits/PK700D/Gallery/608X760/03.jpg?auto=format,compress&q=90"
+    ],
+    [
+     "dcidx_8.jpg",
+     800,
+     800,
+     "https://cdn.deepcool.com/public/ProductFile/DEEPCOOL/PowerSupplyUnits/PK700D/Gallery/800X800/03.jpg?auto=format,compress&q=90"
+    ],
+    [
+     "dcidx_9.jpg",
+     608,
+     760,
+     "https://cdn.deepcool.com/public/ProductFile/DEEPCOOL/PowerSupplyUnits/PK700D/Gallery/608X760/04.jpg?auto=format,compress&q=90"
+    ]
+   ],
+   "st": 200,
+   "t": "PK700D - DeepCool",
+   "cand": 105
+  }
+ ],
+ "dcidx2": [
+  {
+   "u": "https://global.deepcool.com/products/PowerSupplyUnits/index.shtml",
+   "imgs": [],
+   "st": 200,
+   "t": "Power Supply Units - Products -DeepCool",
+   "links": [
+    [
+     "https://global.deepcool.com/products/PowerSupplyUnits/powersupplyunits/PN1000M-ATX3.1-Modular-Power-Supply/2024/18962.shtml",
+     ""
+    ],
+    [
+     "https://global.deepcool.com/products/PowerSupplyUnits/powersupplyunits/PK700D-80-PLUS-Bronze-Power-Supply/2022/15617.shtml",
+     ""
+    ],
+    [
+     "https://global.deepcool.com/products/PowerSupplyUnits/powersupplyunits/PF500D-230V-Power-Supply-Unit/2021/15140.shtml",
+     ""
+    ],
+    [
+     "https://global.deepcool.com/products/PowerSupplyUnits/powersupplyunits/PF450D-230V-Power-Supply-Unit/2021/15141.shtml",
+     ""
+    ]
+   ]
+  },
+  {
+   "u": "https://global.deepcool.com/products/PowerSupplyUnits/powersupplyunits/PN1000M-ATX3.1-Modular-Power-Supply/2024/18962.shtml",
+   "name": "",
+   "imgs": [
+    [
+     "dcidx2_0.jpg",
+     1920,
+     3534,
+     "https://cdn.deepcool.com/Design/homepage/mainbg.jpg?auto=format,compress&q=90"
+    ],
+    [
+     "dcidx2_1.jpg",
+     608,
+     760,
+     "https://cdn.deepcool.com/public/ProductFile/DEEPCOOL/PowerSupplyUnits/PN1000M/Gallery/608X760/01.jpg?auto=format,compress&q=90"
+    ],
+    [
+     "dcidx2_2.jpg",
+     800,
+     800,
+     "https://cdn.deepcool.com/public/ProductFile/DEEPCOOL/PowerSupplyUnits/PN1000M/Gallery/800X800/01.jpg?auto=format,compress&q=90"
+    ],
+    [
+     "dcidx2_3.jpg",
+     608,
+     760,
+     "https://cdn.deepcool.com/public/ProductFile/DEEPCOOL/PowerSupplyUnits/PN1000M/Gallery/608X760/02.jpg?auto=format,compress&q=90"
+    ],
+    [
+     "dcidx2_4.jpg",
+     800,
+     800,
+     "https://cdn.deepcool.com/public/ProductFile/DEEPCOOL/PowerSupplyUnits/PN1000M/Gallery/800X800/02.jpg?auto=format,compress&q=90"
+    ]
+   ],
+   "st": 200,
+   "t": "PN1000M - DeepCool",
+   "cand": 129
+  },
+  {
+   "u": "https://global.deepcool.com/products/PowerSupplyUnits/powersupplyunits/PK700D-80-PLUS-Bronze-Power-Supply/2022/15617.shtml",
+   "name": "",
+   "imgs": [
+    [
+     "dcidx2_5.jpg",
+     608,
+     760,
+     "https://cdn.deepcool.com/public/ProductFile/DEEPCOOL/PowerSupplyUnits/PK700D/Gallery/608X760/01.jpg?auto=format,compress&q=90"
+    ],
+    [
+     "dcidx2_6.jpg",
+     800,
+     800,
+     "https://cdn.deepcool.com/public/ProductFile/DEEPCOOL/PowerSupplyUnits/PK700D/Gallery/800X800/01.jpg?auto=format,compress&q=90"
+    ],
+    [
+     "dcidx2_7.jpg",
+     608,
+     760,
+     "https://cdn.deepcool.com/public/ProductFile/DEEPCOOL/PowerSupplyUnits/PK700D/Gallery/608X760/03.jpg?auto=format,compress&q=90"
+    ],
+    [
+     "dcidx2_8.jpg",
+     800,
+     800,
+     "https://cdn.deepcool.com/public/ProductFile/DEEPCOOL/PowerSupplyUnits/PK700D/Gallery/800X800/03.jpg?auto=format,compress&q=90"
+    ],
+    [
+     "dcidx2_9.jpg",
+     608,
+     760,
+     "https://cdn.deepcool.com/public/ProductFile/DEEPCOOL/PowerSupplyUnits/PK700D/Gallery/608X760/04.jpg?auto=format,compress&q=90"
+    ]
+   ],
+   "st": 200,
+   "t": "PK700D - DeepCool",
+   "cand": 105
+  },
+  {
+   "u": "https://global.deepcool.com/products/PowerSupplyUnits/powersupplyunits/PF500D-230V-Power-Supply-Unit/2021/15140.shtml",
+   "name": "",
+   "imgs": [
+    [
+     "dcidx2_10.jpg",
+     608,
+     760,
+     "https://cdn.deepcool.com/public/ProductFile/DEEPCOOL/PowerSupplyUnits/PF500/Gallery/608X760/01.jpg?auto=format,compress&q=90"
+    ],
+    [
+     "dcidx2_11.jpg",
+     800,
+     800,
+     "https://cdn.deepcool.com/public/ProductFile/DEEPCOOL/PowerSupplyUnits/PF500/Gallery/800X800/01.jpg?auto=format,compress&q=90"
+    ],
+    [
+     "dcidx2_12.jpg",
+     608,
+     760,
+     "https://cdn.deepcool.com/public/ProductFile/DEEPCOOL/PowerSupplyUnits/PF500/Gallery/608X760/02.jpg?auto=format,compress&q=90"
+    ],
+    [
+     "dcidx2_13.jpg",
+     800,
+     800,
+     "https://cdn.deepcool.com/public/ProductFile/DEEPCOOL/PowerSupplyUnits/PF500/Gallery/800X800/02.jpg?auto=format,compress&q=90"
+    ],
+    [
+     "dcidx2_14.jpg",
+     608,
+     760,
+     "https://cdn.deepcool.com/public/ProductFile/DEEPCOOL/PowerSupplyUnits/PF500/Gallery/608X760/04.jpg?auto=format,compress&q=90"
+    ]
+   ],
+   "st": 200,
+   "t": "PF500 - DeepCool",
+   "cand": 93
+  },
+  {
+   "u": "https://global.deepcool.com/products/PowerSupplyUnits/powersupplyunits/PF450D-230V-Power-Supply-Unit/2021/15141.shtml",
+   "name": "",
+   "imgs": [
+    [
+     "dcidx2_15.jpg",
+     800,
+     800,
+     "https://cdn.deepcool.com/public/ProductFile/DEEPCOOL/PowerSupplyUnits/PF450/Gallery/800X800/04.jpg?auto=format,compress&q=90"
+    ],
+    [
+     "dcidx2_16.jpg",
+     608,
+     760,
+     "https://cdn.deepcool.com/public/ProductFile/DEEPCOOL/PowerSupplyUnits/PF450/Gallery/608X760/05.jpg?auto=format,compress&q=90"
+    ],
+    [
+     "dcidx2_17.jpg",
+     3000,
+     3000,
+     "https://cdn.deepcool.com/public/ProductFile/DEEPCOOL/PowerSupplyUnits/PF450/Gallery/800X800/05.jpg?auto=format,compress&q=90"
+    ],
+    [
+     "dcidx2_18.jpg",
+     608,
+     760,
+     "https://cdn.deepcool.com/public/ProductFile/DEEPCOOL/PowerSupplyUnits/PF450/Gallery/608X760/06.jpg?auto=format,compress&q=90"
+    ],
+    [
+     "dcidx2_19.jpg",
+     4000,
+     4000,
+     "https://cdn.deepcool.com/public/ProductFile/DEEPCOOL/PowerSupplyUnits/PF450/Gallery/800X800/06.jpg?auto=format,compress&q=90"
+    ]
+   ],
+   "st": 200,
+   "t": "PF450 - DeepCool",
+   "cand": 93
+  }
+ ],
+ "pfx": [
+  {
+   "u": "https://www.jbhifi.com.au/products/deepcool-gamer-storm-pf600x-600w-80-bronze-power-supply-black",
+   "imgs": [
+    [
+     "pfx_0.jpg",
+     1000,
+     750,
+     "https://www.jbhifi.com.au/cdn/shop/files/c9a546b8adbb467fb5d00c9efaf57352.jpg?v=1767653256"
+    ],
+    [
+     "pfx_1.jpg",
+     480,
+     360,
+     "https://www.jbhifi.com.au/cdn/shop/files/c9a546b8adbb467fb5d00c9efaf57352.jpg?v=1767653256&width=480"
+    ]
+   ],
+   "st": 200,
+   "t": "Deepcool Gamer Storm PF600X 600W 80+ Bronze Power Supply - Black - JB Hi-Fi",
+   "cand": 4
+  },
+  {
+   "u": "https://www.jbhifi.com.au/products/deepcool-gamer-storm-pf500x-500w-80-bronze-power-supply-black",
+   "imgs": [
+    [
+     "pfx_2.jpg",
+     1000,
+     750,
+     "https://www.jbhifi.com.au/cdn/shop/files/e5aa07e52dd540fbbf8686a03409f943.jpg?v=1767653275"
+    ],
+    [
+     "pfx_3.jpg",
+     480,
+     360,
+     "https://www.jbhifi.com.au/cdn/shop/files/e5aa07e52dd540fbbf8686a03409f943.jpg?v=1767653275&width=480"
+    ]
+   ],
+   "st": 200,
+   "t": "Deepcool Gamer Storm PF500X 500W 80+ Bronze Power Supply - Black - JB Hi-Fi",
+   "cand": 4
+  },
+  {
+   "u": "https://jbhifi.com.au/products/deepcool-gamer-storm-pf700x-700w-80-bronze-power-supply-black",
+   "imgs": [
+    [
+     "pfx_4.jpg",
+     1000,
+     750,
+     "https://www.jbhifi.com.au/cdn/shop/files/c38e2f3d5b484ba3a4a9b1fe3ba2ab63.jpg?v=1767653237"
+    ],
+    [
+     "pfx_5.jpg",
+     480,
+     360,
+     "https://www.jbhifi.com.au/cdn/shop/files/c38e2f3d5b484ba3a4a9b1fe3ba2ab63.jpg?v=1767653237&width=480"
+    ]
+   ],
+   "st": 200,
+   "t": "Deepcool Gamer Storm PF700X 700W 80+ Bronze Power Supply - Black - JB Hi-Fi",
+   "cand": 4
+  },
+  {
+   "u": "https://www.pbtech.co.nz/product/PSUDPC0006/DEEPCOOL-Gamer-Storm-PF600x-600W-80PLUS-230V-Bronz",
+   "imgs": [],
+   "st": 403
+  }
+ ],
+ "pfl": [
+  {
+   "u": "https://arvutitark.ee/en/pc-components/power-supplies-psu/650w-deepcool-pf650l-1489266",
+   "imgs": [
+    [
+     "pfl_0.jpg",
+     600,
+     566,
+     "https://media.arvutitark.ee/T7dghNuyQeaUhYlCADLxXv3m9j4=/trim/fit-in/800x800/https%3A%2F%2Fcms.arvutitark.ee%2Fstorage%2Fmedia-hub-olev%2F2026%2F03%2F998123%2FDeepCool_GAMER_STORM_PF650L__PC_Netzteil--100156590.jpg"
+    ],
+    [
+     "pfl_1.jpg",
+     600,
+     579,
+     "https://media.arvutitark.ee/aYggLCbbET7TTbv1USH1NQvAdcg=/trim/fit-in/800x800/https%3A%2F%2Fcms.arvutitark.ee%2Fstorage%2Fmedia-hub-olev%2F2026%2F03%2F998124%2FDeepCool_GAMER_STORM_PF650L__PC_Netzteil--100156590_1.jpg"
+    ],
+    [
+     "pfl_2.jpg",
+     600,
+     600,
+     "https://media.arvutitark.ee/YYFg7nqowBACY24V66qLw-yoqi8=/trim/fit-in/800x800/https%3A%2F%2Fcms.arvutitark.ee%2Fstorage%2Fmedia-hub-olev%2F2026%2F03%2F998125%2FDeepCool_GAMER_STORM_PF650L__PC_Netzteil--100156590_2.jpg"
+    ],
+    [
+     "pfl_3.jpg",
+     600,
+     440,
+     "https://media.arvutitark.ee/ZyCQMGIaBvfWc46_G6miDyuGtBg=/trim/fit-in/800x800/https%3A%2F%2Fcms.arvutitark.ee%2Fstorage%2Fmedia-hub-olev%2F2026%2F03%2F998126%2FDeepCool_GAMER_STORM_PF650L__PC_Netzteil--100156590_3.jpg"
+    ],
+    [
+     "pfl_4.jpg",
+     600,
+     562,
+     "https://media.arvutitark.ee/7WZzJpj0c5o7F6WderLNwmtjPhk=/trim/fit-in/800x800/https%3A%2F%2Fcms.arvutitark.ee%2Fstorage%2Fmedia-hub-olev%2F2026%2F03%2F998127%2FDeepCool_GAMER_STORM_PF650L__PC_Netzteil--100156590_4.jpg"
+    ],
+    [
+     "pfl_5.jpg",
+     600,
+     584,
+     "https://media.arvutitark.ee/8FZ7RDOP6bHpqpnRNWnzVeUn48k=/trim/fit-in/800x800/https%3A%2F%2Fcms.arvutitark.ee%2Fstorage%2Fmedia-hub-olev%2F2026%2F03%2F998128%2FDeepCool_GAMER_STORM_PF650L__PC_Netzteil--100156590_5.jpg"
+    ]
+   ],
+   "st": 200,
+   "t": "DeepCool PF650L 650W Power Supply Unit - Arvutitark",
+   "cand": 956
+  }
+ ],
+ "pfv2": [
+  {
+   "u": "https://www.pbtech.co.nz/product/PSUDPC0020/DEEPCOOL-Gamer-Storm-PF750D-V2-750W-80Plus-230V-Si",
+   "imgs": [],
+   "st": 403
+  }
+ ],
+ "pk": [
+  {
+   "u": "https://deepcool.com/products/PowerSupplyUnits/powersupplyunits/PK700D-80-PLUS-Bronze-Power-Supply/2022/15618.shtml",
+   "imgs": [],
+   "st": 404
+  },
+  {
+   "u": "https://deepcool.com/products/PowerSupplyUnits/powersupplyunits/PK650D-80-PLUS-Bronze-Power-Supply/2022/15619.shtml",
+   "imgs": [
+    [
+     "pk_0.jpg",
+     1920,
+     3534,
+     "https://cdn.deepcool.com/Design/homepage/mainbg.jpg?auto=format,compress&q=90"
+    ],
+    [
+     "pk_1.jpg",
+     608,
+     760,
+     "https://cdn.deepcool.com/public/ProductFile/DEEPCOOL/PowerSupplyUnits/PK650D/Gallery/608X760/01.jpg?auto=format,compress&q=90"
+    ],
+    [
+     "pk_2.jpg",
+     800,
+     800,
+     "https://cdn.deepcool.com/public/ProductFile/DEEPCOOL/PowerSupplyUnits/PK650D/Gallery/800X800/01.jpg?auto=format,compress&q=90"
+    ],
+    [
+     "pk_3.jpg",
+     608,
+     760,
+     "https://cdn.deepcool.com/public/ProductFile/DEEPCOOL/PowerSupplyUnits/PK650D/Gallery/608X760/03.jpg?auto=format,compress&q=90"
+    ],
+    [
+     "pk_4.jpg",
+     800,
+     800,
+     "https://cdn.deepcool.com/public/ProductFile/DEEPCOOL/PowerSupplyUnits/PK650D/Gallery/800X800/03.jpg?auto=format,compress&q=90"
+    ],
+    [
+     "pk_5.jpg",
+     608,
+     760,
+     "https://cdn.deepcool.com/public/ProductFile/DEEPCOOL/PowerSupplyUnits/PK650D/Gallery/608X760/04.jpg?auto=format,compress&q=90"
+    ]
+   ],
+   "st": 200,
+   "t": "PK650D - DeepCool",
+   "cand": 105
+  },
+  {
+   "u": "https://deepcool.com/products/PowerSupplyUnits/powersupplyunits/PK600D-80-PLUS-Bronze-Power-Supply/2022/15620.shtml",
+   "imgs": [
+    [
+     "pk_6.jpg",
+     800,
+     800,
+     "https://cdn.deepcool.com/public/ProductFile/DEEPCOOL/PowerSupplyUnits/PK600D/Gallery/800X800/04.jpg?auto=format,compress&q=90"
+    ],
+    [
+     "pk_7.jpg",
+     608,
+     760,
+     "https://cdn.deepcool.com/public/ProductFile/DEEPCOOL/PowerSupplyUnits/PK600D/Gallery/608X760/05.jpg?auto=format,compress&q=90"
+    ],
+    [
+     "pk_8.jpg",
+     800,
+     800,
+     "https://cdn.deepcool.com/public/ProductFile/DEEPCOOL/PowerSupplyUnits/PK600D/Gallery/800X800/05.jpg?auto=format,compress&q=90"
+    ],
+    [
+     "pk_9.jpg",
+     608,
+     760,
+     "https://cdn.deepcool.com/public/ProductFile/DEEPCOOL/PowerSupplyUnits/PK600D/Gallery/608X760/06.jpg?auto=format,compress&q=90"
+    ],
+    [
+     "pk_10.jpg",
+     800,
+     800,
+     "https://cdn.deepcool.com/public/ProductFile/DEEPCOOL/PowerSupplyUnits/PK600D/Gallery/800X800/06.jpg?auto=format,compress&q=90"
+    ],
+    [
+     "pk_11.jpg",
+     1290,
+     891,
+     "https://cdn.deepcool.com/public/ProductFile/DEEPCOOL/PowerSupplyUnits/PK800D/Overview/01_01.jpg?auto=format,compress&q=90"
+    ]
+   ],
+   "st": 200,
+   "t": "PK600D - DeepCool",
+   "cand": 103
+  }
+ ],
+ "bx1": [
+  {
+   "u": "https://www.thermaltake.com/smart-bx1-750w.html",
+   "imgs": [],
+   "st": 404
+  },
+  {
+   "u": "https://thermaltake.com/smart-bx1-750w-dc-to-dc-version.html",
+   "imgs": [],
+   "st": 404
+  },
+  {
+   "u": "https://www.thermaltake.com/smart-bx1-850w.html",
+   "imgs": [],
+   "st": 404
+  },
+  {
+   "u": "https://www.thermaltake.com/smart-bx1-1000w.html",
+   "imgs": [],
+   "st": 404
+  },
+  {
+   "u": "https://www.komplett.no/product/1332137",
+   "imgs": [
+    [
+     "bx1_0.jpg",
+     800,
+     600,
+     "https://www.komplett.no/product-media/b2c/en-us/800/1332137.jpg"
+    ],
+    [
+     "bx1_1.jpg",
+     800,
+     600,
+     "https://www.komplett.no/product-media/b2c/en-us/800/1332137_1.jpg"
+    ],
+    [
+     "bx1_2.jpg",
+     800,
+     600,
+     "https://www.komplett.no/product-media/b2c/en-us/800/1332137_2.jpg"
+    ],
+    [
+     "bx1_3.jpg",
+     800,
+     600,
+     "https://www.komplett.no/product-media/b2c/en-us/800/1332137_3.jpg"
+    ],
+    [
+     "bx1_4.jpg",
+     800,
+     600,
+     "https://www.komplett.no/product-media/b2c/en-us/800/1332137_4.jpg"
+    ],
+    [
+     "bx1_5.jpg",
+     800,
+     600,
+     "https://www.komplett.no/product-media/b2c/en-us/800/1332137_5.jpg"
+    ]
+   ],
+   "st": 200,
+   "t": "Thermaltake Smart BX1 750W PSU | Komplett.no",
+   "cand": 19
+  }
+ ],
+ "bx1se": [
+  {
+   "u": "https://www.thermaltake.com/smart-bx1-se-550w.html",
+   "imgs": [],
+   "st": 404
+  },
+  {
+   "u": "https://www.thermaltake.com/smart-bx1-se-650w.html",
+   "imgs": [],
+   "st": 404
+  }
+ ],
+ "tr2": [
+  {
+   "u": "https://www.thermaltake.com/C_00002825.htm",
+   "imgs": [],
+   "st": 404
+  },
+  {
+   "u": "https://ru.thermaltake.com/tr2-s-650w.html",
+   "imgs": [],
+   "st": 404
+  },
+  {
+   "u": "https://in.thermaltake.com/tr2-s-ma-650w.html",
+   "imgs": [
+    [
+     "tr2_0.jpg",
+     720,
+     720,
+     "https://in.thermaltake.com/media/catalog/product/cache/cc8b24283b13da6bc2ff91682c03b54b/p/s/ps-trs-0650nnsaw-h_01.jpg"
+    ],
+    [
+     "tr2_1.jpg",
+     720,
+     720,
+     "https://in.thermaltake.com/media/catalog/product/cache/cc8b24283b13da6bc2ff91682c03b54b/p/s/ps-trs-0750nnsaw-h_04_1.jpg"
+    ],
+    [
+     "tr2_2.jpg",
+     720,
+     720,
+     "https://in.thermaltake.com/media/catalog/product/cache/cc8b24283b13da6bc2ff91682c03b54b/p/s/ps-trs-0750nnsaw-h_06_1.jpg"
+    ],
+    [
+     "tr2_3.jpg",
+     720,
+     720,
+     "https://in.thermaltake.com/media/catalog/product/cache/cc8b24283b13da6bc2ff91682c03b54b/p/s/ps-trs-0650nnsaw-h-2_01.jpg"
+    ],
+    [
+     "tr2_4.jpg",
+     720,
+     720,
+     "https://in.thermaltake.com/media/catalog/product/cache/cc8b24283b13da6bc2ff91682c03b54b/p/s/ps-trs-0650nnsaw-h-2_02.jpg"
+    ],
+    [
+     "tr2_5.jpg",
+     720,
+     720,
+     "https://in.thermaltake.com/media/catalog/product/cache/cc8b24283b13da6bc2ff91682c03b54b/p/s/ps-trs-0650nnsaw-h-2_03.jpg"
+    ]
+   ],
+   "st": 200,
+   "t": "ThermaltakeThermaltake TR2 S 650W Thermaltake",
+   "cand": 33
+  },
+  {
+   "u": "https://www.regard.ru/product/225657/blok-pitaniia-650w-thermaltake-tr2-s-ps-trs-0650npcweu-2",
+   "imgs": [
+    [
+     "tr2_6.jpg",
+     515,
+     515,
+     "https://www.regard.ru/api/photo/goods/581631.jpg"
+    ],
+    [
+     "tr2_7.jpg",
+     552,
+     484,
+     "https://www.regard.ru/_next/static/images/gift_stars-4dc69116dc6434be7d75d8325a0e5b95.png"
+    ]
+   ],
+   "st": 200,
+   "t": "Блок питания 650W Thermaltake TR2 S (PS-TRS-0650NPCWEU-2): купить в интернет магазине Регард Москва: цена, характеристики, описание, отзывы",
+   "cand": 59
+  }
+ ],
+ "tr2w": [
+  {
+   "u": "https://www.thermaltake.com/tr2-s-650w-snow.html",
+   "imgs": [],
+   "st": 404
+  },
+  {
+   "u": "https://www.thermaltake.com/tr2-s-snow-650w.html",
+   "imgs": [],
+   "st": 404
+  },
+  {
+   "u": "https://www.thermaltake.com/products/power-supply.html?cat=83",
+   "imgs": [],
+   "st": 404
+  }
+ ],
+ "lite": [
+  {
+   "u": "https://www.thermaltake.com/thermaltake-litepower-650w.html",
+   "imgs": [
+    [
+     "lite_0.jpg",
+     720,
+     720,
+     "http://thermaltake.com/cdn/shop/files/litepower650_1_0b383dfb-6b9c-4af0-a03b-9dbea49d2e82.jpg?v=1786517404"
+    ],
+    [
+     "lite_1.jpg",
+     720,
+     720,
+     "https://thermaltake.com/cdn/shop/files/litepower650_2_6b077c4f-0553-4f3f-8b36-c94706bab2ae.jpg?v=1786517404&width=1946"
+    ],
+    [
+     "lite_2.jpg",
+     720,
+     720,
+     "https://thermaltake.com/cdn/shop/files/litepower650_3_8482e593-671f-4669-8118-19508dcd8cf6.jpg?v=1786517404&width=1946"
+    ],
+    [
+     "lite_3.jpg",
+     720,
+     720,
+     "https://thermaltake.com/cdn/shop/files/litepower650_4_06307c0c-f553-40bb-8a59-9e20f54cb3d0.jpg?v=1786517404&width=1946"
+    ],
+    [
+     "lite_4.jpg",
+     416,
+     416,
+     "https://thermaltake.com/cdn/shop/files/litepower650_1_0b383dfb-6b9c-4af0-a03b-9dbea49d2e82.jpg?v=1786517404&width=416"
+    ],
+    [
+     "lite_5.jpg",
+     416,
+     416,
+     "https://thermaltake.com/cdn/shop/files/litepower650_2_6b077c4f-0553-4f3f-8b36-c94706bab2ae.jpg?v=1786517404&width=416"
+    ]
+   ],
+   "st": 200,
+   "t": "Litepower 650W\n &ndash; Thermaltake Global",
+   "cand": 25
+  }
+ ],
+ "srgb": [
+  {
+   "u": "https://www.thermaltakeusa.com/smart-rgb-500w.html",
+   "imgs": [
+    [
+     "srgb_0.jpg",
+     720,
+     720,
+     "http://thermaltakeusa.com/cdn/shop/files/PS-SPR-0500NHFAWx-1_ab11c64198374582a3cd9eb49518c094.jpg?v=1691142270"
+    ],
+    [
+     "srgb_1.jpg",
+     500,
+     500,
+     "https://thermaltakeusa.com/cdn/shop/files/5_AIO_Liquid_Cooling.png?v=12257414929480286040"
+    ],
+    [
+     "srgb_2.jpg",
+     500,
+     500,
+     "https://thermaltakeusa.com/cdn/shop/files/17_Gaming_Monitor.png?v=16724908542698575777"
+    ],
+    [
+     "srgb_3.jpg",
+     720,
+     720,
+     "https://thermaltakeusa.com/cdn/shop/files/PS-SPR-0500NHFAWx-1_5fdbac86a5a04e4abefe2b9f7a6a6d08.jpg?v=1691142271&width=1946"
+    ],
+    [
+     "srgb_4.jpg",
+     720,
+     720,
+     "https://thermaltakeusa.com/cdn/shop/files/PS-SPR-0500NHFAWx-1_d03eac7935ba45d796f39022393a7804.jpg?v=1691142272&width=1946"
+    ],
+    [
+     "srgb_5.jpg",
+     720,
+     720,
+     "https://thermaltakeusa.com/cdn/shop/files/PS-SPR-0500NHFAWx-1_2921de7c57c34287a4de787272d749f5.jpg?v=1691142273&width=1946"
+    ]
+   ],
+   "st": 200,
+   "t": "Smart RGB 500W\n &ndash; Thermaltake USA",
+   "cand": 53
+  },
+  {
+   "u": "https://kr.thermaltake.com/C_00003109.htm",
+   "imgs": [],
+   "st": 404
+  }
+ ],
+ "tgt": [
+  {
+   "u": "https://www.thermaltake.com.au/toughpower-gt-850w-atx31.html",
+   "imgs": [
+    [
+     "tgt_0.jpg",
+     720,
+     720,
+     "http://thermaltake.com.au/cdn/shop/files/ps-tpt-0850fnfagu-3_01.jpg?v=1727241469"
+    ],
+    [
+     "tgt_1.jpg",
+     720,
+     720,
+     "https://thermaltake.com.au/cdn/shop/files/ps-tpt-0850fnfagu-3_05.jpg?v=1727241469&width=1946"
+    ],
+    [
+     "tgt_2.jpg",
+     720,
+     720,
+     "https://thermaltake.com.au/cdn/shop/files/ps-tpt-0850fnfagu-3_04.jpg?v=1727241469&width=1946"
+    ],
+    [
+     "tgt_3.jpg",
+     720,
+     720,
+     "https://thermaltake.com.au/cdn/shop/files/ps-tpt-0850fnfagu-3_06.jpg?v=1727241469&width=1946"
+    ],
+    [
+     "tgt_4.jpg",
+     720,
+     720,
+     "https://thermaltake.com.au/cdn/shop/files/ps-tpt-0850fnfagu-3_02.jpg?v=1727241469&width=1946"
+    ],
+    [
+     "tgt_5.jpg",
+     720,
+     720,
+     "https://thermaltake.com.au/cdn/shop/files/ps-tpt-0850fnfagu-3_03.jpg?v=1727241469&width=1946"
+    ]
+   ],
+   "st": 200,
+   "t": "TOUGHPOWER GT 850W ATX 3.1 US\n &ndash; Thermaltake Australia",
+   "cand": 63
+  },
+  {
+   "u": "https://thermaltake.com/products/toughpower-gt-850w-atx31",
+   "imgs": [
+    [
+     "tgt_6.jpg",
+     720,
+     720,
+     "http://thermaltake.com/cdn/shop/files/ps-tpt-0850fnfag-3_b01_d8675f5b-9bbd-40a2-8d89-3f43bff911b7.jpg?v=1786585335"
+    ],
+    [
+     "tgt_7.jpg",
+     720,
+     720,
+     "https://thermaltake.com/cdn/shop/files/ps-tpt-0750fnfag-3_b02_84e25395-83ba-4dbb-b202-bf93598958cd.jpg?v=1786585334&width=1946"
+    ],
+    [
+     "tgt_8.jpg",
+     720,
+     720,
+     "https://thermaltake.com/cdn/shop/files/ps-tpt-0750fnfag-3_b03_71047722-f5fc-4f87-b321-a865bd56eca1.jpg?v=1786585335&width=1946"
+    ],
+    [
+     "tgt_9.jpg",
+     720,
+     720,
+     "https://thermaltake.com/cdn/shop/files/ps-tpt-0750fnfag-3_b04_656e3d36-2bab-4d4c-9e07-556b21adf2bd.jpg?v=1786585334&width=1946"
+    ],
+    [
+     "tgt_10.jpg",
+     720,
+     720,
+     "https://thermaltake.com/cdn/shop/files/ps-tpt-0850fnfag-3_b04_f9467082-6392-4c86-96d9-56223dd30285.jpg?v=1786585335&width=1946"
+    ],
+    [
+     "tgt_11.jpg",
+     720,
+     720,
+     "https://thermaltake.com/cdn/shop/files/ps-tpt-0850fnfag-3_b05_03c8ffe3-dadc-45bc-bdac-50deed550740.jpg?v=1786585335&width=1946"
+    ]
+   ],
+   "st": 200,
+   "t": "TOUGHPOWER GT 850W\n &ndash; Thermaltake Global",
+   "cand": 51
+  }
+ ],
+ "vxs": [
+  {
+   "u": "https://www.moyo.ua/blok_zhyvlennya_aerocool_600w_vx_plus_stealth_acpn-vs60ney_12/730351.html",
+   "imgs": [
+    [
+     "vxs_0.jpg",
+     600,
+     600,
+     "https://i.moyo.ua/img/products/7303/51_600.jpeg?1784304104"
+    ],
+    [
+     "vxs_1.jpg",
+     600,
+     600,
+     "https://i.moyo.ua/img/gallery/7303/51/3787327_main.jpeg"
+    ],
+    [
+     "vxs_2.jpg",
+     600,
+     600,
+     "https://i.moyo.ua/img/gallery/7303/51/3787328_main.jpeg"
+    ],
+    [
+     "vxs_3.jpg",
+     600,
+     600,
+     "https://i.moyo.ua/img/gallery/7303/51/3787329_main.jpeg"
+    ],
+    [
+     "vxs_4.jpg",
+     600,
+     600,
+     "https://i.moyo.ua/img/gallery/7303/51/3787330_main.jpeg"
+    ],
+    [
+     "vxs_5.jpg",
+     600,
+     600,
+     "https://i.moyo.ua/img/gallery/7303/51/3787331_main.jpeg"
+    ]
+   ],
+   "st": 200,
+   "t": "Блок питания AEROCOOL 600W VX Plus Stealth (ACPN-VS60NEY.12) – купить в Киеве | цена и отзывы в MOYO",
+   "cand": 38
+  },
+  {
+   "u": "https://jabko.ua/rus/product/blok-zhyvlennya-aerocool-vx-plus-stealth-600w-acpn-vs60ney12",
+   "imgs": [
+    [
+     "vxs_6.jpg",
+     1000,
+     1000,
+     "https://img.jabko.ua/image/cache/catalog/products/2026/06/231002/dc8767048f4bcd9e3d46a5c8f83eaf3e-1046x1046.jpg.webp"
+    ]
+   ],
+   "st": 200,
+   "t": "Блок питания AeroCool VX Plus Stealth 600W (ACPN-VS60NEY.12) — купить от 1 819 грн ⚡️. Цены, характеристики, отзывы",
+   "cand": 355
+  },
+  {
+   "u": "https://aerocool.io/product/vx-plus-stealth/",
+   "imgs": [],
+   "st": 404
+  }
+ ],
+ "aebr": [
+  {
+   "u": "https://ldlc.com/en/product/PB00334794.html",
+   "imgs": [
+    [
+     "aebr_0.jpg",
+     1600,
+     1600,
+     "https://media.ldlc.com/r1600/ld/products/00/05/65/57/LD0005655750_2.jpg"
+    ],
+    [
+     "aebr_1.jpg",
+     705,
+     705,
+     "https://media.ldlc.com/r705/ld/products/00/05/65/57/LD0005655750_2.jpg"
+    ],
+    [
+     "aebr_2.jpg",
+     1600,
+     1600,
+     "https://media.ldlc.com/r1600/ld/products/00/05/65/57/LD0005655770_2.jpg"
+    ],
+    [
+     "aebr_3.jpg",
+     1600,
+     1600,
+     "https://media.ldlc.com/r1600/ld/products/00/05/65/57/LD0005655765_2.jpg"
+    ],
+    [
+     "aebr_4.jpg",
+     1600,
+     1600,
+     "https://media.ldlc.com/r1600/ld/products/00/05/65/57/LD0005655760_2.jpg"
+    ],
+    [
+     "aebr_5.jpg",
+     1600,
+     1600,
+     "https://media.ldlc.com/r1600/ld/products/00/05/65/57/LD0005655755_2.jpg"
+    ]
+   ],
+   "st": 200,
+   "t": "Aerocool Aero Bronze 650W - PC power supply - LDLC | Holy Moley",
+   "cand": 67
+  },
+  {
+   "u": "https://www.ldlc.com/en/product/PB00334793.html",
+   "imgs": [
+    [
+     "aebr_6.jpg",
+     1600,
+     1600,
+     "https://media.ldlc.com/r1600/ld/products/00/05/65/57/LD0005655700_2.jpg"
+    ],
+    [
+     "aebr_7.jpg",
+     705,
+     705,
+     "https://media.ldlc.com/r705/ld/products/00/05/65/57/LD0005655700_2.jpg"
+    ],
+    [
+     "aebr_8.jpg",
+     1600,
+     1600,
+     "https://media.ldlc.com/r1600/ld/products/00/05/65/57/LD0005655720_2.jpg"
+    ],
+    [
+     "aebr_9.jpg",
+     705,
+     705,
+     "https://media.ldlc.com/r705/ld/products/00/05/65/57/LD0005655720_2.jpg"
+    ],
+    [
+     "aebr_10.jpg",
+     705,
+     705,
+     "https://media.ldlc.com/r705/ld/products/00/05/65/57/LD0005655715_2.jpg"
+    ],
+    [
+     "aebr_11.jpg",
+     705,
+     705,
+     "https://media.ldlc.com/r705/ld/products/00/05/65/57/LD0005655710_2.jpg"
+    ]
+   ],
+   "st": 200,
+   "t": "Aerocool Aero Bronze 750W - PC power supply - LDLC | Holy Moley",
+   "cand": 73
+  },
+  {
+   "u": "https://computermania.co.za/products/aerocool-aero-bronze-650w-atx-230v-eu-power-supply",
+   "imgs": [
+    [
+     "aebr_12.jpg",
+     700,
+     700,
+     "http://computermania.co.za/cdn/shop/files/AERO-BRONZE-650W-Infographics-1.png?v=1792497755"
+    ],
+    [
+     "aebr_13.jpg",
+     1000,
+     1000,
+     "https://samita-pl-labels.s3.ap-southeast-2.amazonaws.com/files/19249Online%20Labels%20%28500%20x%20500%20px%29%20%283%291754306865.png"
+    ],
+    [
+     "aebr_14.jpg",
+     1000,
+     1000,
+     "https://samita-pl-labels.s3.ap-southeast-2.amazonaws.com/files/19249%27Sizzling%20Deals%27%20Lock-Up%20%282%291756988480.png"
+    ],
+    [
+     "aebr_15.jpg",
+     1000,
+     1000,
+     "https://samita-pl-labels.s3.ap-southeast-2.amazonaws.com/files/19249Steam%20Voucher%20%28R500%29%20%282%291757315528.png"
+    ],
+    [
+     "aebr_16.jpg",
+     500,
+     500,
+     "https://samita-pl-labels.s3.ap-southeast-2.amazonaws.com/files/19249Online%20Labels%20%28500%20x%20500%20px%29%20%286%291757402067.png"
+    ],
+    [
+     "aebr_17.jpg",
+     500,
+     500,
+     "https://samita-pl-labels.s3.ap-southeast-2.amazonaws.com/files/19249Kaspersky%20License1767947626.png"
+    ]
+   ],
+   "st": 200,
+   "cand": 68
+  },
+  {
+   "u": "https://aerocool.io/product/aero-bronze/",
+   "imgs": [
+    [
+     "aebr_18.jpg",
+     700,
+     700,
+     "https://aerocool.io/wp-content/uploads/2020/01/AERO-BRONZE-500W-Infographics-1.png"
+    ],
+    [
+     "aebr_19.jpg",
+     700,
+     700,
+     "https://aerocool.io/wp-content/uploads/2020/01/AERO-BRONZE-500W-Infographics-03.jpg.webp"
+    ],
+    [
+     "aebr_20.jpg",
+     700,
+     700,
+     "https://aerocool.io/wp-content/uploads/2020/01/AERO-BRONZE-500W-Infographics-03-700x700.jpg.webp"
+    ],
+    [
+     "aebr_21.jpg",
+     700,
+     700,
+     "https://aerocool.io/wp-content/uploads/2020/01/AERO-BRONZE-500W-Infographics-04.jpg.webp"
+    ],
+    [
+     "aebr_22.jpg",
+     700,
+     700,
+     "https://aerocool.io/wp-content/uploads/2020/01/AERO-BRONZE-500W-Infographics-05.jpg.webp"
+    ],
+    [
+     "aebr_23.jpg",
+     700,
+     700,
+     "https://aerocool.io/wp-content/uploads/2020/01/AERO-BRONZE-500W-Infographics-05-700x700.jpg.webp"
+    ]
+   ],
+   "st": 200,
+   "t": "AERO BRONZE 500W - AeroCool",
+   "cand": 370
+  }
+ ],
+ "aewh": [
+  {
+   "u": "https://www.ldlc.com/en/product/PB00400965.html",
+   "imgs": [
+    [
+     "aewh_0.jpg",
+     1600,
+     1600,
+     "https://media.ldlc.com/r1600/ld/products/00/05/77/05/LD0005770548_1.jpg"
+    ],
+    [
+     "aewh_1.jpg",
+     705,
+     705,
+     "https://media.ldlc.com/r705/ld/products/00/05/77/05/LD0005770548_1.jpg"
+    ],
+    [
+     "aewh_2.jpg",
+     1600,
+     1600,
+     "https://media.ldlc.com/r1600/ld/products/00/05/77/05/LD0005770556_1.jpg"
+    ],
+    [
+     "aewh_3.jpg",
+     1600,
+     1600,
+     "https://media.ldlc.com/r1600/ld/products/00/05/77/05/LD0005770554_1.jpg"
+    ],
+    [
+     "aewh_4.jpg",
+     1600,
+     1600,
+     "https://media.ldlc.com/r1600/ld/products/00/05/77/05/LD0005770553_1.jpg"
+    ],
+    [
+     "aewh_5.jpg",
+     1600,
+     1600,
+     "https://media.ldlc.com/r1600/ld/products/00/05/77/05/LD0005770551_1.jpg"
+    ]
+   ],
+   "st": 200,
+   "t": "Aerocool Aero White 650W - PC power supply - LDLC | Holy Moley",
+   "cand": 66
+  },
+  {
+   "u": "https://aerocool.io/product/aero-white/",
+   "imgs": [
+    [
+     "aewh_6.jpg",
+     1000,
+     1000,
+     "https://aerocool.io/wp-content/uploads/2025/11/aerocool_AERO-WHITE_product-gallery_top-45.png"
+    ],
+    [
+     "aewh_7.jpg",
+     700,
+     700,
+     "https://aerocool.io/wp-content/uploads/2025/11/aerocool_AERO-WHITE_product-gallery_top-45-700x700.png.webp"
+    ],
+    [
+     "aewh_8.jpg",
+     798,
+     900,
+     "https://aerocool.io/wp-content/uploads/2025/11/aerocool_AERO-WHITE_overview_bg_sm.jpg.webp"
+    ],
+    [
+     "aewh_9.jpg",
+     1024,
+     563,
+     "https://aerocool.io/wp-content/uploads/2025/09/aerocool_smartG1_capacitor_bg_lg-1024x563.png.webp"
+    ],
+    [
+     "aewh_10.jpg",
+     1120,
+     1120,
+     "https://aerocool.io/wp-content/uploads/2025/11/aerocool_AERO-BRONZE_feature_smarter-performance.jpg.webp"
+    ],
+    [
+     "aewh_11.jpg",
+     1120,
+     1120,
+     "https://aerocool.io/wp-content/uploads/2025/11/aerocool_AERO-BRONZE_feature_ready-for-the-heat.jpg.webp"
+    ]
+   ],
+   "st": 200,
+   "t": "AERO WHITE(2026) - AeroCool",
+   "cand": 447
+  }
+ ],
+ "af": [
+  {
+   "u": "https://e-katalog.kz/PCCOOLER-AF.htm",
+   "imgs": [],
+   "st": 403
+  },
+  {
+   "u": "https://e-katalog.kz/PCCOOLER-AF400.htm",
+   "imgs": [],
+   "st": 403
+  },
+  {
+   "u": "https://ek.ua/PCCOOLER-AF.htm",
+   "imgs": [],
+   "st": 403
+  }
+ ],
+ "kf": [
+  {
+   "u": "https://www.regard.ru/product/699773/blok-pitaniia-650w-pccooler-kf650-p3-f650-w1h",
+   "imgs": [
+    [
+     "kf_0.jpg",
+     929,
+     929,
+     "https://www.regard.ru/api/photo/goods/6178040.png"
+    ],
+    [
+     "kf_1.jpg",
+     552,
+     484,
+     "https://www.regard.ru/_next/static/images/gift_stars-4dc69116dc6434be7d75d8325a0e5b95.png"
+    ]
+   ],
+   "st": 200,
+   "t": "Блок питания 650W PCcooler KF650 (P3-F650-W1H): купить в интернет магазине Регард Москва: цена, характеристики, описание, отзывы",
+   "cand": 59
+  },
+  {
+   "u": "https://www.regard.ru/product/699775/blok-pitaniia-750w-pccooler-kf750-p3-f750-w1h",
+   "imgs": [],
+   "st": 200,
+   "t": "Блок питания 750W PCcooler KF750 (P3-F750-W1H): купить в интернет магазине Регард Москва: цена, характеристики, описание, отзывы",
+   "cand": 59
+  }
+ ],
+ "yk": [
+  {
+   "u": "https://catalog.onliner.by/powersupply/pccooler/p5yk650b1f",
+   "imgs": [
+    [
+     "yk_0.jpg",
+     640,
+     960,
+     "https://gc.onliner.by/images/weather/phenomena-32@2x.png"
+    ]
+   ],
+   "st": 200,
+   "t": "PCCooler YK650 650W P5-YK650-B1F блок питания купить в Минске",
+   "cand": 52
+  },
+  {
+   "u": "https://www.newegg.com/p/3C6-059A-000D2",
+   "imgs": [],
+   "st": 403
+  }
+ ],
+ "msibn": [
+  {
+   "u": "https://www.msi.com/Power-Supply/MAG-A650BN",
+   "imgs": [],
+   "st": 403
+  },
+  {
+   "u": "https://www.msi.com/Power-Supply/MAG-A650BN/Gallery",
+   "imgs": [],
+   "st": 403
+  }
+ ],
+ "msidn": [
+  {
+   "u": "https://www.msi.com/Power-Supply/MAG-A500DN",
+   "imgs": [],
+   "st": 403
+  },
+  {
+   "u": "https://www.msi.com/Power-Supply/MAG-A600DN",
+   "imgs": [],
+   "st": 403
+  },
+  {
+   "u": "https://www.msi.com/Power-Supply/MAG-A600DN/Gallery",
+   "imgs": [],
+   "st": 403
+  },
+  {
+   "u": "https://www.msi.com/Power-Supply/MAG-A500DN/Gallery",
+   "imgs": [],
+   "st": 403
+  }
+ ],
+ "gigss": [
+  {
+   "u": "https://www.gigabyte.com/Power-Supply/GP-P650SS",
+   "imgs": [],
+   "st": 403
+  },
+  {
+   "u": "https://www.gigabyte.com/Power-Supply/GP-P650SS/gallery",
+   "imgs": [],
+   "st": 403
+  }
+ ],
+ "gigice": [
+  {
+   "u": "https://www.gigabyte.com/Power-Supply/GP-P650SS-ICE",
+   "imgs": [],
+   "st": 403
+  },
+  {
+   "u": "https://www.gigabyte.com/Power-Supply/GP-P650SS-ICE/gallery",
+   "imgs": [],
+   "st": 403
+  }
+ ],
+ "sama": [
+  {
+   "u": "https://www.inet.se/produkt/6907426/sama-h700-700w-svart",
+   "imgs": [],
+   "st": 403
+  },
+  {
+   "u": "https://ecommerce.datablitz.com.ph/products/sama-h700-700w-80-atx-2-5-non-modular-power-supply-black-h0700-bkshw001-us",
+   "imgs": [
+    [
+     "sama_0.jpg",
+     1200,
+     1200,
+     "http://ecommerce.datablitz.com.ph/cdn/shop/files/0850070935692.jpg?v=1777183561"
+    ],
+    [
+     "sama_1.jpg",
+     800,
+     800,
+     "https://ecommerce.datablitz.com.ph/cdn/shop/files/1765446667-DSC00969.jpg?v=1777163197&width=800"
+    ],
+    [
+     "sama_2.jpg",
+     800,
+     800,
+     "https://ecommerce.datablitz.com.ph/cdn/shop/files/1765446672-DSC00997.jpg?v=1777163198&width=800"
+    ],
+    [
+     "sama_3.jpg",
+     800,
+     800,
+     "https://ecommerce.datablitz.com.ph/cdn/shop/files/1765446675-DSC01008.jpg?v=1777163197&width=800"
+    ],
+    [
+     "sama_4.jpg",
+     800,
+     800,
+     "https://ecommerce.datablitz.com.ph/cdn/shop/files/1765446681-DSC01033.jpg?v=1777163197&width=800"
+    ],
+    [
+     "sama_5.jpg",
+     800,
+     800,
+     "https://ecommerce.datablitz.com.ph/cdn/shop/files/1765446682-DSC01528.jpg?v=1777163197&width=800"
+    ]
+   ],
+   "st": 200,
+   "t": "Sama H700 700W 80+ ATX 2.5 Non-Modular Power Supply",
+   "cand": 370
+  },
+  {
+   "u": "https://multitronic.fi/en/products/4621216/sama-h700-700w---psu--80-plus-white",
+   "imgs": [
+    [
+     "sama_6.jpg",
+     600,
+     515,
+     "https://cdn.multitronic.fi/images/prod/F/8/H0700-BKSHW001-EU-1.jpg"
+    ],
+    [
+     "sama_7.jpg",
+     600,
+     554,
+     "https://cdn.multitronic.fi/images/prod/F/8/H0700-BKSHW001-EU-2.jpg"
+    ],
+    [
+     "sama_8.jpg",
+     600,
+     451,
+     "https://cdn.multitronic.fi/images/prod/F/8/H0700-BKSHW001-EU-3.jpg"
+    ],
+    [
+     "sama_9.jpg",
+     600,
+     574,
+     "https://cdn.multitronic.fi/images/prod/F/8/H0700-BKSHW001-EU-4.jpg"
+    ]
+   ],
+   "st": 200,
+   "t": "SAMA H700 700W - PSU, 80 Plus White - Multitronic",
+   "cand": 12
+  }
+ ],
+ "galax": [
+  {
+   "u": "https://galax.com/en/product/galax-omega-gl500s/",
+   "imgs": [],
+   "st": 403
+  },
+  {
+   "u": "https://ecommerce.datablitz.com.ph/products/galax-omega-gl500s-500w-80-bronze-cybenetics-bronze-atx-2-51-non-modular-power-supply-pgo50botnatb0",
+   "imgs": [
+    [
+     "galax_0.jpg",
+     1200,
+     1200,
+     "http://ecommerce.datablitz.com.ph/cdn/shop/files/sd56dg4sda5g6sad.jpg?v=1764388996"
+    ],
+    [
+     "galax_1.jpg",
+     1200,
+     1200,
+     "https://ecommerce.datablitz.com.ph/cdn/shop/files/d5gf4sda56g4sda.jpg?v=1764388996&width=1200"
+    ],
+    [
+     "galax_2.jpg",
+     1200,
+     1200,
+     "https://ecommerce.datablitz.com.ph/cdn/shop/files/gs54sad5g.jpg?v=1764388996&width=1200"
+    ],
+    [
+     "galax_3.jpg",
+     1200,
+     1200,
+     "https://ecommerce.datablitz.com.ph/cdn/shop/files/sad4gds56g4dsag.jpg?v=1764388996&width=1200"
+    ],
+    [
+     "galax_4.jpg",
+     1200,
+     1200,
+     "https://ecommerce.datablitz.com.ph/cdn/shop/files/sdag4as56gsd.jpg?v=1764388996&width=1200"
+    ],
+    [
+     "galax_5.jpg",
+     1200,
+     1200,
+     "https://ecommerce.datablitz.com.ph/cdn/shop/files/sa2dg41s5d6ag4sda.jpg?v=1764388996&width=1200"
+    ]
+   ],
+   "st": 200,
+   "t": "Galax Omega GL500S 500W 80+ Bronze & Cybenetics Bronze ATX 2.51 Non-M",
+   "cand": 393
+  }
+ ],
+ "xpgw": [
+  {
+   "u": "https://us-shop.xpg.com/xpg-core-reactor-ii-white-80-gold-full-modular-850w-atx-24x1-eps-8x2-pcie-6-2x6-molexx3-12vhpwrx1-satax9-100-japanese-capacitor-10-years-limited-warranty-corereactorii850g-whcus",
+   "imgs": [],
+   "st": 404
+  },
+  {
+   "u": "https://www.xpg.com/en/xpg/pc-components-core-reactor-ii-se",
+   "imgs": [],
+   "st": 404
+  },
+  {
+   "u": "https://www.compumarts.com/collections/xpg-products-collection/products/xpg-core-reactor-ii-power-supply-unit",
+   "imgs": [
+    [
+     "xpgw_0.jpg",
+     800,
+     800,
+     "http://www.compumarts.com/cdn/shop/files/core-reactor-ii_04.jpg?crop=center&height=1200&v=1713871384&width=1200"
+    ],
+    [
+     "xpgw_1.jpg",
+     800,
+     800,
+     "https://www.compumarts.com/cdn/shop/files/core-reactor-ii_02.jpg?v=1713871383&width=1500"
+    ],
+    [
+     "xpgw_2.jpg",
+     800,
+     800,
+     "https://www.compumarts.com/cdn/shop/files/core-reactor-ii_03.jpg?v=1713871384&width=1500"
+    ],
+    [
+     "xpgw_3.jpg",
+     800,
+     800,
+     "https://www.compumarts.com/cdn/shop/files/core-reactor-ii_01.jpg?v=1713871383&width=1500"
+    ],
+    [
+     "xpgw_4.jpg",
+     800,
+     800,
+     "https://www.compumarts.com/cdn/shop/files/core-reactor-ii-_03.jpg?v=1713871385&width=1500"
+    ],
+    [
+     "xpgw_5.jpg",
+     640,
+     640,
+     "https://www.compumarts.com/cdn/shop/files/core-reactor-ii_04.jpg?v=1713871384&width=640"
+    ]
+   ],
+   "st": 200,
+   "t": "XPG Core Reactor II 850W Gold Power Supply in Egypt | ATX 3.0 Fully Modular PSU | Compumarts &ndash; Compumarts Egypt",
+   "cand": 35
+  }
+ ],
+ "delux": [
+  {
+   "u": "https://www.moyo.ua/blok_pitaniya_delux_400w_fan_120mm_atx_dlp-25d/395217.html",
+   "imgs": [
+    [
+     "delux_0.jpg",
+     511,
+     511,
+     "https://i.moyo.ua/img/products/3952/17_600.jpg"
+    ]
+   ],
+   "st": 200,
+   "t": "Блок питания DELUX 400W FAN 120mm ATX (DLP-25D) – купить в Киеве | цена и отзывы в MOYO",
+   "cand": 12
+  },
+  {
+   "u": "https://hard.rozetka.com.ua/98234782/p98234782/",
+   "imgs": [],
+   "st": 403
+  },
+  {
+   "u": "https://e-katalog.kz/DELUX-ATX.htm",
+   "imgs": [],
+   "st": 403
+  }
+ ]
+}
