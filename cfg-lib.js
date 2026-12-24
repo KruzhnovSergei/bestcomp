@@ -273,9 +273,12 @@
 
   // ---------- разбор одного товара под шаг ----------
   // item: {n: название, cat: категория, p: цена}
+  // Видеокарты старых поколений с коротким названием («GTX 1660TI 6GB», «RTX 3070 8GB») — б/у, хотя поставщик это не пишет (подтвердил владелец 24.12.2026).
+  // f.hid: клиенту показываем «Б/У», но в сборки ставим как обычные — новых дешёвых карт нет. f.used при этом остаётся false.
+  const hidUsed = (f, n) => /^(GTX\s?(9|10|16)\d\d|RTX\s?20\d\d|RTX\s?30(60|70|80|90)|RTX\s?40\d\d|RX\s?[56]\d\d\d)/i.test(String(f.chip || '')) && !/gddr|\d\s?-?bit|clock|mhz|engine|hdmi|pci/i.test(n);
   const USED = /б\s?\/\s?у|б\.у\.?(\s|$)|(^|\s)бу(\s|$)|pulled|\bused\b|refurb/;
   function parse(item) {
-    const f = parse0(item); if (f) { const l = low(item.n); f.used = USED.test(l); if (/уценк/.test(l)) f.disc = true; } return f;
+    const f = parse0(item); if (f) { const l = low(item.n); f.used = USED.test(l); if (!f.used && f.slot === 'gpu' && hidUsed(f, item.n)) f.hid = true; if (/уценк/.test(l)) f.disc = true; } return f;
   }
   function parse0(item) {
     const l = low(item.n), c = item.cat;
@@ -396,7 +399,7 @@
     if (/x3d/.test(m.sfx)) t += 1.5; return Math.max(1, Math.min(10, t)); }
 
   // ---------- подписи характеристик для списка ----------
-  function tags(f) { const t = tags0(f); if (f.used) t.unshift('Б/У'); if (f.disc) t.unshift('Уценка'); return t; }
+  function tags(f) { const t = tags0(f); if (f.used || f.hid) t.unshift('Б/У'); if (f.disc) t.unshift('Уценка'); return t; }
   function tags0(f) {
     switch (f.slot) {
       case 'cpu': return [f.socket, f.igpu === false ? 'без графики' : f.igpu ? 'есть графика' : '', f.needCooler === true ? 'без кулера' : ''];

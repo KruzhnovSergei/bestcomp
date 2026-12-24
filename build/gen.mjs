@@ -136,7 +136,7 @@ write('data/cls.json', JSON.stringify({ c: Object.fromEntries(CODES), o: TAX_ORD
     const f = CF.parse({ n: r.n, cat }); if (!f) continue;
     const k = photoKey(r.n), v = CLS[h6(String(r.n))], code = v && CODES.has(v[0]) ? v[0] : '';
     const sl = CF.SLOTS.map(s => s.id).filter(id => CF.inSlot(id, f, code)); if (!sl.length) continue;
-    parts.push({ k, n: clean(r.n), p: r.p, st: r.st ? 1 : 0, s: sl, f });
+    parts.push({ k, n: clean(r.n) + (f.hid ? ' б/у' : ''), p: r.p, st: r.st ? 1 : 0, s: sl, f });
   }
   write('data/parts.json', JSON.stringify({ at: data.meta?.at || '', items: parts }));
   console.log('Комплектующих для ИИ-консультанта:', parts.length);
