@@ -57,7 +57,7 @@
   document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('a,button');if(!t)return;
     if(t.matches('[data-tg]'))track('tg');else if(t.matches('a[href*="wa.me/"]'))track('wa');else if(t.matches('[data-order-btn]'))track('form');
     else if(t.matches('a[href*="configurator.html"]')&&t.closest('#ai'))track('cfg')},true);
-  window.BC_ORDER={open:open};
+  window.BC_ORDER={open:open,notify:notify};
   function fromWa(w){var d=w.getAttribute('data-order');if(d){try{return JSON.parse(d)}catch(e){}}
     var t='';try{t=new URL(w.href,location.href).searchParams.get('text')||''}catch(e){}
     if(!t)return{title:'Перезвоните мне',text:'Обратный звонок: подскажем, подберём, ответим на вопросы.'};
