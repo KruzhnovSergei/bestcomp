@@ -1,0 +1,564 @@
+{
+ "pccooler lm300 argb": {
+  "q": "PCCOOLER LM300 ARGB",
+  "pages": [
+   {
+    "same_model": true,
+    "page_model": "Pccooler PLATINUMLM300ARGB Platinum Lm300 Argb - Micro Atx",
+    "ff": [
+     "Micro-ATX"
+    ],
+    "gpu_mm": 330,
+    "gpu_note": null,
+    "gpu_w_mm": null,
+    "slots": null,
+    "cooler_mm": 170,
+    "psu_mm": null,
+    "rad": {
+     "front": [
+      120,
+      240
+     ],
+     "top": [
+      120,
+      240
+     ],
+     "side": [],
+     "bottom": [],
+     "rear": [
+      120
+     ]
+    },
+    "fans": {
+     "front": "3x120mm/2x140mm",
+     "top": "2x120mm",
+     "side": "",
+     "bottom": "2x120mm",
+     "rear": "1x120mm"
+    },
+    "fans_in": "one 120mm ARGB fan pre-installed at the rear",
+    "size": null,
+    "size_raw": null,
+    "color": "black",
+    "led_btn": true,
+    "bad": [],
+    "u": "https://www.walmart.com/ip/Pccooler-PLATINUMLM300ARGB-Platinum-Lm300-Argb-Micro-Atx/14691069506",
+    "maker": false
+   },
+   {
+    "same_model": true,
+    "page_model": "PCCOOLER PLATINUM LM300 ARGB Black M-ATX Tempered Glass Case",
+    "ff": [
+     "Micro-ATX",
+     "Mini-ITX"
+    ],
+    "gpu_mm": 330,
+    "gpu_note": null,
+    "gpu_w_mm": null,
+    "slots": 5,
+    "cooler_mm": 170,
+    "psu_mm": null,
+    "rad": {
+     "front": [
+      120,
+      240
+     ],
+     "top": [],
+     "side": [],
+     "bottom": [],
+     "rear": [
+      120
+     ]
+    },
+    "fans": {
+     "front": "120mmX3/140mmX2",
+     "top": "120mmX2",
+     "side": "",
+     "bottom": "120mmX2",
+     "rear": "120mmX1"
+    },
+    "fans_in": "Rear 1pcs, ARGB",
+    "size": [
+     375,
+     205,
+     427
+    ],
+    "size_raw": "375x205x427mm(LxWxH)",
+    "color": "Black",
+    "led_btn": true,
+    "bad": [],
+    "u": "https://www.bajanbestbuy.com/product/cases/cases/pccooler-platinum-lm300-argb-black-matx-tempered-glass-case",
+    "maker": false
+   }
+  ],
+  "miss": []
+ },
+ "sigma sx-1901": {
+  "q": "SIGMA SX-1901",
+  "pages": [
+   {
+    "same_model": false,
+    "page_model": "Raidmax Sigma",
+    "ff": [
+     "ATX"
+    ],
+    "gpu_mm": 400,
+    "gpu_note": null,
+    "gpu_w_mm": null,
+    "slots": null,
+    "cooler_mm": 180,
+    "psu_mm": null,
+    "rad": {
+     "front": [],
+     "top": [],
+     "side": [],
+     "bottom": [],
+     "rear": []
+    },
+    "fans": {
+     "front": "three 120 or two 140mm",
+     "top": "two 120 or two 140mm",
+     "side": "",
+     "bottom": "",
+     "rear": "one 120 or one 140mm"
+    },
+    "fans_in": "one 140mm blue LED Raidmax fan",
+    "size": [
+     489,
+     214,
+     518
+    ],
+    "size_raw": "48.9 cm long, 21.4 cm wide, and 51.8 cm high",
+    "color": null,
+    "led_btn": false,
+    "bad": [],
+    "u": "https://techsetupgear.wordpress.com/2017/09/28/raidmax-sigma-review/",
+    "maker": false
+   },
+   {
+    "same_model": false,
+    "page_model": "900",
+    "ff": [
+     "ATX",
+     "E-ATX"
+    ],
+    "gpu_mm": 495,
+    "gpu_note": "465mm with front fans installed",
+    "gpu_w_mm": 160,
+    "slots": 8,
+    "cooler_mm": 190,
+    "psu_mm": 230,
+    "rad": {
+     "front": [
+      120,
+      140,
+      240,
+      280,
+      360,
+      420
+     ],
+     "top": [
+      120,
+      140,
+      240,
+      280,
+      360
+     ],
+     "side": null,
+     "bottom": null,
+     "rear": []
+    },
+    "fans": {
+     "front": "2×200 / 3×140 / 3×120",
+     "top": "2×140 / 3×120",
+     "side": null,
+     "bottom": "",
+     "rear": "1×120 / 1×140"
+    },
+    "fans_in": "3 x 140mm at the front + 2 x 120mm reverse fans at the PSU shroud + 1 x 140mm at the rear",
+    "size": [
+     547,
+     250,
+     622
+    ],
+    "size_raw": "547 x 250 x 622 mm (DWH)",
+    "color": null,
+    "led_btn": null,
+    "bad": [],
+    "u": "https://www.antec.com/product/case/900",
+    "maker": false
+   }
+  ],
+  "miss": [
+   "sigma-computer.com 403",
+   "sigma-computer.com 403",
+   "compit.pro fetch failed",
+   "tweaktown.com 403"
+  ]
+ },
+ "pccooler ma100 mesh": {
+  "q": "PCCOOLER MA100 MESH",
+  "pages": [
+   {
+    "same_model": true,
+    "page_model": "MA100 MESH",
+    "ff": [
+     "ATX",
+     "Micro-ATX",
+     "Mini-ITX"
+    ],
+    "gpu_mm": 310,
+    "gpu_note": null,
+    "gpu_w_mm": null,
+    "slots": 7,
+    "cooler_mm": 160,
+    "psu_mm": 180,
+    "rad": {
+     "front": [],
+     "top": [],
+     "side": [],
+     "bottom": [],
+     "rear": [
+      120
+     ]
+    },
+    "fans": {
+     "front": "120mm×3",
+     "top": "120mm×2",
+     "side": "",
+     "bottom": "120mm×2",
+     "rear": "120mm×1"
+    },
+    "fans_in": "Front 3pcs, Fan Size:12025, Fan Speed:800RPM±10%, Fan Airflow:28CFM, Fan Air Pressure:1.8mm-H20, Fan Noise:18.3dB(A), Lighting Type:ARGB",
+    "size": [
+     360,
+     200,
+     446
+    ],
+    "size_raw": "360×200×446mm(L×W×H)",
+    "color": "Black",
+    "led_btn": null,
+    "bad": [],
+    "u": "http://www.cpspccooler.com/product/ma100-mesh/",
+    "maker": true
+   },
+   {
+    "same_model": true,
+    "page_model": "PCCooler DIAMOND MA100 Mesh Tempered Glass без БП Black",
+    "ff": [
+     "ATX",
+     "Micro-ATX",
+     "Mini-ITX"
+    ],
+    "gpu_mm": 310,
+    "gpu_note": null,
+    "gpu_w_mm": null,
+    "slots": 7,
+    "cooler_mm": 160,
+    "psu_mm": 180,
+    "rad": {
+     "front": [],
+     "top": [],
+     "side": [],
+     "bottom": [],
+     "rear": [
+      120
+     ]
+    },
+    "fans": {
+     "front": "3 x 120",
+     "top": "2 x 120",
+     "side": "",
+     "bottom": "2 x 120",
+     "rear": "1 x 120"
+    },
+    "fans_in": "3 x 120 on the front panel",
+    "size": [
+     360,
+     200,
+     446
+    ],
+    "size_raw": "446 x 360 x 200",
+    "color": "Черный",
+    "led_btn": null,
+    "bad": [],
+    "u": "https://pcus.nerdpart.com/en/product/566865",
+    "maker": false
+   }
+  ],
+  "miss": [
+   "rakitan.com без размеров",
+   "e-catalog.com 403"
+  ]
+ },
+ "sigma sx-1906a": {
+  "q": "SIGMA SX-1906A",
+  "pages": [
+   {
+    "same_model": true,
+    "page_model": "Корпус SIGMA SX-1906A (БЕЗ ВЕНТИЛЯТОРОВ В КОМПЛЕКТЕ)",
+    "ff": [],
+    "gpu_mm": null,
+    "gpu_note": null,
+    "gpu_w_mm": null,
+    "slots": null,
+    "cooler_mm": null,
+    "psu_mm": null,
+    "rad": {
+     "front": [],
+     "top": [],
+     "side": [],
+     "bottom": [],
+     "rear": []
+    },
+    "fans": {
+     "front": "",
+     "top": "",
+     "side": "",
+     "bottom": "",
+     "rear": ""
+    },
+    "fans_in": "нет",
+    "size": [],
+    "size_raw": null,
+    "color": null,
+    "led_btn": null,
+    "bad": [],
+    "u": "https://www.delta.kg/kompyuternye-komplektuyuschie/kompyuternye-komplektuyuschie/korpusa-dlya-pk/",
+    "maker": false
+   },
+   {
+    "same_model": false,
+    "page_model": "Raidmax Sigma",
+    "ff": [
+     "ATX"
+    ],
+    "gpu_mm": 400,
+    "gpu_note": null,
+    "gpu_w_mm": null,
+    "slots": null,
+    "cooler_mm": 180,
+    "psu_mm": null,
+    "rad": {
+     "front": [],
+     "top": [],
+     "side": [],
+     "bottom": [],
+     "rear": []
+    },
+    "fans": {
+     "front": "3×120 / 2×140",
+     "top": "2×120 / 2×140",
+     "side": "",
+     "bottom": "",
+     "rear": "1×120 / 1×140"
+    },
+    "fans_in": "1x 140mm blue LED Raidmax fan",
+    "size": [
+     489,
+     214,
+     518
+    ],
+    "size_raw": "48.9 cm long, 21.4 cm wide, and 51.8 cm high",
+    "color": null,
+    "led_btn": false,
+    "bad": [],
+    "u": "https://techsetupgear.wordpress.com/2017/09/28/raidmax-sigma-review/",
+    "maker": false
+   }
+  ],
+  "miss": [
+   "sigma-computer.com 403",
+   "sigma-computer.com 403",
+   "sigma-computer.com 403",
+   "tweaktown.com 403"
+  ]
+ },
+ "sigma sx-1906b mesh": {
+  "q": "SIGMA SX-1906B Mesh",
+  "pages": [
+   {
+    "same_model": false,
+    "page_model": "Meshroom D",
+    "ff": [
+     "Mini-ITX",
+     "Micro-ATX"
+    ],
+    "gpu_mm": 325,
+    "gpu_note": null,
+    "gpu_w_mm": 136,
+    "slots": 3,
+    "cooler_mm": 142,
+    "psu_mm": 140,
+    "rad": {
+     "front": [],
+     "top": [],
+     "side": [],
+     "bottom": [],
+     "rear": []
+    },
+    "fans": {
+     "front": "1x 120 / 140 mm",
+     "top": "",
+     "side": "2x 120 / 140 mm (Left side), 1x 80 / 92 mm (Right side)",
+     "bottom": "",
+     "rear": "1x 80 / 90 mm"
+    },
+    "fans_in": "нет",
+    "size": [
+     363,
+     167,
+     254
+    ],
+    "size_raw": "Variant A: 363 x 167 x 254 mm / 14.29 x 6.57 x 10.01 inch",
+    "color": null,
+    "led_btn": null,
+    "bad": [],
+    "u": "https://ssupd.co/products/cases-meshroom-d",
+    "maker": false
+   },
+   {
+    "same_model": false,
+    "page_model": "Matrexx 55 MESH",
+    "ff": [
+     "E-ATX",
+     "ATX",
+     "Micro-ATX",
+     "Mini-ITX"
+    ],
+    "gpu_mm": 370,
+    "gpu_note": null,
+    "gpu_w_mm": null,
+    "slots": 7,
+    "cooler_mm": 168,
+    "psu_mm": 170,
+    "rad": {
+     "front": [
+      120,
+      140,
+      240,
+      280,
+      360
+     ],
+     "top": [
+      120,
+      140,
+      240
+     ],
+     "side": [],
+     "bottom": [],
+     "rear": [
+      120
+     ]
+    },
+    "fans": {
+     "front": "3×120 мм или 3×140 мм",
+     "top": "1×120 мм или 2×140 мм",
+     "side": "",
+     "bottom": "",
+     "rear": "1×120 мм"
+    },
+    "fans_in": "нет",
+    "size": [
+     440,
+     210,
+     480
+    ],
+    "size_raw": "440×210×480 мм",
+    "color": null,
+    "led_btn": null,
+    "bad": [],
+    "u": "https://i2hard.ru/publications/25343/",
+    "maker": false
+   },
+   {
+    "same_model": false,
+    "page_model": "Montech ATX W/O PSU X3 MESH (B)",
+    "ff": [
+     "ATX",
+     "microATX",
+     "Mini-ATX"
+    ],
+    "gpu_mm": 305,
+    "gpu_note": null,
+    "gpu_w_mm": null,
+    "slots": 7,
+    "cooler_mm": 160,
+    "psu_mm": null,
+    "rad": {
+     "front": [],
+     "top": [],
+     "side": [],
+     "bottom": [],
+     "rear": []
+    },
+    "fans": {
+     "front": "",
+     "top": "",
+     "side": "",
+     "bottom": "",
+     "rear": ""
+    },
+    "fans_in": "6 шт",
+    "size": [
+     444.7,
+     328.91,
+     480.86
+    ],
+    "size_raw": "Глубина 44.47 см, Ширина 32.891 см, Высота 48.086 см",
+    "color": "Черный",
+    "led_btn": null,
+    "bad": [
+     328.91
+    ],
+    "u": "https://prom.ua/p2464144306-korpus-montech-atx.html",
+    "maker": false
+   },
+   {
+    "same_model": false,
+    "page_model": "Diamond Mesh LED",
+    "ff": [
+     "ATX",
+     "Micro-ATX",
+     "Mini-ITX"
+    ],
+    "gpu_mm": 310,
+    "gpu_note": null,
+    "gpu_w_mm": null,
+    "slots": 7,
+    "cooler_mm": 160,
+    "psu_mm": null,
+    "rad": {
+     "front": [],
+     "top": [],
+     "side": [],
+     "bottom": [],
+     "rear": []
+    },
+    "fans": {
+     "front": "3 x 120 мм",
+     "top": "2 x 120 мм",
+     "side": "",
+     "bottom": "",
+     "rear": "120 мм"
+    },
+    "fans_in": "120 мм на задней панели, 1 шт.",
+    "size": [
+     400,
+     190,
+     440
+    ],
+    "size_raw": "190 x 440 x 400 мм",
+    "color": "чёрный",
+    "led_btn": null,
+    "bad": [],
+    "u": "https://powercase.com.ru/katalog/korpusa/arxiv/korpus-powercase-diamond-mesh-led-black",
+    "maker": false
+   }
+  ],
+  "miss": [
+   "sigma-computer.com 403",
+   "sigma-computer.com 403"
+  ]
+ }
+}
