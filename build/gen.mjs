@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { nbParse, isLaptop } from '../ai/laptop.mjs';
-import { specOf, dimsOf, rowsOf, noteOf } from './cases.mjs';
+import { specOf, dimsOf, rowsOf, noteOf, kitOf as caseKit } from './cases.mjs';
 import { ROOT, loadData, doc as loadDoc, clean, h6, short, used, brandOf, strongOf, markTwins, shortName, photoKey } from './lib.mjs';
 
 const OUT = path.join(ROOT, '_site');
@@ -121,8 +121,8 @@ const pUrl = x => `p/${x.s}.html`;
 markTwins(items);
 // фото товаров, найденные ботом (build/photos.mjs) — у дублей общее
 const PHOTOS = (() => { try { return JSON.parse(fs.readFileSync(path.join(ROOT, 'img', 'index.json'), 'utf8')).items || {}; } catch (e) { return {}; } })();
-for (const x of items) { const own = PHOTOS[photoKey(x.raw)]; if (own) x.img = own.f; }
-for (const x of items) if (!x.img && x.twins) { const t = x.twins.find(y => y.img); if (t) x.img = t.img; }
+for (const x of items) { const own = PHOTOS[photoKey(x.raw)]; if (own) { x.img = own.f; x.shot = own.s; } }
+for (const x of items) if (!x.img && x.twins) { const t = x.twins.find(y => y.img); if (t) { x.img = t.img; x.shot = t.shot; } }
 const imgN = items.filter(x => x.img).length;
 // для живого каталога (catalog.html): ключ товара → фото
 // размеры корпусов и кулеров из описаний, которые владелец пишет в «Склад и касса» (поле o — номер описания)
@@ -273,6 +273,7 @@ function compat(x) {
   if (f.slot === 'ram') return [['Материнские платы под эту память', pick((y, g) => g.slot === 'mb' && B('ram', f, { mb: { f: g } }), 6)]];
   return [];
 }
+const caseKitHtml = x => { if (!x.cs) return ''; const k = caseKit(x.cs, x.raw, x.shot, (FX.get(x) || {}).psuW); return `<p class="g-kit"><b>В комплекте:</b> ${esc(k.box)}${k.ex ? `<br><b>На фото для примера, в комплект не входят:</b> ${esc(k.ex)}` : ''}</p>`; };
 const specHtml = (R, note) => R.length ? `<section class="g-sec"><h2 class="spec-h">Характеристики</h2><table class="g-spec"><tbody>${R.map(([n, v]) => `<tr><th>${esc(n)}</th><td>${esc(v)}</td></tr>`).join('')}</tbody></table><p class="g-spec-n">${esc(note || 'Определены по названию товара у поставщика — точную комплектацию подтвердим при заказе.')}</p></section>` : '';
 const compatHtml = L => L.filter(([, a]) => a.length).map(([t, a]) => `<section class="g-sec"><h2 class="spec-h">${esc(t)}</h2><div class="g-list">${a.map(rowHtml).join('')}</div></section>`).join('');
 
@@ -317,7 +318,7 @@ for (const x of items) {
   const body = `<main class="wrap g-main">
   ${crumbs(C)}
   <div class="g-prod${x.img ? ' has-img' : ''}">
-    ${x.img ? `<div class="g-img"><img src="${x.img}" alt="${esc(shortName(x))}" width="800" height="800"></div>` : ''}
+    ${x.img ? `<div class="g-pic"><div class="g-img"><img src="${x.img}" alt="${esc(shortName(x))}" width="800" height="800"></div>${caseKitHtml(x)}</div>` : ''}
     <div class="g-info">
       <div class="row" style="gap:8px">${x.st ? STOCK : '<span class="g-order">Под заказ · привезём за 3–4 часа</span>'}${used(x.raw) ? '<span class="g-used">Б/у или уценка</span>' : ''}</div>
       <h1>${esc(x.n)}</h1>
