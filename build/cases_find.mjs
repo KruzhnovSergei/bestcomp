@@ -54,18 +54,23 @@ if (mode === 'spec') {
   const idx = JSON.parse(fs.readFileSync(path.join(ROOT, 'img', 'index.json'), 'utf8')).items, redo = new Set(rd('redo.json', [])), meta = rd('img.json', {}); fs.mkdirSync(path.join(R, 'img'), { recursive: true });
   const Q = arg === 'need' ? rows.filter(r => !idx[r.k] || redo.has(r.k)).filter(r => !meta[r.k]) : rows.filter(r => arg.split(',').includes(r.k));
   const spec = rd('spec.json', {}), over = rd('imgq.json', {});
+  const extra = rd('pages.json', {});   // ключ → свои адреса страниц или картинок
+  const isW = t => /white|\bwh\b|-wh|_wh|snow|\bwt\b|-w-|白/i.test(t);
   const one = async r => { const L = []; try {
-      const C = []; const qs = [].concat(over[r.k] || `${r.q} ${r.w ? 'white' : 'black'} pc case`);
-      for (const q of qs) for (const x of (await brave('images', q)).results || []) C.push({ img: x.properties?.url || x.thumbnail?.src, page: x.url || '', t: x.title || '' });
-      // картинки со страниц производителя этой модели
-      for (const p of (spec[r.q.toLowerCase()]?.pages || []).filter(p => p.same_model && p.maker).slice(0, 1)) try { const h = await (await get(p.u)).text(); for (const m of h.matchAll(/(?:src|data-src|data-original|href|content)="([^"]+\.(?:jpe?g|png|webp)[^"]*)"/gi)) { const u = new URL(m[1].replace(/&amp;/g, '&'), p.u).href; if (!/logo|icon|banner|flag|sprite|qr/i.test(u)) C.push({ img: u, page: p.u, t: 'страница производителя', mk: 1 }); if (C.length > 90) break; } } catch (e) {}
-      const seen = new Set(), tok = r.q.toLowerCase().split(/[\s-]+/).filter(t => /\d/.test(t));
-      const sc = c => (c.mk ? 3 : 0) + (MAKER.test(host(c.page)) || MAKER.test(host(c.img)) ? 4 : 0) + tok.filter(t => (c.t + ' ' + c.page + ' ' + c.img).toLowerCase().replace(/[-_]/g, ' ').includes(t.replace(/[-_]/g, ' '))).length * 3;
-      const S = C.filter(c => c.img && !BLOCK.test(host(c.page)) && !BLOCK.test(host(c.img)) && !EDIT.test(host(c.page)) && !EDIT.test(host(c.img)) && !seen.has(c.img) && seen.add(c.img)).sort((a, b) => sc(b) - sc(a));
-      let mkN = 0; for (const c of S) { if (L.length >= 10) break; if (c.mk && ++mkN > 14) continue; try { const p = await get(c.img, 15000); if (!p.ok || !/^image\//.test(p.headers.get('content-type') || '')) continue; const b = Buffer.from(await p.arrayBuffer()); if (b.length > 12e6 || b.length < 6e3) continue; const m = await sharp(b).metadata(); if (!m.width || m.width < 380 || m.height < 380 || m.width / m.height > 1.9) continue;
-          const f = `${r.k}_${L.length}.jpg`; await sharp(b).rotate().flatten({ background: '#fff' }).resize(300, 300, { fit: 'contain', background: '#fff' }).jpeg({ quality: 72 }).toFile(path.join(R, 'img', f)); L.push({ img: c.img, page: c.page, t: c.t.slice(0, 90), w: m.width, h: m.height }); } catch (e) {} }
+      const P = (spec[r.q.toLowerCase()]?.pages || []).filter(p => p.same_model && !BLOCK.test(host(p.u)) && !EDIT.test(host(p.u))).map(p => ({ u: p.u, s: (p.maker ? 4 : 0) + (isW((p.page_model || '') + ' ' + p.u) === !!r.w ? 3 : 0) })).sort((a, b) => b.s - a.s).slice(0, 3).map(p => p.u);
+      const C = [], add = (img, page) => C.push({ img, page });
+      for (const u of [...(extra[r.k] || []), ...(extra[r.k] && extra[r.k].only ? [] : P)]) { if (/\.(jpe?g|png|webp|avif)(\?|$)/i.test(u) || /=img$/.test(u)) { add(u.replace(/=img$/, ''), u); continue; }
+        try { const h = (await (await get(u)).text()).replace(/\\u002F/g, '/').replace(/\\\//g, '/').replace(/&amp;/g, '&'); const got = new Set();
+          for (const m of h.matchAll(/<meta[^>]+og:image[^>]+content="([^"]+)"/gi)) got.add(new URL(m[1], u).href);
+          for (const m of h.matchAll(/((?:https?:)?\/{0,2}[^\s"'()<>\\,=]+\.(?:jpe?g|png|webp)(?:\?[^\s"'()<>\\]*)?)/gi)) { try { const x = new URL(m[1], u).href; if (!/logo|icon|banner|flag|sprite|qr|avatar|payment|award|badge|\/nav/i.test(x)) got.add(x); } catch (e) {} if (got.size > 70) break; }
+          for (const x of got) add(x, u); console.log('  ', r.k, host(u), got.size); } catch (e) { console.log('  ', r.k, host(u), e.message); } }
+      const seen = new Set(), hash = new Set();
+      for (const c of C) { if (L.length >= 16) break; const id = c.img.replace(/[?].*$/, ''); if (seen.has(id)) continue; seen.add(id);
+        try { const p = await get(c.img, 15000); if (!p.ok || !/^image\//.test(p.headers.get('content-type') || '')) continue; const b = Buffer.from(await p.arrayBuffer()); if (b.length > 15e6 || b.length < 6e3) continue; const m = await sharp(b).metadata(); if (!m.width || m.width < 380 || m.height < 380 || m.width / m.height > 1.8 || m.height / m.width > 2.6) continue;
+          const o = await sharp(b).rotate().flatten({ background: '#fff' }).resize(260, 260, { fit: 'contain', background: '#fff' }).jpeg({ quality: 70 }).toBuffer(); const hh = o.length + '-' + o.subarray(-40).toString('hex'); if (hash.has(hh)) continue; hash.add(hh);
+          fs.writeFileSync(path.join(R, 'img', `${r.k}_${L.length}.jpg`), o); L.push({ img: c.img, page: c.page, w: m.width, h: m.height }); } catch (e) {} }
     } catch (e) { console.log('ошибка', r.q, e.message); }
-    meta[r.k] = L; console.log(`${L.length} ${r.q}${r.w ? ' белый' : ''}`); wr('img.json', meta); };
+    meta[r.k] = L; console.log(`${L.length} ${r.k} ${r.q}${r.w ? ' белый' : ''}`); wr('img.json', meta); };
   let i = 0; await Promise.all([0, 1, 2, 3].map(async () => { while (i < Q.length) await one(Q[i++]); }));
 }
 console.log(`Запросов Brave: ${nB}, осталось (сек, месяц): ${left}`);
