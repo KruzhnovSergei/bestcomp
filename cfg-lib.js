@@ -241,10 +241,11 @@
     if ((m = l.match(/(?:cpu\s*высота\s*|выс[^,;\d]{0,30}кул[^,;\d]{0,14}|кулер\S*\s+процессора[^\d;]{0,8}|башенн\S*\s+кулер[^\d;]{0,14})(\d{3})\s?(?:mm|мм)?/))) o.cool = +m[1];
     if ((m = l.match(/вентилятор\S*[^\d;]{0,8}до\s*(\d{1,2})\s?[x×х*]\s?120/) || l.match(/(\d{1,2})\s+мест[^\d;]{0,18}120/) || l.match(/спереди\s+(\d)\s?[x×х*]\s?120/))) o.fmax = +m[1];
     else if (/(fan|cooler)\s*pos|cooler\s*:\s*front/.test(l)) { let n = 0; for (const x of l.matchAll(/(?:left|top|rear|front|bottom|right)[^\d]{0,3}(\d)(?:\s?[x*×]\s?12\s?cm|(?=[,;]))|bottom\*(\d)/g)) n += +(x[1] || x[2]); if (n) o.fmax = n; }
+    if (/(водян\S*\s+охлажд|сво)[^;.\n]{0,8}не поддерж/.test(l)) o.aio = 0;
     return o; }
   // корпуса, у которых размеров нет в названии: свои — из описаний оптового каталога (24.12.2026), CC310 — с сайта Deepcool
-  const CASES = [[/cb003b/, { vga: 200, cool: 148, fmax: 0 }], [/ay-?case a1/, { vga: 250, cool: 140, fmax: 2 }], [/fox t1[02]\b/, { vga: 310, cool: 165, fmax: 8 }], [/fox t13\b/, { vga: 320, cool: 165, fmax: 7 }],
-    [/fox t6\b/, { vga: 325, cool: 155, fmax: 5 }], [/fox m15\b/, { vga: 420, cool: 180, fmax: 13 }], [/xingyao 360/, { vga: 420, cool: 170, fmax: 11 }], [/lc-wantian/, { vga: 410, cool: 157, fmax: 7 }], [/\bcc310\b/, { vga: 280, cool: 160, fmax: 2 }]];
+  const CASES = [[/cb003b/, { vga: 200, cool: 148, fmax: 0, aio: 0 }], [/ay-?case a1/, { vga: 250, cool: 140, fmax: 2, aio: 0 }], [/fox t1[02]\b/, { vga: 310, cool: 165, fmax: 8 }], [/fox t13\b/, { vga: 320, cool: 165, fmax: 7 }],
+    [/fox t6\b/, { vga: 325, cool: 155, fmax: 5, aio: 0 }], [/fox m15\b/, { vga: 420, cool: 180, fmax: 13 }], [/xingyao 360/, { vga: 420, cool: 170, fmax: 11 }], [/lc-wantian/, { vga: 410, cool: 157, fmax: 7 }], [/\bcc310\b/, { vga: 280, cool: 160, fmax: 2, aio: 0 }]];
   // сколько вентиляторов уже стоит в корпусе (места под вентиляторы «Cooler Fan Position…» — это не вентиляторы)
   function fansIn(l) {
     if (/без\s+(вентил|кулер)|no\s+fans?|w\/o\s+fans?|without\s+fans?/.test(l)) return 0;
@@ -426,6 +427,7 @@
     // размеры: карта и кулер должны войти в корпус; вентиляторов — не больше, чем мест
     if (cs && gpu && cs.vga && gpu.len > cs.vga) add('warn', `Видеокарта может не войти: в корпус помещаются карты до ${cs.vga} мм, а длина этой около ${gpu.len} мм.`);
     if (cs && cool && cs.cool && cool.h > cs.cool) add('warn', `Кулер может не войти: в корпус помещаются до ${cs.cool} мм, а высота этого около ${cool.h} мм.`);
+    if (cs && cool && cool.aio && cs.aio === 0) add('warn', 'В этот корпус не ставится водяное охлаждение — возьмите башенный кулер или другой корпус.');
     if (cs && b.fan) { const fq = b.fan.q || 1; if (cs.fmax != null && fq + (cs.fans || 0) > cs.fmax) add('warn', `В корпусе мест под вентиляторы 120 мм: ${cs.fmax}${cs.fans ? ` (${cs.fans} уже стоит)` : ''}, а выбрано ${fq}.`); }
     if (cs && gpu && gpu.w >= 150 && !(cs.fans || 0) && !b.fan) add('warn', `В корпусе нет вентиляторов, а видеокарта потребляет около ${gpu.w} Вт — добавьте вентиляторы корпуса.`);
     if (gpu && cpu && cpu.md) { // явный дисбаланс

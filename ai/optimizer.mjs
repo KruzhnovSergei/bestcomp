@@ -51,7 +51,7 @@ const WHITE = /white|\bwh\b|бел/;
 // Корпус вместе с вентиляторами: карта и кулер должны войти по размеру, к мощной карте — обдув.
 // Берём самое дешёвое сочетание «корпус + недостающие вентиляторы 120 мм» (свои корпуса идут без вентиляторов, их докладываем отдельной строкой).
 const WHITEN = /white|\bwh\b|бел/i;
-export const fits = (cs, gpu, cool) => !(gpu && (cs.vga ? (gpu.len || 0) > cs.vga : (gpu.len || 0) > 200)) && !(cool && !cool.aio && cs.cool && (cool.h ? cool.h > cs.cool : cs.cool < 150));
+export const fits = (cs, gpu, cool) => !(gpu && (cs.vga ? (gpu.len || 0) > cs.vga : (gpu.len || 0) > 200)) && !(cool && cool.aio && (cs.aio === 0 || cs.fmax == null)) && !(cool && !cool.aio && cs.cool && (cool.h ? cool.h > cs.cool : cs.cool < 150));
 export const fanWant = gpu => !gpu ? 0 : (gpu.w || 0) >= 200 ? 4 : (gpu.w || 0) >= 100 ? 3 : 0;
 export function caseSet(cat, o) {
   const want = fanWant(o.gpu), fans = (cat.bySlot.fan || []).filter(x => !x.f.used && !x.f.rev && !x.f.argb);
@@ -60,7 +60,7 @@ export function caseSet(cat, o) {
     const f = x.f; if (f.psuW || f.used || (o.white && !WHITEN.test(x.n)) || (o.min && x.p < o.min)) continue;
     if (C.blocks('case', f, { mb: { f: { ff: o.ff || '' } } }) || !fits(f, o.gpu, o.cool)) continue;
     const have = f.fans || 0, room = f.fmax != null ? Math.max(0, f.fmax - have) : 0, q = fan ? Math.min(room, Math.max(0, want - have)) : 0;
-    if (o.gpu && (o.gpu.w || 0) >= 150 && have + q < 2) continue;
+    if (o.gpu && (o.gpu.w || 0) >= 150 && have + q < (o.low || 2)) continue;
     if (o.air && have + q < o.air) continue;
     const cost = val(x) + (q ? val(fan) * q : 0);
     if (!best || cost < best.cost) best = { case: x, fan: q ? fan : null, q, cost, p: x.p + (q ? fan.p * q : 0) };
@@ -108,8 +108,8 @@ export function autoBuild(cat, o) {
   // корпуса: по формату платы; цвет; в дорогой сборке — не самый дешёвый
   const good = left >= 100000;
   const white = o.case_color === 'white', memo = new Map();
-  const setFor = (ff, gpu, cool, air) => { const k = [ff, gpu ? gpu.f.len + '/' + fanWant(gpu.f) + ((gpu.f.w || 0) >= 150 ? '!' : '') : '-', cool ? (cool.f.aio ? 'a' : cool.f.h || 0) : '-', air || 0].join('|');
-    if (!memo.has(k)) memo.set(k, caseSet(cat, { cases: S('case'), ff, gpu: gpu && gpu.f, cool: cool && cool.f, white, min: good || air ? 2400 : 0, air })); return memo.get(k); };
+  const setFor = (ff, gpu, cool, air, low) => { const k = [ff, gpu ? gpu.f.len + '/' + fanWant(gpu.f) + ((gpu.f.w || 0) >= 150 ? '!' : '') : '-', cool ? (cool.f.aio ? 'a' : cool.f.h || 0) : '-', air || 0, low || ''].join('|');
+    if (!memo.has(k)) memo.set(k, caseSet(cat, { cases: S('case'), ff, gpu: gpu && gpu.f, cool: cool && cool.f, white, min: good || air ? 2400 : 0, air, low })); return memo.get(k); };
   // блоки питания по мощности
   const psus = S('psu').filter(x => (!good || x.f.cert) && !(+o.psu_w && x.f.w < +o.psu_w)); // psu_w — мощность, которую назвал клиент
   const psuFor = (w, cert) => cheapest(psus, x => x.f.w >= w && (!cert || x.f.cert));
@@ -155,8 +155,12 @@ export function autoBuild(cat, o) {
     for (const gpu of opts) {
       const b = { cpu: { f: cf }, gpu: gpu ? { f: gpu.f } : null };
       const need = C.powerNeed(b), psu = psuFor(need.rec, gpu && gpu.f.w >= 150); if (!psu) continue;
-      const cset = setFor(plat.mb.f.ff, gpu, cool); if (!cset) continue;
-      const total = cpu.p + plat.mb.p + plat.ram.x.p * plat.ram.q + plat.ssd.p + (cool ? cool.p : 0) + (gpu ? gpu.p : 0) + psu.p + cset.p;
+      const base0 = cpu.p + plat.mb.p + plat.ram.x.p * plat.ram.q + plat.ssd.p + (cool ? cool.p : 0) + (gpu ? gpu.p : 0) + psu.p;
+      let cset = setFor(plat.mb.f.ff, gpu, cool); // не хватает считаных сомов — хватит и одного вентилятора, чем терять видеокарту классом выше
+      if (gpu && B && (!cset || base0 + cset.p > left)) cset = setFor(plat.mb.f.ff, gpu, cool, 0, 1) || cset;
+      if (cset && B && base0 + cset.p > left && cset.q > 0 && (cset.case.f.fans || 0) >= 1) cset = { case: cset.case, fan: null, q: 0, cost: val(cset.case), p: cset.case.p };
+      if (!cset) continue;
+      const total = base0 + cset.p;
       const gT = gpu ? gpu.f.tier : 0.4; // встроенная графика (UHD 630 и т.п.): CS2 ~30 fps на минимальных
       if (gpu && gT >= 3.5 && cpuG < Math.min(5, gT * 0.95)) continue;
       if (hiRes && gpu && gT >= 5 && cpuG < 5.5) continue; // в 2K/4K с мощной видеокартой — не меньше 6 современных ядер, иначе рывки в тяжёлых играх // процессор слабоват для такой видеокарты — упрётся в него
@@ -190,7 +194,7 @@ export function autoBuild(cat, o) {
     if (P.ssd && P.ssd.f.gb < 1000 && slack >= 6000) swap('ssd', cheapest(S('ssd'), x => x.f.gb >= 1000 && x.f.gb < 4000 && (P.mb.f.m2 === 'no' ? !/^(NVMe|M\.2)/.test(x.f.type) : /^NVMe/.test(x.f.type) || P.mb.f.m2 === '?') && x.p - P.ssd.p <= slack * 0.5));
     // остались деньги — игровой корпус с хорошим обдувом (не меньше трёх вентиляторов) вместо самого простого
     if (P.gpu && slack >= 1500 && (best.cset.case.f.fans || 0) + best.cset.q < 3) { const n = setFor(P.mb.f.ff, P.gpu, P.cooler, 3), d = n ? n.p - best.cset.p : 0;
-      if (n && d > 0 && d <= slack * 0.6) { slack -= d; best.total += d; best.cset = n; P.case = n.case; } }
+      if (n && d > 0 && d <= slack * 0.8) { slack -= d; best.total += d; best.cset = n; P.case = n.case; } }
     if (!P.psu.f.cert && slack >= 800) swap('psu', cheapest(psus, x => x.f.cert && x.f.w >= P.psu.f.w && x.p - P.psu.p <= slack));
   }
   const build = {}; for (const [id, x] of Object.entries(best.parts)) if (x) build[id] = x.k;
