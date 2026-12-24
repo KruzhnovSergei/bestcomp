@@ -97,7 +97,7 @@ const groupOf = new Map(); {
 const ORDER = ['Процессоры', 'Видеокарты', 'Материнские платы', 'Мониторы', 'Ноутбуки'];
 const rankCat = x => { const i = ORDER.indexOf(x.cat); return i < 0 ? 99 : i; };
 const seenG = new Set();
-const queue = items.filter(x => (!x.main || x.main === x) && !used(x.raw) && (x.st || FIRST.has(x.cat)) && !has(x) && !triedRecently(x))
+const queue = items.filter(x => (!x.main || x.main === x) && !used(x.raw) && (x.st || FIRST.has(x.cat)) && !has(x) && !triedRecently(x) && !(idx.hold || {})[photoKey(x.raw)])
   .sort((a, b) => (b.st - a.st) || rankCat(a) - rankCat(b) || b.p - a.p)
   .filter(x => { const g = groupOf.get(x); if (seenG.has(g)) return false; seenG.add(g); return !g.some(y => idx.items[photoKey(y.raw)]); })
   .slice(0, LIMIT);
@@ -163,7 +163,7 @@ async function ask(x, jpeg) {
   const prompt = `Ты проверяешь фото для карточки товара в интернет-магазине компьютерной техники.
 Товар: «${x.n}» (категория: ${x.cat}).
 Ответь JSON: {"match": "yes"|"no"|"unsure", "confidence": 0..1, "kind": "plain"|"scene"|"banner"|"other", "reason": "кратко по-русски"}.
-match=yes — только если на фото именно этот товар: тот же тип, бренд и модель (серия/вариант исполнения, цвет), а не похожая модель.
+${x.cat === 'Корпуса' ? 'Для корпуса обязательно сверь цвет (WH/White — белый, без пометки — чёрный), версию (Digital, Mesh, 4F, V2) и форму передней панели: другой цвет или версия — match=no.\n' : ''}match=yes — только если на фото именно этот товар: тот же тип, бренд и модель (серия/вариант исполнения, цвет), а не похожая модель.
 kind: plain — товар на однотонном/белом фоне (можно с коробкой); scene — один товар на красивом фоне без текста; banner — реклама, коллаж, несколько ракурсов, крупный текст, люди, скриншот сайта; other — всё остальное.
 Если есть водяной знак или логотип магазина — kind=banner.\nКоробка или её отсутствие (Box/Tray/OEM) — НЕ причина для match=no, если сам товар тот же. Но индексы модели (K, KF, F, X3D, Ti, Super и т.п.) должны совпадать.`;
   for (const model of MODELS) {

@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { nbParse, isLaptop } from '../ai/laptop.mjs';
+import { specOf, dimsOf, rowsOf, noteOf } from './cases.mjs';
 import { ROOT, loadData, doc as loadDoc, clean, h6, short, used, brandOf, strongOf, markTwins, shortName, photoKey } from './lib.mjs';
 
 const OUT = path.join(ROOT, '_site');
@@ -129,7 +130,9 @@ const DIMS = {};
 { const ctx = { console }; vm.createContext(ctx); vm.runInContext(fs.readFileSync(path.join(ROOT, 'cfg-lib.js'), 'utf8'), ctx);
   await Promise.all((data.rows || []).filter(r => r && r.o && /^(Корпуса|Охлаждение)$/.test((data.meta?.cats || [])[r.c])).map(async r => { try {
     const d = await loadDoc('optinfo/' + r.o, 'desc'); if (!d || !d.desc) return; const m = ctx.CFG.dims(d.desc); if (/^Охлаждение$/.test(data.meta.cats[r.c])) { const h = (d.desc.toLowerCase().match(/высот[^\d]{0,8}(\d{2,3})\s?мм/) || [])[1]; if (h) DIMS[photoKey(r.n)] = { h: +h }; } else if (Object.keys(m).length) DIMS[photoKey(r.n)] = m; } catch (e) {} }));
-  console.log('Размеры из описаний:', Object.keys(DIMS).length); }
+  // корпуса: длина карты, высота кулера, СВО, места под вентиляторы — из data/cases.json
+  let nc = 0; for (const x of items) { if (x.cat !== 'Корпуса' && !/^case\.(?!acc)/.test(x.code || '')) continue; const e = specOf(x.raw); if (!e) continue; x.cs = e; nc++; const k = photoKey(x.raw); DIMS[k] = { ...(DIMS[k] || {}), ...dimsOf(e) }; }
+  console.log('Размеры из описаний:', Object.keys(DIMS).length, '— корпусов с характеристиками:', nc); }
 // для каталога и конфигуратора в браузере: дерево категорий и код каждого товара (ключ — как у фото)
 write('data/cls.json', JSON.stringify({ d: DIMS, c: Object.fromEntries(CODES), o: TAX_ORD, i: Object.fromEntries(items.filter(x => x.code).map(x => [photoKey(x.raw), x.code])),
   l: items.filter(x => x.code && CLS[h6(String(x.raw))][1] < 0.8).map(x => photoKey(x.raw)), h: items.filter(x => x.code && CLS[h6(String(x.raw))][2] === 'hand').map(x => photoKey(x.raw)) }));
@@ -244,6 +247,7 @@ for (const x of items) { try { const f = CFv.parse({ n: x.raw, cat: x.cat }); if
 const UP = s => String(s || '').toUpperCase();
 function specRows(x) {
   const f = FX.get(x), R = [], add = (n, v) => { if (v !== '' && v != null && v !== 0) R.push([n, String(v)]); };
+  if (x.cs) { if (f && f.psuW) add('Блок питания в комплекте', f.psuW + ' Вт'); for (const [n, v] of rowsOf(x.cs)) add(n, v); if (R.length) return R; }
   if (f) switch (f.slot) {
     case 'cpu': add('Сокет', f.socket); if (f.igpu != null) add('Встроенная графика', f.igpu ? 'есть' : 'нет — нужна видеокарта');
       if (f.needCooler != null && !f.used) add('Кулер в комплекте', f.needCooler ? 'нет' : 'есть'); break;
@@ -269,7 +273,7 @@ function compat(x) {
   if (f.slot === 'ram') return [['Материнские платы под эту память', pick((y, g) => g.slot === 'mb' && B('ram', f, { mb: { f: g } }), 6)]];
   return [];
 }
-const specHtml = R => R.length ? `<section class="g-sec"><h2 class="spec-h">Характеристики</h2><table class="g-spec"><tbody>${R.map(([n, v]) => `<tr><th>${esc(n)}</th><td>${esc(v)}</td></tr>`).join('')}</tbody></table><p class="g-spec-n">Определены по названию товара у поставщика — точную комплектацию подтвердим при заказе.</p></section>` : '';
+const specHtml = (R, note) => R.length ? `<section class="g-sec"><h2 class="spec-h">Характеристики</h2><table class="g-spec"><tbody>${R.map(([n, v]) => `<tr><th>${esc(n)}</th><td>${esc(v)}</td></tr>`).join('')}</tbody></table><p class="g-spec-n">${esc(note || 'Определены по названию товара у поставщика — точную комплектацию подтвердим при заказе.')}</p></section>` : '';
 const compatHtml = L => L.filter(([, a]) => a.length).map(([t, a]) => `<section class="g-sec"><h2 class="spec-h">${esc(t)}</h2><div class="g-list">${a.map(rowHtml).join('')}</div></section>`).join('');
 
 // ---------- комплекты резервного питания: инвертор + аккумулятор (страница rezervnoe-pitanie.html) ----------
@@ -328,7 +332,7 @@ for (const x of items) {
       ${(kitOf.get(x.main || x) || []).length ? `<p class="g-more">Входит в комплект резервного питания: ${kitOf.get(x.main || x).map(k => `<a href="${KIT_URL}#kit-${k.id}">«${esc(k.name)}» — ${money(k.total)}</a>`).join(', ')}</p>` : ''}
     </div>
   </div>
-  ${specHtml(SPEC)}
+  ${specHtml(SPEC, x.cs && noteOf(x.cs))}
   ${compatHtml(CMP)}
   ${x.twins ? `<section class="g-sec"><h2 class="spec-h">Этот же товар у других поставщиков</h2><div class="g-list">${x.twins.filter(y => y !== x).map(rowHtml).join('')}</div></section>` : ''}
   ${sim.length ? `<section class="g-sec"><h2 class="spec-h">Похожие товары</h2><div class="g-list">${sim.map(rowHtml).join('')}</div></section>` : ''}

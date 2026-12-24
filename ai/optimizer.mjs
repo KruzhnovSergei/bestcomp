@@ -51,7 +51,7 @@ const WHITE = /white|\bwh\b|бел/;
 // Корпус вместе с вентиляторами: карта и кулер должны войти по размеру, к мощной карте — обдув.
 // Берём самое дешёвое сочетание «корпус + недостающие вентиляторы 120 мм» (свои корпуса идут без вентиляторов, их докладываем отдельной строкой).
 const WHITEN = /white|\bwh\b|бел/i;
-export const fits = (cs, gpu, cool) => !(gpu && (cs.vga ? (gpu.len || 0) > cs.vga : (gpu.len || 0) > 200)) && !(cool && cool.aio && (cs.aio === 0 || cs.fmax == null)) && !(cool && !cool.aio && cs.cool && (cool.h ? cool.h > cs.cool : cs.cool < 150));
+export const fits = (cs, gpu, cool) => !(gpu && (cs.vga ? (gpu.len || 0) > cs.vga : (gpu.len || 0) > 200)) && !(cool && cool.aio && (cs.aio === 0 || cs.fmax == null || (cs.aio && cool.rad > cs.aio))) && !(cool && !cool.aio && cs.cool && (cool.h ? cool.h > cs.cool : cs.cool < 150));
 export const fanWant = gpu => !gpu ? 0 : (gpu.w || 0) >= 200 ? 4 : (gpu.w || 0) >= 100 ? 3 : 0;
 // Молекс-вентиляторы (подсветка без переключения цветов) — только в дешёвых сборках до 50 000 сом за системный блок;
 // дороже — корпус не из самых простых, ARGB-вентиляторы и контроллер с пультом (решение владельца 24.12.2026).
@@ -67,7 +67,7 @@ export function caseSet(cat, o) {
     const f = x.f; if (f.psuW || f.used || (o.white && !WHITEN.test(x.n)) || x.p < Math.max(o.min || 0, o.argb && !o.cases1 ? 2500 : 0)) continue;
     if (C.blocks('case', f, { mb: { f: { ff: o.ff || '' } } }) || !fits(f, o.gpu, o.cool)) continue;
     if (o.argb && !o.cases1 && (!f.vga || (!o.white && WHITEN.test(x.n)))) continue; // без размеров в описании и белые без просьбы клиента — не берём
-    if (o.argb && f.fans && !/a-?rgb|auto rgb/i.test(x.n)) continue;
+    if (o.argb && f.fans && !/a-?rgb/i.test(x.n)) continue;
     const have = f.fans || 0, room = f.fmax != null ? Math.max(0, f.fmax - have) : 0, q = fan ? Math.min(room, Math.max(0, want - have)) : 0;
     if (want && have + q < need) continue;
     if (o.air && have + q < o.air) continue;
@@ -118,7 +118,7 @@ export function autoBuild(cat, o) {
   const good = left >= 100000;
   const white = o.case_color === 'white', memo = new Map();
   const argbOf = gpu => !!gpu && (B ? left > CHEAP_MAX : (gpu.f.w || 0) >= 150);
-  const setFor = (ff, gpu, cool, air, low) => { const argb = argbOf(gpu), k = [ff, gpu ? gpu.f.len + '/' + fanWant(gpu.f) : '-', cool ? (cool.f.aio ? 'a' : cool.f.h || 0) : '-', air || 0, low ?? '', argb].join('|');
+  const setFor = (ff, gpu, cool, air, low) => { const argb = argbOf(gpu), k = [ff, gpu ? gpu.f.len + '/' + fanWant(gpu.f) : '-', cool ? (cool.f.aio ? 'a' + (cool.f.rad || '') : cool.f.h || 0) : '-', air || 0, low ?? '', argb].join('|');
     if (!memo.has(k)) memo.set(k, caseSet(cat, { cases: S('case'), ff, gpu: gpu && gpu.f, cool: cool && cool.f, white, argb, min: good || air ? 2400 : 0, air, low })); return memo.get(k); };
   // блоки питания по мощности
   const psus = S('psu').filter(x => (!good || x.f.cert) && !(+o.psu_w && x.f.w < +o.psu_w)); // psu_w — мощность, которую назвал клиент

@@ -247,7 +247,8 @@
   // корпуса, у которых размеров нет в названии: свои — из описаний оптового каталога (24.12.2026), CC310 — с сайта Deepcool
   const CASES = [[/cb003b/, { vga: 200, cool: 148, fmax: 0, aio: 0 }], [/ay-?case a1/, { vga: 250, cool: 140, fmax: 2, aio: 0 }], [/fox t1[02]\b/, { vga: 310, cool: 165, fmax: 8 }], [/fox t13\b/, { vga: 320, cool: 165, fmax: 7 }],
     [/fox t6\b/, { vga: 325, cool: 155, fmax: 5, aio: 0 }], [/fox m15\b/, { vga: 420, cool: 180, fmax: 13 }], [/xingyao 360/, { vga: 420, cool: 170, fmax: 11 }], [/lc-wantian/, { vga: 410, cool: 157, fmax: 7 }], [/\bcc310\b/, { vga: 280, cool: 160, fmax: 2, aio: 0 }],
-    [/\bcc550 4f\b/, { vga: 317, cool: 163, fmax: 8 }]]; // CC550 4F: 4 ARGB уже стоят — дешевле «корпус + вентиляторы + контроллер»
+    [/\bcc550 4f\b/, { vga: 317, cool: 163, fmax: 8 }],
+    [/jonsbo d400/, { ff: 'ATX' }], [/ruix halo x/, { ff: 'ATX' }], [/thermaltake view 51/, { ff: 'E-ATX' }]]; // CC550 4F: 4 ARGB уже стоят — дешевле «корпус + вентиляторы + контроллер»
   // сколько вентиляторов уже стоит в корпусе (места под вентиляторы «Cooler Fan Position…» — это не вентиляторы)
   function fansIn(l) {
     if (/без\s+(вентил|кулер)|no\s+fans?|w\/o\s+fans?|without\s+fans?/.test(l)) return 0;
@@ -324,7 +325,7 @@
     const f = parse0(item); if (f) { const l = low(item.n); f.used = USED.test(l); if (!f.used && f.slot === 'gpu' && hidUsed(f, item.n)) f.hid = true; if (/уценк/.test(l)) f.disc = true; } return f;
   }
   function parse0(item) {
-    const l = low(item.n), c = item.cat;
+    const l = low(item.n), c = /jungle leopard as-01/.test(l) ? 'Корпуса' : item.cat; // этот корпус у поставщика лежит в охлаждении
     if (c === 'Процессоры') { const md = cpuModel(l); const s = cpuSocket(l); if (!s || /кулер|cooler|термопаст/.test(l) && !md) return null;
       return { slot: 'cpu', socket: s, md, igpu: cpuIGPU(l, md), w: cpuPower(l, md), needCooler: cpuNeedsCooler(l, md), g1151: s === 'LGA1151' ? cpuGen1151(l, md) : '', xeonE3: ((l.match(/xeon\s?e3-?\s?12\d{2}\s?(v[56])/) || [])[1]) || '' }; }
     if (c === 'Материнские платы') { const ch = mbChipset(l); const s = mbSocket(l, ch); if (!s) return null;
@@ -434,6 +435,7 @@
     if (cs && gpu && cs.vga && gpu.len > cs.vga) add('warn', `Видеокарта может не войти: в корпус помещаются карты до ${cs.vga} мм, а длина этой около ${gpu.len} мм.`);
     if (cs && cool && cs.cool && cool.h > cs.cool) add('warn', `Кулер может не войти: в корпус помещаются до ${cs.cool} мм, а высота этого около ${cool.h} мм.`);
     if (cs && cool && cool.aio && cs.aio === 0) add('warn', 'В этот корпус не ставится водяное охлаждение — возьмите башенный кулер или другой корпус.');
+    if (cs && cool && cool.aio && cs.aio && cool.rad > cs.aio) add('warn', `Радиатор может не войти: в корпус помещается радиатор до ${cs.aio} мм, а у этого охлаждения ${cool.rad} мм.`);
     if (cs && b.fan) { const fq = b.fan.q || 1; if (cs.fmax != null && fq + (cs.fans || 0) > cs.fmax) add('warn', `В корпусе мест под вентиляторы 120 мм: ${cs.fmax}${cs.fans ? ` (${cs.fans} уже стоит)` : ''}, а выбрано ${fq}.`); }
     if (b.fan && b.fan.f.molex && b.fan.f.led && !b.fan.f.argb) add('info', 'Вентиляторы на молексе: подсветка горит, но цвета не переключаются.');
     if (b.fan && b.fan.f.argb && !b.ctl) add('info', 'Чтобы переключать цвета ARGB-вентиляторов, нужен контроллер подсветки или разъём ARGB 5V на плате.');
@@ -459,7 +461,7 @@
       case 'gpu': return [f.chip, '~' + f.w + ' Вт'];
       case 'disk': return [f.type, f.gb >= 1000 ? (f.gb / 1000) + ' ТБ' : f.gb + ' ГБ'];
       case 'psu': return [f.w + ' Вт', f.cert ? '80+ ' + f.cert[0].toUpperCase() + f.cert.slice(1) : '', f.modular ? 'модульный' : ''];
-      case 'case': return [f.ff, f.psuW ? 'с БП ' + f.psuW + ' Вт' : '', f.vga ? 'карта до ' + f.vga + ' мм' : '', f.fans ? 'вентиляторов: ' + f.fans : 'без вентиляторов'];
+      case 'case': return [f.ff, f.psuW ? 'с БП ' + f.psuW + ' Вт' : '', f.vga ? 'карта до ' + f.vga + ' мм' : '', f.cool ? 'кулер до ' + f.cool + ' мм' : '', f.aio ? 'СВО до ' + f.aio + ' мм' : f.aio === 0 ? 'без СВО' : '', f.fmax ? 'мест под 120 мм: ' + f.fmax : '', f.fans ? 'вентиляторов: ' + f.fans : 'без вентиляторов'];
       case 'fan': return ['120 мм', f.rev ? 'реверсивный' : '', f.argb ? 'ARGB' : f.molex ? (f.led ? 'молекс, цвета не переключаются' : 'молекс, без подсветки') : ''];
       case 'ctl': return ['ARGB', f.remote ? 'с пультом' : ''];
       case 'cooler': return [f.aio ? 'водяное' + (f.rad ? ' ' + f.rad + ' мм' : '') : 'башенный', f.tdp ? 'до ' + f.tdp + ' Вт' : ''];
