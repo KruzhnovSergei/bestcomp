@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Bestcomp — компьютерный магазин в Бишкеке</title>
-<meta name="description" content="Комплектующие, оргтехника и сборка компьютеров в Бишкеке. Каталог с ценами, скупка б/у техники. Ул. Сыдыкова 178, +996 707 198 806.">
+<title>Bestcomp — компьютерный магазин в Бишкеке: игровые ПК и комплектующие</title>
+<meta name="description" content="Игровые ПК в наличии, комплектующие и ноутбуки в Бишкеке: каталог с ценами в сомах, бесплатная сборка, скупка б/у техники. Ул. Сыдыкова 178, +996 707 198 806.">
 <link rel="canonical" href="https://bestcomp.kg/">
 <meta property="og:url" content="https://bestcomp.kg/">
-<meta property="og:title" content="Bestcomp — компьютерный магазин в Бишкеке">
+<meta property="og:title" content="Bestcomp — компьютерный магазин в Бишкеке: игровые ПК и комплектующие">
 <meta property="og:description" content="Комплектующие, оргтехника и сборка ПК. Каталог с ценами.">
 <link rel="icon" href="favicon-48.png?v=3" sizes="48x48" type="image/png">
 <link rel="icon" href="favicon-32.png?v=3" sizes="32x32" type="image/png">
@@ -303,7 +303,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 36px;justify-content:space-bet
 
   <section class="wrap hero">
     <div class="hero-l">
-      <h1 class="mono" style="margin:0;font-size:13px;font-weight:500;color:var(--a2);letter-spacing:2px">// КОМПЬЮТЕРНЫЙ МАГАЗИН В БИШКЕКЕ · СЫДЫКОВА 178</h1>
+      <h1 class="mono" style="margin:0;font-size:13px;font-weight:500;color:var(--a2);letter-spacing:2px">// КОМПЬЮТЕРНЫЙ МАГАЗИН В БИШКЕКЕ · ИГРОВЫЕ ПК · СЫДЫКОВА 178</h1>
       <p class="disp hero-t">Собери<br>свой <em>сетап</em></p>
       <p class="muted" style="margin:0;font-size:19px;max-width:540px">Выбери игру или задачу и напиши бюджет — ИИ подберёт железо из нашего каталога (<span id="cnt">тысячи</span> товаров) и покажет примерный FPS. Мастер соберёт бесплатно.</p>
       <div style="display:flex;flex-direction:column;gap:10px">
@@ -397,7 +397,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 36px;justify-content:space-bet
 </div>
 
 <section class="s wrap" id="pcs" hidden>
-  <div class="s-h"><h2 class="disp">Готовые сборки</h2><a class="mono" href="builds.html" style="color:var(--a2)">Все готовые ПК →</a></div>
+  <div class="s-h"><h2 class="disp">Готовые игровые ПК</h2><a class="mono" href="builds.html" style="color:var(--a2)">Все игровые и офисные ПК →</a></div>
   <div class="grid" id="pcGrid"></div>
 </section>
 
@@ -467,7 +467,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 36px;justify-content:space-bet
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="config.js?v=2"></script>
 <script src="stats.js?v=2610232302"></script>
-<script src="pcs.js?v=2612181455"></script>
+<script src="pcs.js?v=2612241630"></script>
 <script>
 (function(){
   const $=id=>document.getElementById(id), NF=new Intl.NumberFormat('ru-RU'), money=v=>NF.format(Math.round(v))+' сом';
@@ -577,14 +577,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 36px;justify-content:space-bet
   // ---- данные магазина ----
   try{if(!firebase.apps.length)firebase.initializeApp(window.SK_CONFIG.firebase);
     firebase.firestore().doc('sitecat/meta').get().then(d=>{const n=d.exists&&d.data().n;if(n>0)$('cnt').textContent=NF.format(n)}).catch(()=>{});
-    BCPC.load().then(L=>{if(!L.length)return;const top=L.slice(0,8);
-      const tier=x=>x.p>=70000?['ELITE','var(--a1)']:x.p>=45000?['PRO','var(--a2)']:['START','var(--a3)'];
-      $('pcGrid').innerHTML=top.map(x=>{const t=tier(x);return `<a class="card pc" href="/pc/${encodeURIComponent(x.sn)}.html">
-        <span class="tag" style="background:${t[1]}">${t[0]} · ${esc(BCPC.kind(x))}</span>
-        <div class="ph">${x.th?`<img src="${esc(x.th)}" alt="${esc(x.n)}" loading="lazy">`:'Фото скоро'}</div>
-        <h3>${esc(x.n)}</h3>${x.cfg?`<span class="muted" style="font-size:14px">${esc(x.cfg)}</span>`:''}${x.q>1?`<span style="font-size:13px;font-weight:700;color:#C0392B">Осталось ${x.q} шт</span>`:''}
-        <div class="pr"><b>${money(x.p)}</b><span class="mono" style="color:var(--a2)">Подробнее →</span></div></a>`}).join('');
-      $('pcs').hidden=false}).catch(()=>{});
+    BCPC.load().then(L=>{if(!L.length)return;$('pcGrid').innerHTML=BCPC.homeCards(L);$('pcs').hidden=false}).catch(()=>{});
   }catch(e){}
 })();
 </script>

@@ -12,9 +12,28 @@ window.BCPC=(function(){
     return /rtx|gtx\s?1[0-6]|rx\s?[5-9]\d{3}|arc a|arc b|игров|gaming/.test(t)?'Игровой':/офис|office/.test(t)?'Офисный':'Компьютер'};
   const buy=x=>'https://wa.me/996707198806?text='+encodeURIComponent('Здравствуйте! Хочу купить готовый компьютер с сайта: '+x.n+(x.cfg?' ('+x.cfg+')':'')+(x.q>1?'':', S/N '+x.sn)+', цена '+money(x.p)+'. Он ещё в наличии?');
   const ph='<div class="pc-ph" aria-hidden="true"><svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"/><circle cx="12" cy="16" r="2.5"/><path d="M9 6h6M9 9h6"/></svg></div>';
+  const alt=x=>(x.n+' '+String(x.cfg||'').split('/').slice(0,2).join(' ')).trim();
+  // Группы страницы «Готовые ПК»: игровые по бюджету, потом остальные. Этим же кодом build/gen.mjs пишет готовый HTML.
+  const GR=[
+    ['Игровые ПК до 40 000 сом','Для популярных сетевых игр — CS2, Dota 2, Valorant — и для учёбы.',x=>kind(x)==='Игровой'&&x.p<=40000],
+    ['Игровые ПК от 40 000 до 60 000 сом','Для CS2, GTA V и других игр в Full HD, с запасом для работы и учёбы.',x=>kind(x)==='Игровой'&&x.p>40000&&x.p<=60000],
+    ['Игровые ПК от 60 000 сом','Для новых игр в Full HD, монтажа видео и 3D.',x=>kind(x)==='Игровой'&&x.p>60000],
+    ['Компьютеры для офиса и работы','Для документов, 1С, интернета и рабочих программ.',x=>kind(x)!=='Игровой']];
+  function groups(L){return GR.map(([t,d,f])=>{const X=L.filter(f).sort((a,b)=>a.p-b.p);
+    return X.length?`<section class="pc-gr"><h2 class="h2">${t}</h2><p class="lead">${d}</p><div class="pcs-grid">${X.map(card).join('')}</div></section>`:''}).join('')}
+  // «от 30 000 до 75 000 сом» — по игровым, которые сейчас в наличии
+  function range(L){const P=L.filter(x=>kind(x)==='Игровой').map(x=>x.p);if(!P.length)return '';const a=Math.min(...P),b=Math.max(...P);return a===b?money(a):'от '+NF.format(a)+' до '+money(b)}
+  // карточки на главной: игровые вперёд, не больше восьми
+  function homeCards(L){const G=L.filter(x=>kind(x)==='Игровой');
+    const tier=x=>x.p>=70000?['ELITE','var(--a1)']:x.p>=45000?['PRO','var(--a2)']:['START','var(--a3)'];
+    return (G.length>3?G:L).slice(0,8).map(x=>{const t=tier(x);return `<a class="card pc" href="/pc/${encodeURIComponent(x.sn)}.html">
+        <span class="tag" style="background:${t[1]}">${t[0]} · ${esc(kind(x))}</span>
+        <div class="ph">${x.th?`<img src="${esc(x.th)}" alt="${esc(alt(x))}" loading="lazy">`:'Фото скоро'}</div>
+        <h3>${esc(x.n)}</h3>${x.cfg?`<span class="muted" style="font-size:14px">${esc(x.cfg)}</span>`:''}${x.q>1?`<span style="font-size:13px;font-weight:700;color:#C0392B">Осталось ${x.q} шт</span>`:''}
+        <div class="pr"><b>${money(x.p)}</b><span class="mono" style="color:var(--a2)">Подробнее →</span></div></a>`}).join('')}
   function card(x){
     return `<a class="pc pc-card" href="/pc/${encodeURIComponent(x.sn)}.html">
-      <div class="pc-img">${x.th?`<img src="${x.th}" alt="${esc(x.n)}" loading="lazy">`:ph}<span class="pc-kind">${kind(x)}</span>${x.q>1?`<span class="pc-left" style="position:absolute;right:12px;top:12px;padding:3px 10px;border-radius:999px;background:#C0392B;color:#fff;font-size:12px;font-weight:700">Осталось ${x.q} шт</span>`:''}</div>
+      <div class="pc-img">${x.th?`<img src="${x.th}" alt="${esc(alt(x))}" loading="lazy">`:ph}<span class="pc-kind">${kind(x)}</span>${x.q>1?`<span class="pc-left" style="position:absolute;right:12px;top:12px;padding:3px 10px;border-radius:999px;background:#C0392B;color:#fff;font-size:12px;font-weight:700">Осталось ${x.q} шт</span>`:''}</div>
       <div class="pc-body"><h3>${esc(x.n)}</h3>${x.cfg?`<p class="pc-cfg">${esc(x.cfg)}</p>`:''}
       <div class="pc-foot"><span class="pc-price">${money(x.p)}</span><span class="pc-more-link">Подробнее →</span></div></div></a>`}
   async function load(){try{if(!firebase.apps.length)firebase.initializeApp(window.SK_CONFIG.firebase)}catch(e){}
@@ -30,5 +49,5 @@ window.BCPC=(function(){
     rows.forEach((x,i)=>x._i=i);rows.sort((a,b)=>(rk[kind(a)]??2)-(rk[kind(b)]??2)||a._i-b._i);
     return rows}
   async function photos(sn){const d=await firebase.firestore().doc('pcphotos/'+sn).get();return d.exists?d.data():null}
-  return {NF,esc,money,kind,buy,card,load,photos,ph};
+  return {NF,esc,money,kind,buy,card,groups,range,homeCards,load,photos,ph};
 })();

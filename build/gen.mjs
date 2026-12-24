@@ -390,10 +390,9 @@ const rkK = { 'Игровой': 0, 'Рабочая станция': 1, 'Комп
 const pcs = (data.pcs || []).filter(x => x && x.sn && x.p > 0).map((x, i) => ({ ...x, _i: i })).sort((a, b) => (rkK[kind(a)] ?? 2) - (rkK[kind(b)] ?? 2) || a._i - b._i);
 const PH = '<div class="pc-ph" aria-hidden="true"><svg width="54" height="54" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"/><circle cx="12" cy="16" r="2.5"/><path d="M9 6h6M9 9h6"/></svg></div>';
 const pcData = (x, img) => { const o = {}; for (const [k, v] of Object.entries(x)) if (k !== 'th' && k !== '_i' && !(typeof v === 'string' && v.startsWith('data:'))) o[k] = v; if (img) o.img = '/pc/' + encodeURIComponent(x.sn) + '.jpg'; return o; };
-const pcCard = x => `<a class="pc pc-card" href="pc/${encodeURIComponent(x.sn)}.html">
-      <div class="pc-img">${x.th ? `<img src="pc/${encodeURIComponent(x.sn)}.jpg" alt="${esc(x.n)}" loading="lazy">` : PH}<span class="pc-kind">${kind(x)}</span>${x.q>1?`<span class="pc-left" style="position:absolute;right:12px;top:12px;padding:3px 10px;border-radius:999px;background:#C0392B;color:#fff;font-size:12px;font-weight:700">Осталось ${x.q} шт</span>`:''}</div>
-      <div class="pc-body"><h3>${esc(x.n)}</h3>${x.cfg ? `<p class="pc-cfg">${esc(x.cfg)}</p>` : ''}
-      <div class="pc-foot"><span class="pc-price">${money(x.p)}</span><span class="pc-more-link">Подробнее →</span></div></div></a>`;
+// карточки рисует тот же pcs.js, что и на сайте; обложка — уже сохранённый файл
+const pcWin = {}; vm.runInNewContext(fs.readFileSync(path.join(ROOT, 'pcs.js'), 'utf8'), { window: pcWin });
+const BCPC = pcWin.BCPC, pcV = x => ({ ...x, th: x.th ? `/pc/${encodeURIComponent(x.sn)}.jpg` : '' }), pcCard = x => BCPC.card(pcV(x));
 for (const x of pcs) {
   const url = `pc/${x.sn}.html`;
   let img = '';
@@ -403,7 +402,7 @@ for (const x of pcs) {
   const desc = `${kind(x) === 'Компьютер' ? 'Готовый компьютер' : kind(x) + ' компьютер'} в наличии: ${short(x.cfg || parts.slice(0, 4).join(', '), 140)}. Цена ${money(x.p)}. Собран и протестирован в Bestcomp, Бишкек.`;
   const C = [['Главная', ''], ['Готовые ПК', 'builds.html'], [x.n + ' ' + x.sn, url]];
   const ld = [{ '@type': 'Product', name: `${x.n} ${x.cfg || ''}`.trim(), sku: x.sn, brand: { '@type': 'Brand', name: 'Bestcomp' }, ...(img ? { image: img } : {}), description: x.desc || x.cfg || '',
-    offers: { '@type': 'Offer', url: SITE + '/' + url, priceCurrency: 'KGS', price: x.p, availability: 'https://schema.org/InStock', itemCondition: 'https://schema.org/NewCondition', seller: STORE } }, crumbLd(C)];
+    offers: { '@type': 'Offer', url: SITE + '/' + url, priceCurrency: 'KGS', price: x.p, availability: 'https://schema.org/InStock', ...((x.parts || []).some(p => /б\/у|\bref\b/i.test(p)) ? {} : { itemCondition: 'https://schema.org/NewCondition' }), seller: STORE } }, crumbLd(C)];
   const pre = `<h1 style="font-family:var(--f-display);font-size:clamp(26px,3.6vw,38px);margin:12px 0 6px">${esc(x.n)}</h1>${x.cfg ? `<p class="pc-cfg" style="font-size:18px">${esc(x.cfg)}</p>` : ''}<div class="pcd-price">${money(x.p)}</div>${img ? `<img src="pc/${encodeURIComponent(x.sn)}.jpg" alt="${esc(x.n)}" style="max-width:420px;width:100%;border-radius:16px;margin:12px 0">` : ''}${parts.length ? `<h2>Комплектующие</h2><ul>${parts.map(p => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}`;
   let h = pcSrc
     .replace(/<title>.*?<\/title>/, `<base href="/">\n<title>${esc(title)}</title>`)
@@ -417,14 +416,16 @@ for (const x of pcs) {
 
 // готовый HTML внутри обычных страниц (скрипты потом обновят его живыми данными)
 const inject = (file, fn) => { const f = path.join(OUT, file); if (!fs.existsSync(f)) return; fs.writeFileSync(f, fn(fs.readFileSync(f, 'utf8'))); };
-const cards = pcs.map(pcCard).join('');
 // то же правило, что в builds.html: всего компьютеров и сколько разных сборок
 const pcsCount = R => {const t=R.reduce((s,x)=>s+Math.max(1,+x.q||1),0),w=(n,a,b,c)=>{const d=n%10,h=n%100;return n+' '+(d===1&&h!==11?a:d>1&&d<5&&(h<12||h>14)?b:c)};return 'В наличии '+w(t,'компьютер','компьютера','компьютеров')+(t>R.length?' — '+w(R.length,'разная сборка','разные сборки','разных сборок'):'')+'. Нажмите на компьютер, чтобы посмотреть фото и полный состав.'};
 inject('index.html', h => h
   .replace('<span class="big" id="heroN">тысячи</span>', `<span class="big" id="heroN">${NF.format(items.length)}</span>`)
-  .replace('<section class="sec pcs-sec" id="pcs" hidden>', pcs.length ? '<section class="sec pcs-sec" id="pcs">' : '<section class="sec pcs-sec" id="pcs" hidden>')
-  .replace('<div class="pcs-grid" id="pcsGrid"></div>', `<div class="pcs-grid" id="pcsGrid">${pcs.slice(0, 8).map(pcCard).join('')}</div>`));
-inject('builds.html', h => h.replace('<div class="pcs-grid" id="grid"></div>', `<div class="pcs-grid" id="grid">${cards}</div>`)
+  .replace('<span id="cnt">тысячи</span>', `<span id="cnt">${NF.format(items.length)}</span>`)
+  .replace('<section class="s wrap" id="pcs" hidden>', pcs.length ? '<section class="s wrap" id="pcs">' : '<section class="s wrap" id="pcs" hidden>')
+  .replace('<div class="grid" id="pcGrid"></div>', `<div class="grid" id="pcGrid">${BCPC.homeCards(pcs.map(pcV))}</div>`));
+inject('builds.html', h => h.replace('<div id="grid"></div>', `<div id="grid">${BCPC.groups(pcs.map(pcV))}</div>`)
+  .replace('<span id="pcRange">от 30 000 сом</span>', `<span id="pcRange">${BCPC.range(pcs) || 'по-разному — напишите нам, подскажем'}</span>`)
+  .replace('<!--GEN:ld--><!--/GEN-->', [{ '@type': 'ItemList', name: 'Игровые и офисные ПК в наличии', itemListElement: pcs.map((x, i) => ({ '@type': 'ListItem', position: i + 1, url: `${SITE}/pc/${x.sn}.html` })) }, crumbLd([['Главная', ''], ['Игровые ПК', 'builds.html']])].map(o => `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', ...o }).replace(/</g, '\\u003c')}</script>`).join(''))
   .replace('<p id="sub" style="margin:10px 0 0;color:var(--dmuted)">Загружаю…</p>', `<p id="sub" style="margin:10px 0 0;color:var(--dmuted)">${pcs.length ? pcsCount(pcs) : 'Сейчас готовых сборок нет — соберём под ваш бюджет.'}</p>`));
 inject('sborka-pk.html', h => h.replace('<!--GEN:pcs--><!--/GEN-->', pcs.slice(0, 8).map(pcCard).join('')));
 
