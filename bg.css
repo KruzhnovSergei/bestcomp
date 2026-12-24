@@ -54,6 +54,7 @@
 @keyframes sway{from{transform:rotate(-2.4deg)}to{transform:rotate(2.4deg)}}
 [data-bg=arena] .decor::after{content:"";position:absolute;inset:0;z-index:5;background:radial-gradient(38% 62% at 28% 64%,var(--bg) 45%,transparent);opacity:.72}
 html.nd[data-bg=arena] .decor::after{background:linear-gradient(90deg,transparent 4%,var(--bg) 20%,var(--bg) 80%,transparent 96%);opacity:.66}
+@media(max-width:1180px){html[data-bg=arena] .decor::after{background:var(--bg);opacity:.52}}
 @media(max-width:760px){html[data-bg=arena] .decor::after{background:var(--bg);opacity:.66}}
 [data-bg=arena]:is([data-theme=light],[data-theme=sand]) .decor::before{opacity:.36}
 [data-bg=arena]:is([data-theme=light],[data-theme=sand]) .decor .bgy{opacity:.8}
