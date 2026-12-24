@@ -136,6 +136,7 @@
       w.setAttribute('data-order',JSON.stringify(Object.assign({},o,{items:[Object.assign({},it,{q:q})],total:q*it.p})));
       var t=q>1?t0.replace(/ — [^—]*сом\. Есть в наличии\?\s*$/,' — '+q+' шт × '+money(it.p)+' = '+money(q*it.p)+'. Есть в наличии?'):t0;
       w.setAttribute('href',u.origin+u.pathname+'?text='+encodeURIComponent(t));
+      var bb=document.querySelector('.buybar');if(bb){bb.querySelector('a').href=w.href;bb.querySelector('b').textContent=money(q*it.p)}
       if(!init){var c=cart(),x=inCart(c);if(x&&x.q!==q){x.q=q;try{localStorage.setItem('bc_cart',JSON.stringify(c))}catch(e){}}}};
     var x0=inCart(cart());set(x0?x0.q:1,true);
     box.addEventListener('click',function(e){var b=e.target.closest('button');if(b)set(q+ +b.getAttribute('data-d'))});
@@ -144,3 +145,22 @@
   var start0=start;start=function(){try{qtyInit()}catch(e){console.warn('qty',e)}start0()};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();
+
+/* меню на телефоне: шапка в одну строку, пункты открываются кнопкой */
+(function(){function go(){var top=document.querySelector('.top'),nav=top&&top.querySelector('.nav');if(!nav||top.querySelector('.m-btn'))return;
+  var b=document.createElement('button');b.type='button';b.className='m-btn';b.setAttribute('aria-expanded','false');nav.id=nav.id||'topNav';b.setAttribute('aria-controls',nav.id);
+  b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Меню</span>';
+  nav.parentNode.appendChild(b);var set=function(on){top.classList.toggle('open',on);b.setAttribute('aria-expanded',on)};
+  b.onclick=function(){set(!top.classList.contains('open'))};
+  document.addEventListener('click',function(e){if(top.classList.contains('open')&&!b.contains(e.target)&&(!top.contains(e.target)||e.target.closest('.nav a')))set(false)});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')set(false)});
+  // высота закреплённой шапки изменилась — обновить отступ для якорей
+  if(getComputedStyle(top).position==='sticky')document.documentElement.style.setProperty('--hh',(top.offsetHeight+16)+'px')}
+  // страница товара: цена и заказ всегда под рукой, когда основные кнопки ушли за экран
+  function bar(){if(!/^\/p\//.test(location.pathname)||document.querySelector('.buybar'))return;var row=document.getElementById('buyRow'),w=row&&row.querySelector('a[data-order]'),pr=document.querySelector('.pcd-price'),h=document.querySelector('.g-info h1');
+    if(!w||!pr||!window.IntersectionObserver)return;var d=document.createElement('div');d.className='buybar';d.hidden=true;
+    d.innerHTML='<div><b></b><span></span></div><a class="btn btn-accent" target="_blank" rel="noopener">Заказать в WhatsApp</a>';
+    d.querySelector('b').textContent=pr.textContent;d.querySelector('span').textContent=h?h.textContent:'';d.querySelector('a').href=w.href;document.body.appendChild(d);
+    new IntersectionObserver(function(e){d.hidden=e[0].isIntersecting||innerWidth>860;document.body.classList.toggle('has-bar',!d.hidden)}).observe(row)}
+  function start(){try{go()}catch(e){console.warn('menu',e)}try{bar()}catch(e){console.warn('bar',e)}}
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start()})();

@@ -81,8 +81,27 @@ a.card{text-decoration:none;color:var(--ink);transition:border-color .15s}a.card
 @media (max-width:700px){
   .sec{padding:64px 0}
   .top .btn span.lbl{display:none}
-  .nav{order:3;width:100%;overflow-x:auto;flex-wrap:nowrap;gap:18px}
-  .nav a{white-space:nowrap}
+}
+/* телефон: шапка в одну строку, пункты — в меню (кнопку «Меню» ставит order.js) */
+.m-btn{display:none}
+@media (max-width:700px){
+  .top .wrap{padding-top:8px;padding-bottom:8px;gap:8px;flex-wrap:wrap}
+  .top .logo{margin-right:auto;gap:8px}.top .logo i{width:34px;height:34px}.top .logo b{font-size:16px;letter-spacing:.5px!important}
+  .top .btn{width:44px;padding:0;justify-content:center}
+  .m-btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:1.5px solid var(--a1,var(--accent));border-radius:var(--r,12px);background:none;color:inherit;font:700 15px var(--body,var(--f-body));cursor:pointer}
+  .m-btn svg{width:20px;height:20px;flex:none}
+  @media (max-width:350px){.m-btn span{display:none}.m-btn{width:44px;padding:0;justify-content:center}}
+  .top .nav{display:none}
+  .top.open .nav{display:flex;order:9;width:100%;flex-direction:column;flex-wrap:nowrap;align-items:stretch;gap:0;padding:6px 0 8px;font-size:15px;max-height:calc(100vh - 80px);overflow:auto}
+  .top.open .nav a,html.nd .top.open .nav a{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:10px;min-height:48px;padding:0 4px;border:0;border-top:1px solid var(--line,var(--dline));border-radius:0;white-space:nowrap}
+  html.nd .top.open .nav a.nav-cfg small{font-size:13px}
+  html.nd .top.open .nav a[href$="catalog.html"]{margin-bottom:6px;padding:0 14px 0 40px;border:0;border-radius:var(--r)}
+  /* страница товара и ПК: кнопки заказа ровной сеткой */
+  #buyRow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  #buyRow>*{padding:0 10px;font-size:15px;min-width:0;width:100%;text-align:center;line-height:1.2}
+  #buyRow>:first-child{grid-column:1/-1;font-size:17px}
+  #buyRow>:last-child:nth-child(even){grid-column:1/-1}
+  body.has-bar{padding-bottom:76px}
 }
 
 /* готовые сборки */

@@ -48,7 +48,16 @@
 .in-cart{background:var(--paper2)!important}
 .empty{padding:48px 20px;text-align:center;color:var(--muted)}
 .more-btn{align-self:center}
-.chips{display:none}
+.chips,.tiles{display:none}
+.chips button span{opacity:.65;font-weight:500;margin-left:4px}
+@media (max-width:860px){
+  .tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tiles[hidden]{display:none}
+  .tiles button{display:flex;align-items:center;gap:10px;min-height:58px;padding:8px 10px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:600 14px/1.2 var(--f-body);text-align:left;cursor:pointer;min-width:0}
+  .tiles button svg{flex:none;width:24px;height:24px;color:var(--a1,var(--ink))}
+  .tiles button span{min-width:0;overflow-wrap:break-word;hyphens:auto}
+  .tiles button small{display:block;font-weight:500;font-size:13px;color:var(--muted);margin-top:2px}
+  .tiles .all{grid-column:1/-1;justify-content:center;min-height:46px}
+}
 .subs{display:flex;flex-wrap:wrap;gap:8px}
 .stock-tg{display:inline-flex;align-items:center;gap:8px;min-height:48px;padding:0 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);font:600 15px var(--f-body);cursor:pointer;white-space:nowrap}
 .stock-tg input{width:18px;height:18px;accent-color:#1F7A4D}
@@ -85,7 +94,18 @@
 .ook{background:#EAF6EE;border:1px solid #BFE3CB;border-radius:10px;padding:10px 12px;font-size:14px;margin:0}.ook[hidden]{display:none}
 @media (max-width:860px){
   .side{display:none}
-  .chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+  .cat-head{padding:16px 0 12px}.cat-head p{margin-top:4px;font-size:14px}
+  .layout{padding-top:14px}
+  .main{gap:14px;flex-basis:100%}
+  .main .tools{order:-4}.main .chips{order:-3}.main .tiles{order:-2}.main .subs{order:-1}.main .note{order:0}.main .count{order:1}.main .list{order:2}.main .more-btn{order:3}
+  .tools input[type=search]{flex:1 0 100%}
+  .stock-tg,.tools select{flex:1 1 0;min-width:0;justify-content:center;font-size:15px!important;min-height:44px}
+  .tools select{font-size:16px!important;padding:0 8px}
+  .stock-tg{flex:0 0 auto!important;padding:0 12px!important}.stock-tg input{flex:none!important;min-height:0!important;padding:0!important;margin:0}
+  .note{padding:10px 14px;font-size:14px}.note svg,.note .lg{display:none}
+  .chips[hidden]{display:none!important}
+  .chips b{align-self:center;font-family:var(--f-display);font-size:18px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px 12px}
   .chips button{flex:0 0 auto;min-height:40px;padding:0 14px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);font:600 14px var(--f-body);color:var(--ink);cursor:pointer;white-space:nowrap}
   .chips button[aria-pressed="true"]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
 }
@@ -135,9 +155,10 @@
   <main class="main">
     <div class="note">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
-      <span>Товары с пометкой «В наличии» есть у нас на складе. Остальное привезём в наш магазин на Сыдыкова 178 в течение 3–4 часов после оформления заказа. Цены могут меняться — точную стоимость подтвердим при заказе.</span>
+      <span>Товары с пометкой «В наличии» есть у нас на складе. Остальное привезём в наш магазин на Сыдыкова 178 в течение 3–4 часов после оформления заказа.<span class="lg"> Цены могут меняться — точную стоимость подтвердим при заказе.</span></span>
     </div>
-    <div class="chips" id="chips" aria-label="Категории"></div>
+    <div class="chips" id="chips" aria-label="Категории" hidden></div>
+    <div class="tiles" id="tiles" aria-label="Разделы каталога"></div>
     <div class="subs" id="subs" aria-label="Подгруппы" hidden></div>
     <div class="tools">
       <label for="q" style="position:absolute;left:-9999px">Поиск</label>
@@ -145,7 +166,8 @@
       <label for="sort" style="position:absolute;left:-9999px">Сортировка</label>
       <label class="stock-tg" id="stockTg" hidden><input type="checkbox" id="onlyStock"> Только в наличии</label>
       <select id="sort">
-        <option value="asc" selected>Сначала дешевле</option>
+        <option value="rel" selected>Сначала подходящие</option>
+        <option value="asc">Сначала дешевле</option>
         <option value="desc">Сначала дороже</option>
         <option value="name">По названию</option>
       </select>
@@ -205,7 +227,7 @@
   const $=id=>document.getElementById(id);
   const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const money=v=>NF.format(v)+' сом';
-  let near=false,ITEMS=[],CATS=[],CNT=[],cat=-1,sub='',onlyStock=false,q='',sort='asc',shown=PAGE,cart={};
+  let near=false,ITEMS=[],CATS=[],CNT=[],cat=-1,sub='',onlyStock=false,q='',sort='rel',shown=PAGE,cart={};
 
   // ---------- подгруппы: определяются по названию товара ----------
   const has=(l,re)=>re.test(l);
@@ -254,7 +276,7 @@
     box.hidden=false;
     box.innerHTML=`<button data-s="" aria-pressed="${!sub}">Все</button>`+L.map(([n,k])=>`<button data-s="${esc(n)}" aria-pressed="${n===sub}">${esc(n)}<span>${NF.format(k)}</span></button>`).join('');
   }
-  const setHash=()=>history.replaceState(null,'',cat<0?location.pathname:'#c='+encodeURIComponent(CATS[cat])+(sub?'&s='+encodeURIComponent(sub):''));
+  const setHash=push=>history[push?'pushState':'replaceState'](null,'',cat<0?location.pathname:'#c='+encodeURIComponent(CATS[cat])+(sub?'&s='+encodeURIComponent(sub):''));
 
   // корзина хранится в браузере покупателя
   try{cart=JSON.parse(localStorage.getItem('bc_cart')||'{}')||{}}catch(e){cart={}}
@@ -264,21 +286,38 @@
   const hashCat=()=>{const m=location.hash.match(/c=([^&]+)/);return m?decodeURIComponent(m[1]):''};
   const hashSub=()=>{const m=location.hash.match(/[&#]s=([^&]+)/);return m?decodeURIComponent(m[1]):''};
 
+  // разделы плиткой (телефон): сначала то, за чем приходят чаще
+  const MAIN=['Процессоры','Видеокарты','Материнские платы','Оперативная память','Накопители','Блоки питания','Корпуса','Охлаждение','Мониторы','Ноутбуки','Компьютеры и моноблоки','Периферия'];
+  const ICO={"Процессоры":"M6 6h12v12H6zM10 10h4v4h-4zM9 3v3M15 3v3M9 18v3M15 18v3M3 9h3M3 15h3M18 9h3M18 15h3","Видеокарты":"M3 7h18v9H3zM3 5v15M7 16v3M11 16v3M8 11.500a2 2 0 1 0 4 0a2 2 0 1 0-4 0M15 11.500a2 2 0 1 0 4 0a2 2 0 1 0-4 0","Материнские платы":"M4 4h16v16H4zM7 7h6v6H7zM16 7v6M18 7v6M7 16h5M15 16h3","Оперативная память":"M3 8h18v7H3zM6 11h2M11 11h2M16 11h2M5 15v2M9 15v2M15 15v2M19 15v2","Накопители":"M5 3h14v18H5zM8 7h8M8 10h8M8 17h.01M12 17h4","Блоки питания":"M3 6h18v12H3zM13 8l-3 4h4l-3 4M17 9h1M17 12h1","Корпуса":"M6 3h12v18H6zM9 6h6M9 9h6M12 16.500a1 1 0 1 0 .01 0","Охлаждение":"M12 12m-9 0a9 9 0 1 0 18 0a9 9 0 1 0-18 0M12 12c0-4 1-6 3-6 1 3 0 5-3 6zM12 12c3.500 2 4.700 3.800 3.700 5.500-3-.4-4.200-2.200-3.700-5.500zM12 12c-3.500 2-5.700 2-6.700.4 2-2.400 4.200-2.500 6.700-.4z","Мониторы":"M3 4h18v12H3zM12 16v4M8 20h8","Ноутбуки":"M5 5h14v10H5zM2 19h20l-2-4H4z","Периферия":"M8 3h8a0 0 0 0 1 0 0v18H8zM8 10h8M12 3v7","Компьютеры и моноблоки":"M3 5h11v9H3zM8.500 14v4M5 18h7M17 5h4v13h-4z","Кабели и аксессуары":"M7 3v5M11 3v5M5 8h8v4a4 4 0 0 1-8 0zM9 16v2a3 3 0 0 0 6 0V9a3 3 0 0 1 6 0v12","Сетевое оборудование":"M4 14h16v6H4zM8 17h.01M12 17h.01M8 14V9M16 14V9M5 8a4.500 4.500 0 0 1 6 0M13 8a4.500 4.500 0 0 1 6 0","Видеонаблюдение и безопасность":"M3 7l14-3 2 7-14 3zM8 13v7M4 20h8M19 7l2-.5 1 3-2 .5","Стабилизаторы, ИБП, инверторы":"M6 7h12v14H6zM9 4h6v3H9zM12.500 10l-3 4.500h4L11 18","Оргтехника и расходники":"M7 8V3h10v5M4 8h16v8h-3M7 16H4zM7 13h10v8H7z","Телевизоры и интерактивные панели":"M2 5h20v12H2zM7 21h10","Кресла и столы":"M7 3h10v9H7zM5 12h14v3H5zM12 15v4M7 21l5-2 5 2","Инструменты":"M14 6a4 4 0 0 1 5-3l-2.500 2.500 2 2L21 5a4 4 0 0 1-5 5L8 18l-3 3-2-2 3-3z","Расходные материалы":"M4 8l8-4 8 4v8l-8 4-8-4zM4 8l8 4 8-4M12 12v8","Бытовая техника":"M6 3h12v18H6zM6 8h12M9 5.500h.01M12 14.500m-3 0a3 3 0 1 0 6 0a3 3 0 1 0-6 0","Программное обеспечение":"M4 4h16v16H4zM9 9l-3 3 3 3M15 9l3 3-3 3","Запчасти для телевизоров":"M4 4h16v16H4zM8 8h3v3H8zM14 8h2M14 11h2M8 15h8"};
+  const rank=c=>{const i=MAIN.indexOf(CATS[c]);return i<0?MAIN.length+c:i};
+  // мелочь к товарам (коробки, крепления, наклейки) — в конце раздела
+  const EXT=/аксессуар|креплен|подставк|кронштейн|переходник|райзер|держател|другие|контроллер|радиатор|рамк|наклейк|чехл|корпуса и карман|коробк/i;
+  const extra=x=>EXT.test(x.s||'')||/^(коробка|наклейк|декоративн|кронштейн|держатель)/i.test(x.n)?1:0;
+  let allTiles=false;
+  function renderTiles(){const box=$('tiles');box.hidden=cat>=0||!!q||!ITEMS.length;if(box.hidden){box.innerHTML='';return}
+    const L=CATS.map((n,i)=>[n,CNT[i]||0,i]).filter(x=>x[1]>0).sort((a,b)=>rank(a[2])-rank(b[2]));
+    box.innerHTML=(allTiles?L:L.slice(0,12)).map(x=>`<button data-c="${x[2]}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICO[x[0]]||'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z'}"/></svg><span lang="ru">${esc(x[0])}<small>${NF.format(x[1])}</small></span></button>`).join('')+(L.length>12?`<button class="all" data-tiles>${allTiles?'Свернуть':'Все разделы ('+L.length+')'}</button>`:'')}
+  // телефон: выбранный раздел и выход из него; при поиске — в каких разделах нашлось
+  let hitCat=null;
+  function renderChips(){const box=$('chips');
+    if(cat>=0){box.hidden=false;box.innerHTML=`<button data-c="-1" aria-pressed="false">‹ Все разделы</button><b>${esc(CATS[cat])}</b>`;return}
+    const L=q&&hitCat?[...hitCat.entries()].sort((a,b)=>b[1]-a[1]).slice(0,5):[];box.hidden=L.length<2;
+    box.innerHTML=box.hidden?'':L.map(([c,k])=>`<button data-c="${c}" aria-pressed="false">${esc(CATS[c])}<span>${NF.format(k)}</span></button>`).join('')}
   function renderCats(){
     const all=[['Все товары',ITEMS.length,-1],...CATS.map((n,i)=>[n,CNT[i]||0,i]).filter(x=>x[1]>0)];
     const b=(x,cls)=>`<button data-c="${x[2]}" aria-pressed="${x[2]===cat}">${esc(x[0])}${cls?'':` <span>${NF.format(x[1])}</span>`}</button>`;
     $('side').innerHTML=all.map(x=>b(x)).join('');
-    $('chips').innerHTML=all.map(x=>b(x,1)).join('');
   }
   function filtered(){
     // правила поиска общие с главной (search.js)
-    let hit=null;near=false;if(q){for(const x of ITEMS){const c=(CATS[x.c]||'')+' '+(x.s||'');if(!x.f||x.fc!==c){x.f=BCS.prep(x.n,c);x.fc=c}}const r=BCS.find(ITEMS,q);near=r.near;hit=new Set(r.list)}
+    let hit=null;near=false;hitCat=null;if(q){for(const x of ITEMS){const c=(CATS[x.c]||'')+' '+(x.s||'');if(!x.f||x.fc!==c){x.f=BCS.prep(x.n,c);x.fc=c}}const r=BCS.find(ITEMS,q);near=r.near;hit=new Map(r.list.map((x,i)=>[x,i]));hitCat=new Map();for(const x of r.list)if(!onlyStock||x.st)hitCat.set(x.c,(hitCat.get(x.c)||0)+1)}
     let L=ITEMS.filter(x=>(cat<0||x.c===cat)&&(!sub||x.s===sub)&&(!onlyStock||x.st)&&(!hit||hit.has(x)));
-    if(sort==='asc')L=L.slice().sort((a,b)=>a.p-b.p);else if(sort==='desc')L=L.slice().sort((a,b)=>b.p-a.p);
+    // «подходящие»: при поиске — ближе к запросу; без поиска в общем списке — сначала то, что есть на складе, по порядку разделов
+    if(sort==='rel'&&hit)L=L.slice().sort((a,b)=>hit.get(a)-hit.get(b));else if(sort==='rel')L=L.slice().sort((a,b)=>cat<0?b.st-a.st||rank(a.c)-rank(b.c)||extra(a)-extra(b)||a.p-b.p:(sub?0:extra(a)-extra(b))||b.st-a.st||a.p-b.p);else if(sort==='asc')L=L.slice().sort((a,b)=>a.p-b.p);else if(sort==='desc')L=L.slice().sort((a,b)=>b.p-a.p);
     return L;
   }
   function renderList(){
-    renderSubs();const L=filtered();
+    renderSubs();const L=filtered();renderTiles();renderChips();
     $('count').textContent=L.length?(near?`«${q}» сейчас нет в каталоге. Похожее: `:'Найдено: ')+NF.format(L.length):'';
     if(!L.length){$('list').innerHTML=`<div class="empty">${ITEMS.length?'Ничего не нашлось. Попробуйте другой запрос или напишите нам в WhatsApp — подберём.':'Каталог пока пуст.'}</div>`;$('more').hidden=true;return}
     $('list').innerHTML=L.slice(0,shown).map(x=>{const inC=cart[x.id];const ph=x.k&&PHOTO[x.k];return `<div class="item${ph?' has-ph':''}">${ph?`<a class="ph" href="${x.href||'#'}"><img src="${ph}" alt="" loading="lazy" width="64" height="64"></a>`:''}<div class="nm"><b>${x.href?`<a href="${x.href}">${esc(x.n)}</a>`:esc(x.n)}</b><small>${esc(CATS[x.c]||'')}</small>${x.st?'<span class="instock">В наличии</span>':''}</div><span class="pr">${money(x.p)}</span><button class="btn ${inC?'btn-line in-cart':'btn-dark'}" data-add="${x.id}">${inC?'В корзине · '+inC.q:'В корзину'}</button></div>`}).join('');
@@ -296,12 +335,16 @@
   document.addEventListener('click',e=>{
     const t=e.target.closest('button');if(!t)return;
     if(t.dataset.s!=null){sub=t.dataset.s;shown=PAGE;setHash();renderList();return}
-    if(t.dataset.c!=null){cat=+t.dataset.c;sub='';shown=PAGE;setHash();renderCats();renderList();window.scrollTo({top:$('q').getBoundingClientRect().top+scrollY-120,behavior:'smooth'});return}
+    if(t.dataset.tiles!=null){allTiles=!allTiles;renderTiles();return}
+    if(t.dataset.c!=null){const was=cat;cat=+t.dataset.c;sub='';shown=PAGE;setHash(was<0&&cat>=0);renderCats();renderList();window.scrollTo({top:Math.max(0,$('q').getBoundingClientRect().top+scrollY-(document.querySelector('.top').offsetHeight+16)),behavior:innerWidth>860?'smooth':'auto'});return}
     if(t.dataset.add){const x=ITEMS.find(i=>i.id===t.dataset.add);if(!x)return;if(cart[x.id])cart[x.id].q++;else cart[x.id]={id:x.id,n:x.n,p:x.p,q:1};saveCart();rerender();return}
     if(t.dataset.inc){cart[t.dataset.inc].q++;saveCart();rerender();return}
     if(t.dataset.dec){const c=cart[t.dataset.dec];c.q--;if(c.q<=0)delete cart[c.id];saveCart();rerender();return}
     if(t.dataset.del){delete cart[t.dataset.del];saveCart();rerender();return}
   });
+  // «Назад» возвращает из раздела ко всем разделам
+  addEventListener('popstate',()=>{const hc=hashCat(),c=hc?CATS.indexOf(hc):-1,s=c>=0?hashSub():'';if(c===cat&&s===sub)return;cat=c;sub=s;shown=PAGE;renderCats();renderList()});
+  if(innerWidth<560)for(const o of $('sort').options)o.text=o.text.replace(/^Сначала (.)/,(m,c)=>c.toUpperCase());
   $('more').onclick=()=>{shown+=PAGE;renderList()};
   let qt;$('q').addEventListener('input',e=>{clearTimeout(qt);qt=setTimeout(()=>{q=e.target.value.trim();shown=PAGE;renderList()},150)});
   $('onlyStock').onchange=e=>{onlyStock=e.target.checked;shown=PAGE;renderList()};

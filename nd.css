@@ -117,3 +117,4 @@ html.nd .nav a.nav-cfg:hover,html.nd .nav a.nav-cfg[aria-current]{background:var
 html.nd .g-spec{background:var(--panel);border:1.5px solid var(--line);border-radius:var(--rb);border-collapse:separate;border-spacing:0;overflow:hidden}
 html.nd .g-spec th{color:var(--muted)}
 html.nd .g-spec-n{color:var(--dim)}
+html.nd .x{color:#FF9B86}html.nd:is([data-theme=light],[data-theme=sand]) .x{color:#8A2A12}
