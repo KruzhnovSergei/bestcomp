@@ -62,15 +62,15 @@
 
 <script src="config.js"></script>
 <script src="pcspec.js?v=2610232302"></script>
-<script src="pcs.js?v=2612181455"></script>
+<script src="pcs.js?v=2612241700"></script>
 <script>
 // Отрисовка страницы ПК. Сначала — сразу из данных, вшитых в страницу (window.BC_PC), без ожидания базы;
 // потом обновляется живыми данными (цена, продан ли) и полным набором фото.
 window.BCPCD=(()=>{const box=document.getElementById('pc');
-  const {esc,money,buy,kind,ph,card}=BCPC;const {specs,group,icon}=BCSPEC;
+  const {esc,money,buy,kind,ph,card,title}=BCPC;const {specs,group,icon}=BCSPEC;
   const ZOOM='<span class="zoom" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg></span>';
   let X=null,imgs=[],cur=0;
-  const shot=src=>`<div class="bg" style="background-image:url('${src}')" aria-hidden="true"></div><img src="${src}" alt="${esc(X?X.n:'')}">`;
+  const shot=src=>`<div class="bg" style="background-image:url('${src}')" aria-hidden="true"></div><img src="${src}" alt="${esc(X?title(X):'')}">`;
   // закреплённая кнопка покупки на телефоне — появляется, когда основная кнопка ушла за экран
   const bar=document.createElement('div');bar.className='buybar';bar.hidden=true;document.body.appendChild(bar);
   let io=null;
@@ -99,7 +99,7 @@ window.BCPCD=(()=>{const box=document.getElementById('pc');
       ${S.length?`<section class="spec-sec"><h2 class="spec-h">Главное</h2><div class="specs">${S.map(s=>`<div class="spec"><span class="spec-i">${icon(s.k)}</span><span class="spec-t">${esc(s.t)}</span><b class="spec-v">${esc(s.v)}</b></div>`).join('')}</div></section>`:''}</div>
     <div class="pcd-info">
       <div class="row" style="gap:8px;align-items:center"><span class="pc-kind" style="position:static">${kind(x)}</span>${x.q>1?'':`<span style="color:var(--muted);font-size:14px">S/N ${esc(x.sn)}</span>`}<span class="instock" style="margin:0">${x.q>1?`В наличии: осталось ${x.q} шт`:'В наличии'}</span></div>
-      <h1>${esc(x.n)}</h1>
+      <h1>${esc(title(x))}</h1>
       ${x.cfg?`<p class="pc-cfg" style="font-size:18px">${esc(x.cfg)}</p>`:''}
       <div class="pcd-price">${money(x.p)}</div>
       <div class="row" id="buyRow"><a class="btn btn-accent btn-lg" target="_blank" rel="noopener" data-order="${esc(JSON.stringify({items:[{n:(x.n+(x.cfg?' ('+x.cfg+')':'')+(x.q>1?'':', S/N '+x.sn)),p:x.p,q:1}],total:x.p,note:'Готовый ПК '+x.sn}))}" href="${buy(x)}">Купить в WhatsApp</a><a class="btn btn-line btn-lg" href="tel:+996707198806">Позвонить</a></div>
@@ -109,8 +109,8 @@ window.BCPCD=(()=>{const box=document.getElementById('pc');
       <p style="margin:0;color:var(--muted);font-size:15px">Забрать можно в магазине: Бишкек, ул. Сыдыкова 178, Пн–Сб 8:00–18:00 (обед 13:00–14:00).</p>
     </div></div>
     ${sim.length?`<section class="sim"><h2 class="spec-h">Похожие сборки</h2><div class="pcs-grid">${sim.map(card).join('')}</div></section>`:''}`;
-    bar.innerHTML=`<div><b>${money(x.p)}</b><span>${esc(x.n)}</span></div><a class="btn btn-accent" target="_blank" rel="noopener" href="${buy(x)}">Купить в WhatsApp</a>`;
-    lb.innerHTML=`<img alt="${esc(x.n)}"><button class="lb-x" aria-label="Закрыть">×</button>${imgs.length>1?'<button class="lb-p" aria-label="Предыдущее фото">‹</button><button class="lb-n" aria-label="Следующее фото">›</button>':''}<span class="lb-c"></span>`;
+    bar.innerHTML=`<div><b>${money(x.p)}</b><span>${esc(title(x))}</span></div><a class="btn btn-accent" target="_blank" rel="noopener" href="${buy(x)}">Купить в WhatsApp</a>`;
+    lb.innerHTML=`<img alt="${esc(title(x))}"><button class="lb-x" aria-label="Закрыть">×</button>${imgs.length>1?'<button class="lb-p" aria-label="Предыдущее фото">‹</button><button class="lb-n" aria-label="Следующее фото">›</button>':''}<span class="lb-c"></span>`;
     try{io&&io.disconnect();io=new IntersectionObserver(([e])=>{bar.hidden=e.isIntersecting||innerWidth>860});io.observe(document.getElementById('buyRow'))}catch(e){}
   }
   function sold(){box.innerHTML='<h1 style="font-family:var(--f-display);font-size:28px">Этот компьютер уже продан</h1><p style="color:var(--muted);font-size:17px">Посмотрите другие готовые сборки или напишите нам — соберём похожий.</p><div class="row" style="margin-top:16px"><a class="btn btn-dark btn-lg" href="builds.html">Готовые компьютеры</a><a class="btn btn-accent btn-lg" href="https://wa.me/996707198806">Написать в WhatsApp</a></div>';bar.hidden=true;try{io&&io.disconnect()}catch(e){}}
@@ -126,7 +126,7 @@ if(window.BC_PC)BCPCD.paint(window.BC_PC,window.BC_PC.img?[window.BC_PC.img]:[],
   const x=L.find(r=>r.sn===sn)||L.find(r=>(r.sns||[]).includes(sn));
   if(!x&&!ok&&window.BC_SN)return; // база недоступна — оставляем то, что уже показано
   if(!x){BCPCD.sold();return}
-  if(!window.BC_SN)document.title=x.n+' — Bestcomp, Бишкек';
+  if(!window.BC_SN)document.title=BCPC.title(x)+' — Bestcomp, Бишкек';
   const first=BCPCD.imgs();
   BCPCD.paint(x,first.length?first:(x.th?[x.th]:[]),L); // свежая цена и похожие сборки
   let imgs=[];try{const d=await BCPC.photos(x.sn);imgs=(d&&d.imgs)||[]}catch(e){}

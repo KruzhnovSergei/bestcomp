@@ -398,12 +398,12 @@ for (const x of pcs) {
   let img = '';
   if (x.th && /^data:image\/\w+;base64,/.test(x.th)) { write(`pc/${x.sn}.jpg`, Buffer.from(x.th.split(',')[1], 'base64')); img = `${SITE}/pc/${x.sn}.jpg`; }
   const parts = (x.parts || []).map(clean);
-  const title = `${x.n}${x.cfg ? ' ' + short(x.cfg, 70) : ''} — купить в Бишкеке, ${money(x.p)}`;
+  const nm = BCPC.title(x), title = `${nm}${nm === x.n && x.cfg ? ' ' + short(x.cfg, 70) : ''} — купить в Бишкеке, ${money(x.p)}`;
   const desc = `${kind(x) === 'Компьютер' ? 'Готовый компьютер' : kind(x) + ' компьютер'} в наличии: ${short(x.cfg || parts.slice(0, 4).join(', '), 140)}. Цена ${money(x.p)}. Собран и протестирован в Bestcomp, Бишкек.`;
-  const C = [['Главная', ''], ['Готовые ПК', 'builds.html'], [x.n + ' ' + x.sn, url]];
-  const ld = [{ '@type': 'Product', name: `${x.n} ${x.cfg || ''}`.trim(), sku: x.sn, brand: { '@type': 'Brand', name: 'Bestcomp' }, ...(img ? { image: img } : {}), description: x.desc || x.cfg || '',
+  const C = [['Главная', ''], ['Игровые и офисные ПК', 'builds.html'], [nm, url]];
+  const ld = [{ '@type': 'Product', name: nm === x.n ? `${x.n} ${x.cfg || ''}`.trim() : nm, sku: x.sn, brand: { '@type': 'Brand', name: 'Bestcomp' }, ...(img ? { image: img } : {}), description: x.desc || x.cfg || '',
     offers: { '@type': 'Offer', url: SITE + '/' + url, priceCurrency: 'KGS', price: x.p, availability: 'https://schema.org/InStock', ...((x.parts || []).some(p => /б\/у|\bref\b/i.test(p)) ? {} : { itemCondition: 'https://schema.org/NewCondition' }), seller: STORE } }, crumbLd(C)];
-  const pre = `<h1 style="font-family:var(--f-display);font-size:clamp(26px,3.6vw,38px);margin:12px 0 6px">${esc(x.n)}</h1>${x.cfg ? `<p class="pc-cfg" style="font-size:18px">${esc(x.cfg)}</p>` : ''}<div class="pcd-price">${money(x.p)}</div>${img ? `<img src="pc/${encodeURIComponent(x.sn)}.jpg" alt="${esc(x.n)}" style="max-width:420px;width:100%;border-radius:16px;margin:12px 0">` : ''}${parts.length ? `<h2>Комплектующие</h2><ul>${parts.map(p => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}`;
+  const pre = `<h1 style="font-family:var(--f-display);font-size:clamp(26px,3.6vw,38px);margin:12px 0 6px">${esc(nm)}</h1>${x.cfg ? `<p class="pc-cfg" style="font-size:18px">${esc(x.cfg)}</p>` : ''}<div class="pcd-price">${money(x.p)}</div>${img ? `<img src="pc/${encodeURIComponent(x.sn)}.jpg" alt="${esc(nm)}" style="max-width:420px;width:100%;border-radius:16px;margin:12px 0">` : ''}${parts.length ? `<h2>Комплектующие</h2><ul>${parts.map(p => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}`;
   let h = pcSrc
     .replace(/<title>.*?<\/title>/, `<base href="/">\n<title>${esc(title)}</title>`)
     .replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${esc(desc)}">\n<link rel="canonical" href="${SITE}/${url}">\n<meta property="og:title" content="${esc(title)}">\n<meta property="og:description" content="${esc(desc)}">\n<meta property="og:url" content="${SITE}/${url}">\n` + ld.map(o => `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', ...o }).replace(/</g, '\\u003c')}</script>`).join('\n'))
