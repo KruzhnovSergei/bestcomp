@@ -91,8 +91,8 @@ async function tgOrder(env, b, who) {
 }
 // клиент нажал на сайте кнопку отзыва: сам отзыв может появиться через несколько минут, а может и не появиться
 const REVIEW = { gis: ['2ГИС', 'https://2gis.kg/bishkek/firm/70000001057693553/tab/reviews'], google: ['Google', 'https://business.google.com/reviews'] };
-async function tgReview(env, w, who) {
-  await tgSend(env, [`⭐ <b>Клиент открыл отзывы в ${REVIEW[w][0]}</b> по кнопке на сайте`, '', 'Отзыв может появиться через 5–10 минут. Проверьте и ответьте:', `<a href="${REVIEW[w][1]}">Открыть отзывы ${REVIEW[w][0]}</a>`, '', `<i>${tgEsc([who.dev, who.geo].filter(Boolean).join(' · '))}</i>`].join('\n'));
+async function tgReview(env, w, who, qr) {
+  await tgSend(env, [`⭐ <b>Клиент открыл отзывы в ${REVIEW[w][0]}</b> ${qr ? 'по QR-коду с таблички' : 'по кнопке на сайте'}`, '', 'Отзыв может появиться через 5–10 минут. Проверьте и ответьте:', `<a href="${REVIEW[w][1]}">Открыть отзывы ${REVIEW[w][0]}</a>`, '', `<i>${tgEsc([who.dev, who.geo].filter(Boolean).join(' · '))}</i>`].join('\n'));
 }
 async function tgSend(env, msg) {
   const text = msg.slice(0, 4000);
@@ -177,6 +177,19 @@ export default {
   async fetch(req, env, ctx) {
     const h = cors(req, env), url = new URL(req.url);
     if (req.method === 'OPTIONS') return new Response(null, { headers: h });
+    // QR-код на табличке: сразу перекидываем на страницу отзыва и предупреждаем в Telegram
+    if (url.hostname === 'go.bestcomp.kg' || /^\/go\//.test(url.pathname)) {
+      const w = { '2gis': 'gis', google: 'google' }[url.pathname.replace(/^\/go(?=\/)/, '').replace(/^\/|\/$/g, '').toLowerCase()];
+      const to = w === 'gis' ? REVIEW.gis[1] : w === 'google' ? 'https://g.page/r/CQ_FXGIPVKQ4EBM/review' : 'https://bestcomp.kg/';
+      const ua = req.headers.get('user-agent') || '', quiet = req.method !== 'GET' || url.searchParams.has('test') || !ua || /bot|crawl|spider|preview|facebookexternalhit|WhatsApp|headless|curl|wget|python/i.test(ua) || /prefetch|preview/i.test((req.headers.get('sec-purpose') || '') + (req.headers.get('purpose') || ''));
+      if (w && !quiet && env.TG_BOT_TOKEN && env.TG_CHATS) ctx.waitUntil((async () => {
+        const day = new Date(Date.now() + 6 * 3600e3).toISOString().slice(0, 10), who = whoOf(req, {});
+        // в магазине у всех один Wi-Fi: повторы считаем по телефону (IP + устройство), а не только по IP
+        let over = ''; try { if (env.LIM) over = await env.LIM.get(env.LIM.idFromName('global')).hit(day, [['revqr', 60], ['rq:' + w + await sha(who.ip + ua), 2]]); } catch (e) {}
+        if (!over) await tgReview(env, w, who, true);
+      })());
+      return new Response(null, { status: 302, headers: { location: to, 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
+    }
     if (url.pathname === '/health') return json({ ok: true, provider: env.AI_PROVIDER || 'gemini', model: env.AI_MODEL || '' }, 200, h);
     if (url.pathname === '/chats') { // журнал разговоров — только с ключом LOG_KEY (его знает только задача проверки на GitHub)
       const k = req.headers.get('x-log-key') || '';

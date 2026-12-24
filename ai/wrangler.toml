@@ -3,6 +3,8 @@ name = "bestcomp-ai"
 main = "worker.js"
 compatibility_date = "2026-11-01"
 workers_dev = true
+# короткие адреса для QR-кодов на табличке: go.bestcomp.kg/2gis и go.bestcomp.kg/google
+routes = [{ pattern = "go.bestcomp.kg", custom_domain = true }]
 
 [vars]
 # Какая нейросеть отвечает клиентам. С 24.12.2026 основная — Muse Ember 1.1 через OpenRouter, запасная — Gemini.
