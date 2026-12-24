@@ -399,7 +399,7 @@ const clauses = t => String(t).split(/[,.;!?\n]+|\s(?:но|а)\s/i);
 const NEG = /(^|[^а-яё])(без|кроме|убер|убра|не\s*нуж|не\s*над)/i;
 // последнее упоминание решает: «без монитора», «монитор не нужен», «монитор есть» — значит, не нужен
 export const monWish = t => { let w = null; for (const c of clauses(t)) if (MONRE.test(c)) w = !(NEG.test(c) || /(монитор|экран|дисплей)[а-яё]*\s+(у\s+меня\s+)?(уже\s+)?(есть|име[её]тся|свой)|(есть|свой)\s+(уже\s+)?(монитор|экран|дисплей)/i.test(c) && !/\?/.test(t)); return w; };
-const FULLSET = /полн[а-яё]*\s+(комплек|сетап|набор)|(комплек|сетап)[а-яё]*\s+полн|вс[её]\s+в\s+комплек/i;
+const FULLSET = /(?:полн[а-яё]*|толук)\s+(комплек|сетап|набор)|(комплек|сетап)[а-яё]*\s+полн|вс[её]\s+в\s+комплек/i;
 export function userWishes(messages) {
   const out = []; let prevA = '';
   for (const m of messages) {
@@ -434,7 +434,7 @@ async function consult1(env, cat, messages, build) {
   // бюджет, частота и диагональ монитора — прямо из слов клиента (модель иногда урезает бюджет сама)
   const userMsgs = userWishes(messages);
   const wantMon = [...userMsgs].reverse().map(monWish).find(x => x !== null) === true;
-  const fullSet = userMsgs.some(t => /\n\([^)]*мышь\)$/.test(t)), spec = specWish(userMsgs); let specNoted = false, lastAuto = '';
+  const fullSet = userMsgs.some(t => /\n\([^)]*мышь\)$/.test(t)), spec = specWish(userMsgs); let specNoted = false, lastAuto = '', repeats = 0;
   if (fullSet) hist[hist.length - 1].parts[0].text += `\n[Клиент просит полный комплект: системный блок${wantMon ? ' + монитор' : ''} + клавиатура + мышь — всё вместе в его бюджет]`;
   else if (wantMon && !userMsgs.some(t => MONRE.test(t.replace(/\n\([^)]*\)$/, '')))) hist[hist.length - 1].parts[0].text += '\n[Клиент подтвердил, что монитор нужен — он входит в бюджет]';
   const budgetOf = t => { let b = 0; for (const m of t.matchAll(/(\d{1,3}(?:[\s\u00a0]\d{3})+|\d{4,7})\s*(к(?![а-яё])|тыс|сом|som|с(?![а-яё]))?/gi)) { let v = +m[1].replace(/\D/g, ''); if (/к|тыс/i.test(m[2] || '') && v < 1000) v *= 1000; if (v >= 15000 && v <= 2000000) b = v; }
@@ -579,7 +579,7 @@ async function consult1(env, cat, messages, build) {
         if (wantNew) log.push('только новая видеокарта');
         const ao = { ...args, gpu_new: wantNew, res: args.res && args.res !== 'fhd' ? args.res : resU || 'fhd', used_ok: allowUsed && !!args.used_ok, monitor: wantMon ? (args.monitor === 'none' || !args.monitor ? (monHz > 144 ? 'fhd144' : 'fhd') : args.monitor) : 'none', monitor_hz: monHz, monitor_inch: monInch };
         const aoKey = JSON.stringify(ao); // тот же подбор ещё раз ничего не изменит — просим показать результат (было: шесть одинаковых подборов подряд)
-        if (aoKey === lastAuto && auto) { log.push('повтор подбора'); results.push({ result: { name, id: p.call.id, text: `Это тот же подбор, результат не изменится: бюджет задаёт программа. Сейчас же вызови propose_build с этими ключами:\n${buildLines(auto.v.b)}\nИтого ${money(auto.r.total)}, ram_qty: ${auto.r.build.ram_qty}.` } }); continue; }
+        if (aoKey === lastAuto && auto) { log.push('повтор подбора'); repeats++; results.push({ result: { name, id: p.call.id, text: `Это тот же подбор, результат не изменится: бюджет задаёт программа. Сейчас же вызови propose_build с этими ключами:\n${buildLines(auto.v.b)}\nИтого ${money(auto.r.total)}, ram_qty: ${auto.r.build.ram_qty}.` } }); continue; }
         lastAuto = aoKey;
         let r = null;
         for (const s of [{ psu_w: spec.psu, ram_mhz: spec.mhz }, { psu_w: spec.psu }, { ram_mhz: spec.mhz }, {}]) { r = autoBuild(cat, { ...ao, ...s }); if (r.ok) { Object.assign(ao, s); break; } }
@@ -700,6 +700,7 @@ async function consult1(env, cat, messages, build) {
       results.push({ result: { name, id: p.call.id, text } });
     }
     for (const r of results) seen += '\n' + (r.result.text || '');
+    if (repeats >= 2) break; // ходит по кругу — показываем подобранное, не заставляем клиента ждать
     hist.push({ role: 'user', parts: results });
   }
   if (fallback) return { ...fallback, tokens, cached, log };
