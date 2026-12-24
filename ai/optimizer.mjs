@@ -167,7 +167,7 @@ export function autoBuild(cat, o) {
       const need = C.powerNeed(b), psu = psuFor(need.rec, gpu && gpu.f.w >= 150); if (!psu) continue;
       const base0 = cpu.p + plat.mb.p + plat.ram.x.p * plat.ram.q + plat.ssd.p + (cool ? cool.p : 0) + (gpu ? gpu.p : 0) + psu.p;
       let cset = setFor(plat.mb.f.ff, gpu, cool); // не хватает немного — вентиляторов поменьше (в дешёвой сборке с картой до 150 Вт можно и без них), чем терять видеокарту классом выше
-      if (gpu && B && (!cset || base0 + cset.p > left)) cset = setFor(plat.mb.f.ff, gpu, cool, 0, argbOf(gpu) ? 2 : (gpu.f.w || 0) >= 150 ? 1 : 0) || cset;
+      if (gpu && B && (!cset || base0 + cset.p > left)) cset = setFor(plat.mb.f.ff, gpu, cool, 0, argbOf(gpu) ? 2 : (gpu.f.w || 0) >= 150 ? 1 : 1) || cset;
       if (!cset) continue;
       const total = base0 + cset.p;
       const gT = gpu ? gpu.f.tier : 0.4; // встроенная графика (UHD 630 и т.п.): CS2 ~30 fps на минимальных
