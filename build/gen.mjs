@@ -508,11 +508,17 @@ if (KITS.length) {
 .res select{min-height:44px;border-radius:10px;padding:0 10px;font:600 16px var(--f-body)}
 .res .load{font-size:15px;color:var(--muted,var(--dmuted))}
 .res .load b{color:var(--text,var(--paper));font-size:22px}
-.kr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:12px 14px;border:1px solid var(--line,var(--dline));border-radius:12px}
+#rows{display:grid;gap:10px}
+.kr{width:100%;text-align:left;font:inherit;background:none;color:inherit;cursor:pointer;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:12px 14px;border:1px solid var(--line,var(--dline));border-radius:12px}
 .kr b{font-size:17px}.kr .h{font-family:var(--f-display);font-size:22px;text-align:right}
 .kr small{grid-column:1/-1;color:var(--muted,var(--dmuted));font-size:13.5px}
-.kr.best{border:2px solid var(--a1,var(--accent))}
-.kr.no .h{font-size:15px;font-family:var(--f-body);color:var(--muted,var(--dmuted))}
+.kr.best{border-color:var(--a1,var(--accent));box-shadow:inset 0 0 0 1px var(--a1,var(--accent))}
+.kr:hover,.kr:focus-visible{border-color:var(--a1,var(--accent))}
+.kr b i{display:inline-block;width:16px;height:16px;margin:0 9px 0 0;border-radius:50%;border:2px solid var(--muted,var(--dmuted));vertical-align:-2px}
+.kr.best b i{border:5px solid var(--a1,var(--accent))}
+.kr em{display:inline-block;font:700 12px/1.5 var(--f-body);color:var(--a1,var(--accent));border:1px solid currentColor;border-radius:99px;padding:0 8px;margin-left:4px}
+.rec.bad{color:#F0564F;font-weight:600}
+.kr.no .h{grid-column:1/-1;text-align:left;font-size:15px;font-family:var(--f-body);color:var(--muted,var(--dmuted))}
 .rec{font-size:15px}
 </style>
 <section class="sec" id="kits"><div class="wrap">
@@ -521,7 +527,7 @@ if (KITS.length) {
 </div></section>
 ${SCHEME}
 <section class="sec alt" id="calc"><div class="wrap">
-  <div class="sec-head"><h2 class="h2">Калькулятор мощности: сколько проработает инвертор без света</h2><p class="lead">Отметьте, что хотите подключить, — посчитаем время для каждого комплекта и подскажем подходящий.</p></div>
+  <div class="sec-head"><h2 class="h2">Калькулятор мощности: сколько проработает инвертор без света</h2><p class="lead">Отметьте, что хотите подключить: посчитаем время для каждого комплекта и посоветуем подходящий. Другой комплект можно выбрать самому, просто нажмите на него.</p></div>
   <div class="calc">
     <div class="dev" id="dev">${DEV.map(([id, n, w, q]) => `<div class="dev-r" data-id="${id}"><span>${esc(n)}<small>≈ ${w} Вт</small></span><span class="qty"><button type="button" data-d="-1" aria-label="Меньше: ${esc(n)}">−</button><output id="q-${id}">${q}</output><button type="button" data-d="1" aria-label="Больше: ${esc(n)}">+</button></span></div>`).join('')}</div>
     <div class="res" aria-live="polite">
@@ -541,7 +547,7 @@ ${SCHEME}
 </div></section>
 <script>
 (function(){
-  var K=${KJ},D=${DJ},q={},WA='${WA}';
+  var K=${KJ},D=${DJ},q={},man='',WA='${WA}';
   D.forEach(function(d){q[d[0]]=d[3]});
   var $=function(i){return document.getElementById(i)};
   var NF=new Intl.NumberFormat('ru-RU'),money=function(v){return NF.format(v)+' сом'};
@@ -553,17 +559,25 @@ ${SCHEME}
     var res=K.map(function(k){var ok=w>0&&w<=k.w*0.8&&!(surge&&k.w<800);return{k:k,ok:ok,h:w?k.wh/w:0}});
     var best=null;res.filter(function(r){return r.ok&&r.h>=need}).forEach(function(r){if(!best||r.k.total<best.k.total)best=r});
     var most=null;if(!best)res.filter(function(r){return r.ok}).forEach(function(r){if(!most||r.h>most.h)most=r});
-    var pick=best||most;
-    $('rows').innerHTML=res.map(function(r){var why=!w?'отметьте технику':!r.ok?(surge&&r.k.w<800?'не потянет пуск холодильника':'не потянет: нагрузка больше '+Math.round(r.k.w*0.8)+' Вт'):'';
-      return '<div class="kr'+(r===pick?' best':'')+(r.ok?'':' no')+'"><b>'+r.k.name+' · '+money(r.k.total)+'</b><span class="h">'+(r.ok?'≈ '+hh(r.h):why)+'</span><small>'+r.k.parts.join(' + ')+'</small></div>'}).join('');
-    var b=$('recBtn');
-    if(!w){$('rec').textContent='Отметьте хотя бы одно устройство.';b.hidden=true;return}
-    if(!pick){$('rec').textContent='Такую нагрузку комплекты не потянут — напишите нам, подберём инвертор мощнее.';b.hidden=false;b.textContent='Спросить в WhatsApp';b.removeAttribute('data-order');b.href='https://wa.me/'+WA+'?text='+encodeURIComponent('Здравствуйте! Нужно резервное питание. Подключить: '+list.join(', ')+' (≈ '+w+' Вт), на '+need+' ч.');return}
-    $('rec').textContent=best?'Подойдёт «'+pick.k.name+'»: хватит примерно на '+hh(pick.h)+'.':'На '+need+' ч не хватит ни одного комплекта — дольше всех продержится «'+pick.k.name+'» (≈ '+hh(pick.h)+'). Можно добавить аккумулятор — напишите, посчитаем.';
+    var adv=best||most,cur=man&&res.filter(function(r){return r.k.id===man})[0]||null,pick=cur||adv;
+    $('rows').innerHTML=res.map(function(r){var why=!w?'':!r.ok?(surge&&r.k.w<800?'не потянет пуск холодильника':'не потянет: нагрузка больше '+Math.round(r.k.w*0.8)+' Вт'):'';
+      return '<button type="button" class="kr'+(r===pick?' best':'')+(r.ok?'':' no')+'" data-k="'+r.k.id+'" aria-pressed="'+(r===pick)+'"><b><i></i>'+r.k.name+' · <span style="white-space:nowrap">'+money(r.k.total)+'</span>'+(r===adv?' <em>советуем</em>':'')+'</b><span class="h">'+(r.ok?'≈ '+hh(r.h):why)+'</span><small>'+r.k.parts.join(' + ')+'</small></button>'}).join('');
+    var b=$('recBtn'),t='';
+    if(!pick){b.removeAttribute('data-order');
+      if(!w){$('rec').textContent='Отметьте технику, и мы посчитаем время. Или просто нажмите на нужный комплект.';b.hidden=true;return}
+      $('rec').textContent='Такую нагрузку комплекты не потянут. Напишите нам, подберём инвертор мощнее.';b.hidden=false;b.textContent='Спросить в WhatsApp';b.href='https://wa.me/'+WA+'?text='+encodeURIComponent('Здравствуйте! Нужно резервное питание. Подключить: '+list.join(', ')+' (≈ '+w+' Вт), на '+need+' ч.');return}
+    var other=adv&&adv!==pick?' Советуем «'+adv.k.name+'».':'';
+    if(!w)t='Вы выбрали «'+pick.k.name+'». Отметьте технику, и мы посчитаем, на сколько его хватит.';
+    else if(!pick.ok)t='Вы выбрали «'+pick.k.name+'», но он '+(surge&&pick.k.w<800?'не потянет пуск холодильника.':'не потянет такую нагрузку.')+(other||' Напишите нам, подберём инвертор мощнее.');
+    else if(pick.h>=need)t=(cur?'Вы выбрали «':'Подойдёт «')+pick.k.name+'»: хватит примерно на '+hh(pick.h)+'.';
+    else if(best)t='Вы выбрали «'+pick.k.name+'»: хватит примерно на '+hh(pick.h)+', это меньше '+need+' ч.'+other;
+    else t='На '+need+' ч не хватит ни одного комплекта. '+(cur&&pick!==adv?'«'+pick.k.name+'» проработает ≈ '+hh(pick.h)+', дольше всех «'+adv.k.name+'» (≈ '+hh(adv.h)+').':'Дольше всех продержится «'+pick.k.name+'» (≈ '+hh(pick.h)+').')+' Можно добавить аккумулятор, напишите, посчитаем.';
+    $('rec').textContent=t;$('rec').className='rec'+(w&&!pick.ok?' bad':'');
     b.hidden=false;b.textContent='Заказать «'+pick.k.name+'» в WhatsApp';
-    b.setAttribute('data-order',JSON.stringify({items:pick.k.items,total:pick.k.total,note:'Комплект «'+pick.k.name+'». Подключить: '+list.join(', ')}));
-    b.href='https://wa.me/'+WA+'?text='+encodeURIComponent('Здравствуйте! Хочу комплект резервного питания «'+pick.k.name+'» — '+money(pick.k.total)+'. Подключить: '+list.join(', ')+' (≈ '+w+' Вт), нужно на '+need+' ч.');
+    b.setAttribute('data-order',JSON.stringify({items:pick.k.items,total:pick.k.total,note:'Комплект «'+pick.k.name+'».'+(w?' Подключить: '+list.join(', '):'')}));
+    b.href='https://wa.me/'+WA+'?text='+encodeURIComponent('Здравствуйте! Хочу комплект резервного питания «'+pick.k.name+'» — '+money(pick.k.total)+'.'+(w?' Подключить: '+list.join(', ')+' (≈ '+w+' Вт), нужно на '+need+' ч.':''));
   }
+  $('rows').addEventListener('click',function(e){var t=e.target.closest('.kr');if(!t)return;man=t.dataset.k;draw();var n=document.querySelector('#rows .kr[data-k="'+man+'"]');if(n)n.focus()});
   $('dev').addEventListener('click',function(e){var t=e.target.closest('button[data-d]');if(!t)return;var id=t.closest('.dev-r').dataset.id;q[id]=Math.max(0,Math.min(20,(q[id]||0)+(+t.dataset.d)));draw()});
   $('need').addEventListener('change',draw);
   draw();
