@@ -1,0 +1,10 @@
+// названия и миниатюры из списков Delta (без захода в каждую карточку); с ограничением времени
+import fs from 'node:fs'; import path from 'node:path'; import { ROOT } from './lib.mjs'; import { spawn } from 'node:child_process';
+const R = path.join(ROOT, 'research', 'psu'); const H = { 'User-Agent': 'Mozilla/5.0 (compatible; BestcompBot/1.0; +https://bestcomp.kg)' }, T0 = Date.now();
+const kid = process.argv[2] && process.argv[2] !== 'x' ? spawn('node', ['build/psu_pg.mjs', process.argv[2]], { stdio: 'inherit' }) : null; const fin = kid ? new Promise(r => kid.on('exit', r)) : 0;
+const get = async u => { const t = Date.now(); for (let i = 0; i < 2; i++) try { const r = await fetch(u, { headers: H, signal: AbortSignal.timeout(60000) }); const h = r.ok ? await r.text() : ''; console.log(r.status, h.length, Date.now() - t + 'мс', u.slice(-60)); return h; } catch (e) { console.log('ошибка', String(e.message).slice(0, 60), u.slice(-60)); } return ''; };
+const B = 'https://www.delta.kg/kompyuternye-komplektuyuschie/', C = ['kompyuternye-komplektuyuschie/bloki-pitaniya/', 'aksessuary-ru/aksessuary-dlya-noutbukov-i-planshetov/bloki-pitaniya/']; const out = [];
+await Promise.all(C.map(async c => { let last = ''; for (let p = 1; p <= 25 && Date.now() - T0 < 9 * 6e4; p++) { const h = await get(B + c + (p > 1 ? `page-${p}/` : '')); if (!h) break; const L = [];
+  for (const m of h.matchAll(/<img[^>]+(?:data-src|src)="([^"]+)"[^>]*(?:alt|title)="([^"]{8,})"/g)) L.push([m[2].replace(/&quot;/g, '"').replace(/&amp;/g, '&'), m[1]]);
+  const U = [...h.matchAll(/<a[^>]*class="[^"]*product-title[^"]*"[^>]*>/g)].map(m => [(m[0].match(/title="([^"]+)"/) || [])[1] || '', (m[0].match(/href="([^"]+)"/) || [])[1] || '']); const k = JSON.stringify(U); if (k === last || !U.length) { if (!U.length) out.push({ c, p, dbg: h.slice(0, 300) }); break; } last = k; out.push({ c, p, L, U }); fs.writeFileSync(path.join(R, 'dlist.json'), JSON.stringify(out, null, 1)); } }));
+fs.writeFileSync(path.join(R, 'dlist.json'), JSON.stringify(out, null, 1)); await fin; console.log('всё');
