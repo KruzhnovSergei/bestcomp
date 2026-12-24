@@ -246,7 +246,8 @@
     return o; }
   // корпуса, у которых размеров нет в названии: свои — из описаний оптового каталога (24.12.2026), CC310 — с сайта Deepcool
   const CASES = [[/cb003b/, { vga: 200, cool: 148, fmax: 0, aio: 0 }], [/ay-?case a1/, { vga: 250, cool: 140, fmax: 2, aio: 0 }], [/fox t1[02]\b/, { vga: 310, cool: 165, fmax: 8 }], [/fox t13\b/, { vga: 320, cool: 165, fmax: 7 }],
-    [/fox t6\b/, { vga: 325, cool: 155, fmax: 5, aio: 0 }], [/fox m15\b/, { vga: 420, cool: 180, fmax: 13 }], [/xingyao 360/, { vga: 420, cool: 170, fmax: 11 }], [/lc-wantian/, { vga: 410, cool: 157, fmax: 7 }], [/\bcc310\b/, { vga: 280, cool: 160, fmax: 2, aio: 0 }]];
+    [/fox t6\b/, { vga: 325, cool: 155, fmax: 5, aio: 0 }], [/fox m15\b/, { vga: 420, cool: 180, fmax: 13 }], [/xingyao 360/, { vga: 420, cool: 170, fmax: 11 }], [/lc-wantian/, { vga: 410, cool: 157, fmax: 7 }], [/\bcc310\b/, { vga: 280, cool: 160, fmax: 2, aio: 0 }],
+    [/\bcc550 4f\b/, { vga: 317, cool: 163, fmax: 8 }]]; // CC550 4F: 4 ARGB уже стоят — дешевле «корпус + вентиляторы + контроллер»
   // сколько вентиляторов уже стоит в корпусе (места под вентиляторы «Cooler Fan Position…» — это не вентиляторы)
   function fansIn(l) {
     if (/без\s+(вентил|кулер)|no\s+fans?|w\/o\s+fans?|without\s+fans?/.test(l)) return 0;
