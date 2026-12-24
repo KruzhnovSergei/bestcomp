@@ -456,7 +456,7 @@ if (KITS.length) {
   const body = `<section class="cat-head" style="background:var(--dark);color:var(--paper);padding:40px 0 36px"><div class="wrap rz-hero">
   <div>
     ${crumbs(C)}
-    <h1 style="font-family:var(--f-display);font-weight:700;font-size:clamp(30px,5vw,54px);line-height:1.05;margin-top:12px">Отключили свет?<br><span style="color:var(--a1,var(--accent))">У вас он останется.</span></h1>
+    <h1 style="font-family:var(--f-display);font-weight:700;font-size:clamp(30px,5vw,54px);line-height:1.05;margin-top:12px"><span style="display:block;font:700 clamp(16px,2vw,20px)/1.35 var(--f-body);color:var(--a1,var(--accent));letter-spacing:.3px;margin-bottom:12px">Резервное питание для дома в Бишкеке</span> Отключили свет?<br> <span style="color:var(--a1,var(--accent))">У вас он останется.</span></h1>
     <p class="lead" style="margin:16px 0 0;color:var(--dmuted);max-width:560px">${KITS.length} готовых комплекта: инвертор + аккумулятор, от ${money(kitMin)}. Переключается и заряжается сам. Отметьте свою технику — калькулятор покажет, сколько часов она проработает без света.</p>
     <div class="row" style="margin-top:22px;gap:10px;flex-wrap:wrap"><a class="btn btn-accent btn-lg" href="${KIT_URL}#calc">Посчитать время работы</a><a class="btn btn-line btn-lg" href="${KIT_URL}#kits">Смотреть комплекты</a></div>
   </div>
@@ -505,7 +505,7 @@ if (KITS.length) {
   <div class="kits">${KITS.map(kitCard).join('')}</div>
 </div></section>
 <section class="sec alt" id="calc"><div class="wrap">
-  <div class="sec-head"><h2 class="h2">Сколько проработает без света</h2><p class="lead">Отметьте, что хотите подключить, — посчитаем время для каждого комплекта и подскажем подходящий.</p></div>
+  <div class="sec-head"><h2 class="h2">Калькулятор мощности: сколько проработает инвертор без света</h2><p class="lead">Отметьте, что хотите подключить, — посчитаем время для каждого комплекта и подскажем подходящий.</p></div>
   <div class="calc">
     <div class="dev" id="dev">${DEV.map(([id, n, w, q]) => `<div class="dev-r" data-id="${id}"><span>${esc(n)}<small>≈ ${w} Вт</small></span><span class="qty"><button type="button" data-d="-1" aria-label="Меньше: ${esc(n)}">−</button><output id="q-${id}">${q}</output><button type="button" data-d="1" aria-label="Больше: ${esc(n)}">+</button></span></div>`).join('')}</div>
     <div class="res" aria-live="polite">
@@ -563,8 +563,8 @@ if (KITS.length) {
 </script>`;
   const prodLd = KITS.map(k => ({ '@type': 'Product', name: `Комплект резервного питания «${k.name}»: ${k.items.map(x => x.n).join(' + ')}`, image: SITE + '/rezerv.jpg',
     offers: { '@type': 'Offer', url: `${SITE}/${KIT_URL}#kit-${k.id}`, priceCurrency: 'KGS', price: k.total, availability: 'https://schema.org/' + (k.items.every(x => x.st) ? 'InStock' : 'BackOrder'), seller: STORE } }));
-  write(KIT_URL, page({ url: KIT_URL, title: `Резервное питание для дома в Бишкеке — инвертор + аккумулятор от ${money(kitMin)} | Bestcomp`,
-    desc: `Готовые комплекты резервного питания при отключении света: инвертор + аккумулятор, от ${money(kitMin)}. Калькулятор времени работы для роутера, котла, компьютера. Bestcomp, Бишкек, ул. Сыдыкова 178.`,
+  write(KIT_URL, page({ url: KIT_URL, title: `Резервное питание в Бишкеке: калькулятор и комплекты инвертор + аккумулятор | Bestcomp`,
+    desc: `Готовые комплекты резервного питания при отключении света: инвертор + аккумулятор, от ${money(kitMin)}. Калькулятор мощности: сколько часов проработают котёл, роутер, холодильник, компьютер. Bestcomp, Бишкек, ул. Сыдыкова 178.`,
     body, ld: [crumbLd(C), { '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) }, ...prodLd], og: SITE + '/rezerv.jpg' }));
   urls.push([KIT_URL, 0.8]);
   // на главной — сразу под шапкой, узкой полосой: видно без прокрутки
