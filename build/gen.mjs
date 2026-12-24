@@ -476,13 +476,13 @@ if (KITS.length) {
     <p class="lead" style="margin:16px 0 0;color:var(--dmuted);max-width:560px">${KITS.length} готовых комплекта: инвертор + аккумулятор, от ${money(kitMin)}. Переключается и заряжается сам. Отметьте свою технику — калькулятор покажет, сколько часов она проработает без света.</p>
     <div class="row" style="margin-top:22px;gap:10px;flex-wrap:wrap"><a class="btn btn-accent btn-lg" href="${KIT_URL}#calc">Посчитать время работы</a><a class="btn btn-line btn-lg" href="${KIT_URL}#kits">Смотреть комплекты</a><a class="btn btn-line btn-lg" href="${KIT_URL}#scheme">Как подключается</a></div>
   </div>
-  <div class="rz-k">${KITS.map((k, i) => `<a href="${KIT_URL}#kit-${k.id}"${i === KITS.length - 1 ? ' class="top"' : ''}><span class="h"><b>${esc(k.name)}</b><b class="p">${money(k.total)}</b></span><span class="l">Инвертор ${esc(k.label.replace('AGM', 'аккумулятор AGM').replace('LiFePO4', 'батарея LiFePO4').replace(' А·ч', '\u00a0А·ч'))}</span><span class="f">${k.facts.map(([a, b]) => `<span><b>${esc(a)}</b>${esc(b)}</span>`).join('')}</span></a>`).join('')}</div>
+  <div class="rz-k">${KITS.map((k, i) => `<a href="${KIT_URL}#kit-${k.id}"${i === KITS.length - 1 ? ' class="best"' : ''}><span class="h"><b>${esc(k.name)}</b><b class="p">${money(k.total)}</b></span><span class="l">Инвертор ${esc(k.label.replace('AGM', 'аккумулятор AGM').replace('LiFePO4', 'батарея LiFePO4').replace(' А·ч', '\u00a0А·ч'))}</span><span class="f">${k.facts.map(([a, b]) => `<span><b>${esc(a)}</b>${esc(b)}</span>`).join('')}</span></a>`).join('')}</div>
 </div></section>
 <style>
 .rz-hero{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:32px;align-items:center}
 .rz-k{display:grid;gap:12px}
 .rz-k a{display:block;text-decoration:none;background:var(--panel,var(--dark));color:var(--text,var(--paper));border:1px solid var(--line,var(--dline));border-radius:16px;padding:14px 18px;transition:border-color .15s}
-.rz-k a.top,.rz-k a:hover{border-color:var(--a1,var(--accent))}
+.rz-k a.best,.rz-k a:hover{border-color:var(--a1,var(--accent))}
 .rz-k .h{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 12px}
 .rz-k .h b{font-family:var(--f-display);font-size:20px}
 .rz-k .h .p{font-size:23px;color:var(--a1,var(--accent));white-space:nowrap}
@@ -506,7 +506,7 @@ if (KITS.length) {
 .kit-f b{display:block;font-family:var(--f-display);font-size:24px}
 .kit-f span{color:var(--muted,var(--dmuted));font-size:15px}
 .calc{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:start}
-@media(max-width:880px){.calc{grid-template-columns:1fr}}
+@media(max-width:880px){.calc{grid-template-columns:1fr}.res{position:static!important}}
 .dev{display:grid;gap:8px}
 .dev-r{display:flex;align-items:center;gap:10px;justify-content:space-between;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px 8px 14px}
 .dev-r span small{display:block;color:var(--muted);font-size:13px}
