@@ -104,5 +104,27 @@
     b.innerHTML=ICON+'<span>'+(hasText?'Заказать онлайн':'Перезвоните мне')+'</span>';
     var after=w.nextElementSibling&&w.nextElementSibling.hasAttribute('data-tg')?w.nextElementSibling:w;after.insertAdjacentElement('afterend',b)})}
   function start(){add(document);new MutationObserver(function(m){for(var i=0;i<m.length;i++)for(var j=0;j<m[i].addedNodes.length;j++){var n=m[i].addedNodes[j];if(n.nodeType===1&&n.id!=='bcOrd')add(n.parentNode||n)}}).observe(document.body,{childList:true,subtree:true})}
+  // страница товара: выбор количества. Меняет заявку, текст WhatsApp/Telegram и количество в корзине
+  function qtyInit(){var w=/^\/p\//.test(location.pathname)&&document.querySelector('#buyRow a[data-order]');if(!w||document.getElementById('bcQty'))return;
+    var o;try{o=JSON.parse(w.getAttribute('data-order'))}catch(e){return}var it=o&&o.items&&o.items.length===1&&o.items[0];if(!it||!(it.p>0))return;
+    var t0='',u;try{u=new URL(w.href);t0=u.searchParams.get('text')||''}catch(e){return}
+    var cart=function(){try{return JSON.parse(localStorage.getItem('bc_cart')||'{}')||{}}catch(e){return{}}};
+    var inCart=function(c){for(var i in c)if(c[i]&&c[i].n===it.n)return c[i];return null};
+    var st=document.createElement('style');st.textContent='#bcQty{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:0 0 14px;font-size:16px}#bcQty .q{display:inline-flex;align-items:center;gap:6px}#bcQty button{width:46px;height:46px;border-radius:10px;border:1.5px solid var(--line,#ccc);background:none;color:inherit;font:700 22px/1 system-ui,sans-serif;cursor:pointer;touch-action:manipulation}#bcQty button:disabled{opacity:.4;cursor:default}#bcQty input{width:64px;height:46px;box-sizing:border-box;text-align:center;border-radius:10px;border:1.5px solid var(--line,#ccc);background:none;color:inherit;font:700 18px system-ui,sans-serif;-moz-appearance:textfield;appearance:textfield}#bcQty input::-webkit-inner-spin-button,#bcQty input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}';
+    document.head.appendChild(st);
+    var box=document.createElement('div');box.id='bcQty';box.innerHTML='<label for="bcQtyN">Количество</label><span class="q"><button type="button" data-d="-1" aria-label="Меньше">−</button><input id="bcQtyN" type="number" inputmode="numeric" min="1" max="999" step="1"><button type="button" data-d="1" aria-label="Больше">+</button></span><b id="bcQtyS" role="status"></b>';
+    var row=document.getElementById('buyRow');row.parentNode.insertBefore(box,row);
+    var inp=box.querySelector('input'),q=1;
+    var set=function(v,init){q=Math.min(999,Math.max(1,Math.round(+v)||1));inp.value=q;box.querySelector('[data-d="-1"]').disabled=q<=1;
+      box.querySelector('#bcQtyS').textContent=q>1?'Итого: '+money(q*it.p):'';
+      w.setAttribute('data-order',JSON.stringify(Object.assign({},o,{items:[Object.assign({},it,{q:q})],total:q*it.p})));
+      var t=q>1?t0.replace(/ — [^—]*сом\. Есть в наличии\?\s*$/,' — '+q+' шт × '+money(it.p)+' = '+money(q*it.p)+'. Есть в наличии?'):t0;
+      w.setAttribute('href',u.origin+u.pathname+'?text='+encodeURIComponent(t));
+      if(!init){var c=cart(),x=inCart(c);if(x&&x.q!==q){x.q=q;try{localStorage.setItem('bc_cart',JSON.stringify(c))}catch(e){}}}};
+    var x0=inCart(cart());set(x0?x0.q:1,true);
+    box.addEventListener('click',function(e){var b=e.target.closest('button');if(b)set(q+ +b.getAttribute('data-d'))});
+    inp.addEventListener('input',function(){if(+inp.value>=1){var p=inp.value;set(p);if(+p===q)inp.value=p}});inp.addEventListener('change',function(){set(inp.value)});
+    row.addEventListener('click',function(e){if(e.target.closest('#toCart'))setTimeout(function(){set(q)},0)},true)}
+  var start0=start;start=function(){try{qtyInit()}catch(e){console.warn('qty',e)}start0()};
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',start);else start();
 })();
