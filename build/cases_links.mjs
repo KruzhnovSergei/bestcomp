@@ -1,0 +1,6 @@
+import fs from 'node:fs'; import path from 'node:path'; import { ROOT } from './lib.mjs';
+const J = JSON.parse(fs.readFileSync(path.join(ROOT, 'research', 'links.json'), 'utf8')); const out = {};
+for (const [u, re] of J) { const R = new RegExp(re, 'i'); try { const r = await fetch(u, { redirect: 'follow', signal: AbortSignal.timeout(25000), headers: { 'User-Agent': 'Mozilla/5.0 (compatible; BestcompBot/1.0; +https://bestcomp.kg)', 'Accept-Language': 'en' } }); const h = (await r.text()).replace(/\\u002F/g, '/').replace(/\\\//g, '/').replace(/&amp;/g, '&');
+  const L = [...new Set([...h.matchAll(/(?:href|src|data-src|data-original|content)=["']([^"']+)["']/gi)].map(m => { try { return new URL(m[1], u).href; } catch (e) { return ''; } }).concat([...h.matchAll(/((?:https?:)?\/\/?[^\s"'()<>\\,=]+\.(?:jpe?g|png|webp))/gi)].map(m => { try { return new URL(m[1], u).href; } catch (e) { return ''; } })).filter(x => x && R.test(x)))].slice(0, 60);
+  out[u] = { s: r.status, n: h.length, L }; console.log(r.status, h.length, u); for (const x of L) console.log('   ', x); } catch (e) { console.log('ERR', u, e.message); } }
+fs.writeFileSync(path.join(ROOT, 'research', 'links_out.json'), JSON.stringify(out, null, 1));
