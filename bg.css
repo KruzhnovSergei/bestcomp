@@ -52,6 +52,9 @@
 :is([data-bg=arena],[data-bg=tactic],[data-bg=fantasy],[data-bg=race],[data-bg=space],[data-bg=tanks]) .decor .bgy::before,:is([data-bg=arena],[data-bg=tactic],[data-bg=fantasy],[data-bg=race],[data-bg=space],[data-bg=tanks]) .decor .bgy::after{content:"";position:absolute;inset:0}
 :is([data-bg=arena],[data-bg=tactic],[data-bg=fantasy],[data-bg=race],[data-bg=space],[data-bg=tanks])[data-bg] .decor i.floor{display:block;z-index:4;transform:none;-webkit-mask:none;mask:none;background:none}
 :is([data-bg=arena],[data-bg=tactic],[data-bg=fantasy],[data-bg=race],[data-bg=space],[data-bg=tanks]) .decor .g2{border-radius:0;right:auto;background:none}
+:is([data-bg=arena],[data-bg=tactic],[data-bg=fantasy],[data-bg=race],[data-bg=space],[data-bg=tanks]) .decor :is(.floor,.g2),:is([data-bg=arena],[data-bg=tactic],[data-bg=fantasy],[data-bg=race],[data-bg=space],[data-bg=tanks]) .decor .bgy::before,:is([data-bg=arena],[data-bg=tactic],[data-bg=fantasy],[data-bg=race],[data-bg=space],[data-bg=tanks]) .decor .bgy::after{will-change:transform,opacity}
+[data-bg=race] .decor .floor::before,[data-bg=race] .decor .floor::after,[data-bg=tactic] .decor .g2::before,[data-bg=tactic] .decor .g2::after,[data-bg=race] .decor .g2::after{will-change:transform,opacity}
+[data-bg=race][data-bg] .decor :is(.floor,.g2),[data-bg=tactic][data-bg] .decor .g2{will-change:auto}
 :is([data-bg=arena],[data-bg=tactic],[data-bg=fantasy],[data-bg=race],[data-bg=space],[data-bg=tanks]) .decor::after{content:"";position:absolute;inset:0;z-index:5;background:radial-gradient(38% 62% at 28% 64%,var(--bg) 45%,transparent);opacity:.72}
 html.nd:is([data-bg=arena],[data-bg=tactic],[data-bg=fantasy],[data-bg=race],[data-bg=space],[data-bg=tanks]) .decor::after{background:linear-gradient(90deg,transparent 4%,var(--bg) 20%,var(--bg) 80%,transparent 96%);opacity:.66}
 @media(max-width:1180px){html:is([data-bg=arena],[data-bg=tactic],[data-bg=fantasy],[data-bg=race],[data-bg=space],[data-bg=tanks]) .decor::after{background:var(--bg);opacity:.52}}
@@ -65,26 +68,30 @@ html.nd:is([data-bg=arena],[data-bg=tactic],[data-bg=fantasy],[data-bg=race],[da
 @keyframes fl2{0%,100%{opacity:.1}22%{opacity:.75}38%{opacity:.3}60%{opacity:.95}82%{opacity:.4}}
 [data-bg=arena][data-bg][data-bg] .decor i.floor{inset:-10px 0 -340px;height:auto;background-image:radial-gradient(3px 3px at 40px 60px,#FF9A3C,transparent),radial-gradient(1.8px 1.8px at 210px 180px,#FFD27A,transparent),radial-gradient(3.5px 3.5px at 260px 270px,#FF6A2B,transparent),radial-gradient(1.5px 1.5px at 130px 300px,#FFD27A,transparent);background-size:340px 330px,250px 330px,410px 330px,190px 165px;opacity:.7;animation:emb 17s linear infinite}
 @keyframes emb{to{transform:translateY(-330px)}}
-[data-bg=arena][data-bg] .decor .g2{z-index:2;width:34px;height:266px;left:11.5%;right:auto;top:-8px;border-radius:0;background:linear-gradient(0deg,var(--a1),var(--a2));opacity:.4;-webkit-mask:url(/bg/chain.svg?v=1) 50% 0/contain no-repeat;mask:url(/bg/chain.svg?v=1) 50% 0/contain no-repeat;transform-origin:50% 0;animation:sway 7s ease-in-out infinite alternate}
+[data-bg=arena][data-bg] .decor .g2{z-index:4;width:34px;height:266px;left:11.5%;right:auto;top:-8px;border-radius:0;opacity:.4;transform-origin:50% 0;animation:sway 7s ease-in-out infinite alternate}
+[data-bg=arena][data-bg] .decor .g2::before{content:"";position:absolute;inset:0;background:linear-gradient(0deg,var(--a1),var(--a2));-webkit-mask:url(/bg/chain.svg?v=1) 50% 0/contain no-repeat;mask:url(/bg/chain.svg?v=1) 50% 0/contain no-repeat}
 @keyframes sway{from{transform:rotate(-2.4deg)}to{transform:rotate(2.4deg)}}
 @keyframes pls{from{opacity:.25}to{opacity:1}}
 @keyframes run{to{transform:rotate(360deg)}}
 [data-bg=tactic] .decor .bgy::before{background:url(/bg/tactic-a.svg?v=1) 50% 100%/cover no-repeat;animation:blk 2.6s ease-in-out infinite}
 @keyframes blk{0%,55%,100%{opacity:.08}20%,30%{opacity:1}}
-[data-bg=tactic] .decor .bgy::after{inset:auto;left:calc(50% + -110*var(--u));bottom:calc(340*var(--u));width:calc(230*var(--u));aspect-ratio:1;background:#FF5A3C;opacity:.62;-webkit-mask:url(/bg/scope.svg?v=1) 50%/contain no-repeat;mask:url(/bg/scope.svg?v=1) 50%/contain no-repeat;animation:aim 17s ease-in-out infinite}
+[data-bg=tactic] .decor .bgy::after{inset:auto;left:calc(50% + -110*var(--u));bottom:calc(340*var(--u));width:calc(230*var(--u));aspect-ratio:1;background:url(/bg/scope.svg?v=2) 50%/contain no-repeat;opacity:.62;animation:aim 17s ease-in-out infinite}
 @keyframes aim{0%,8%,100%{transform:none}25%,33%{transform:translate(34%,-52%)}52%,60%{transform:translate(70%,16%)}78%,84%{transform:translate(18%,58%)}}
-[data-bg=tactic][data-bg][data-bg] .decor i.floor{inset:11% auto auto 0;width:calc(230*var(--u));height:auto;aspect-ratio:314/100;background:var(--a2);opacity:.5;-webkit-mask:url(/bg/heli.svg?v=1) 50%/contain no-repeat;mask:url(/bg/heli.svg?v=1) 50%/contain no-repeat;animation:hel 44s linear infinite}
+[data-bg=tactic][data-bg][data-bg] .decor i.floor{inset:11% auto auto 0;width:calc(230*var(--u));height:auto;aspect-ratio:314/100;opacity:.5;animation:hel 44s linear infinite}
+[data-bg=tactic][data-bg][data-bg] .decor i.floor::before{content:"";position:absolute;inset:0;background:var(--a2);-webkit-mask:url(/bg/heli.svg?v=1) 50%/contain no-repeat;mask:url(/bg/heli.svg?v=1) 50%/contain no-repeat}
 @keyframes hel{from{transform:translate(104vw,40px)}30%{transform:translate(70vw,0)}60%{transform:translate(36vw,26px)}to{transform:translate(-110%,-20px)}}
-[data-bg=tactic][data-bg] .decor .g2{inset:0;width:auto;height:auto;z-index:0}
+[data-bg=tactic][data-bg] .decor .g2{inset:0;width:auto;height:auto;z-index:4}
 [data-bg=tactic] .decor .g2::before{content:"";position:absolute;left:calc(50% + -450*var(--u));bottom:calc(130*var(--u));width:calc(190*var(--u));height:calc(900*var(--u));margin-left:calc(-95*var(--u));background:linear-gradient(0deg,#FFF1CF,transparent 92%);opacity:.17;clip-path:polygon(47% 100%,53% 100%,100% 0,0 0);transform-origin:50% 100%;animation:bm1 15s ease-in-out infinite alternate}
 [data-bg=tactic] .decor .g2::after{content:"";position:absolute;left:calc(50% + 460*var(--u));bottom:calc(130*var(--u));width:calc(190*var(--u));height:calc(900*var(--u));margin-left:calc(-95*var(--u));background:linear-gradient(0deg,#FFF1CF,transparent 92%);opacity:.17;clip-path:polygon(47% 100%,53% 100%,100% 0,0 0);transform-origin:50% 100%;animation:bm2 19s ease-in-out infinite alternate}
 @keyframes bm1{from{transform:rotate(-24deg)}to{transform:rotate(38deg)}}
 @keyframes bm2{from{transform:rotate(22deg)}to{transform:rotate(-40deg)}}
 [data-bg=fantasy] .decor .bgy::before{background:url(/bg/fantasy-a.svg?v=1) 50% 100%/cover no-repeat;animation:pls 3.4s ease-in-out infinite alternate}
 [data-bg=fantasy] .decor .bgy::after{inset:0 0 -330px;background-image:radial-gradient(3px 3px at 60px 80px,#BFF3FF,transparent),radial-gradient(2px 2px at 190px 210px,#D9C2FF,transparent),radial-gradient(3.5px 3.5px at 300px 40px,#D9C2FF,transparent),radial-gradient(2px 2px at 90px 300px,#BFF3FF,transparent);background-size:360px 330px,270px 330px,430px 330px,210px 330px;opacity:.7;animation:emb 34s linear infinite}
-[data-bg=fantasy][data-bg][data-bg] .decor i.floor{inset:0;height:auto;z-index:1;background:linear-gradient(0deg,var(--a1),var(--a2));opacity:.3;-webkit-mask:url(/bg/fantasy-isles.svg?v=1) 50% 100%/cover no-repeat;mask:url(/bg/fantasy-isles.svg?v=1) 50% 100%/cover no-repeat;animation:bob 7s ease-in-out infinite alternate}
+[data-bg=fantasy][data-bg][data-bg] .decor i.floor{inset:0;height:auto;z-index:4;opacity:.3;animation:bob 7s ease-in-out infinite alternate}
+[data-bg=fantasy][data-bg][data-bg] .decor i.floor::before{content:"";position:absolute;inset:0;background:linear-gradient(0deg,var(--a1),var(--a2));-webkit-mask:url(/bg/fantasy-isles.svg?v=1) 50% 100%/cover no-repeat;mask:url(/bg/fantasy-isles.svg?v=1) 50% 100%/cover no-repeat}
 @keyframes bob{from{transform:translateY(-9px)}to{transform:translateY(9px)}}
-[data-bg=fantasy][data-bg] .decor .g2{top:auto;z-index:0;left:calc(50% + -248*var(--u));bottom:calc(310*var(--u));width:calc(520*var(--u));height:calc(520*var(--u));background:linear-gradient(135deg,var(--a2),var(--a1));opacity:.3;-webkit-mask:url(/bg/rune.svg?v=1) 50%/contain no-repeat;mask:url(/bg/rune.svg?v=1) 50%/contain no-repeat;animation:run 110s linear infinite}
+[data-bg=fantasy][data-bg] .decor .g2{top:auto;z-index:4;left:calc(50% + -248*var(--u));bottom:calc(310*var(--u));width:calc(520*var(--u));height:calc(520*var(--u));opacity:.2;animation:run 110s linear infinite}
+[data-bg=fantasy][data-bg] .decor .g2::before{content:"";position:absolute;inset:0;background:linear-gradient(135deg,var(--a2),var(--a1));-webkit-mask:url(/bg/rune.svg?v=1) 50%/contain no-repeat;mask:url(/bg/rune.svg?v=1) 50%/contain no-repeat}
 [data-bg=race] .decor .bgy::before{background:url(/bg/race-a.svg?v=1) 50% 100%/cover no-repeat;animation:pls 1.6s ease-in-out infinite alternate}
 [data-bg=race] .decor .bgy::after{background:url(/bg/race-b.svg?v=1) 50% 100%/cover no-repeat;animation:pls 1.6s ease-in-out -1.6s infinite alternate}
 [data-bg=race][data-bg][data-bg] .decor i.floor{inset:0;height:auto}
@@ -100,13 +107,15 @@ html.nd:is([data-bg=arena],[data-bg=tactic],[data-bg=fantasy],[data-bg=race],[da
 [data-bg=space] .decor .bgy::after{background:url(/bg/space-b.svg?v=1) 50% 100%/cover no-repeat;animation:pls 2.8s ease-in-out -2.8s infinite alternate}
 [data-bg=space][data-bg][data-bg] .decor i.floor{inset:13% auto auto 0;width:calc(150*var(--u));height:auto;aspect-ratio:300/80;background:url(/bg/ship.svg?v=1) 50%/contain no-repeat;opacity:.85;animation:shp 52s linear infinite}
 @keyframes shp{from{transform:translate(-110%,26vh) rotate(-9deg)}50%{transform:translate(50vw,7vh) rotate(-6deg)}to{transform:translate(104vw,-8vh) rotate(-9deg)}}
-[data-bg=space][data-bg] .decor .g2{z-index:0;top:3%;left:97%;width:calc(230*var(--u));height:2.5px;border-radius:9px;background:linear-gradient(90deg,#FFF,#9CC8FF 20%,transparent);opacity:0;animation:met 13s ease-in infinite}
+[data-bg=space][data-bg] .decor .g2{z-index:4;top:3%;left:97%;width:calc(230*var(--u));height:2.5px;border-radius:9px;background:linear-gradient(90deg,#FFF,#9CC8FF 20%,transparent);opacity:0;animation:met 13s ease-in infinite}
 @keyframes met{0%,4%{transform:rotate(-32deg) translateX(0);opacity:0}6%{opacity:.9}11%{opacity:.7}14%,100%{transform:rotate(-32deg) translateX(-34vw);opacity:0}}
 [data-bg=tanks] .decor .bgy::before{background:url(/bg/tanks-a.svg?v=1) 50% 100%/cover no-repeat;animation:sht 9s linear infinite}
 @keyframes sht{0%,3.4%,100%{opacity:0}.5%{opacity:.9}1.2%{opacity:.55}2.2%{opacity:.16}}
 [data-bg=tanks] .decor .bgy::after{background:url(/bg/tanks-b.svg?v=1) 50% 100%/cover no-repeat;animation:fl1 3.6s ease-in-out infinite}
-[data-bg=tanks][data-bg][data-bg] .decor i.floor{inset:0;height:auto;z-index:1;background:linear-gradient(0deg,var(--a2),var(--a2));opacity:.4;-webkit-mask:url(/bg/tanks-smoke.svg?v=1) 50% 100%/cover no-repeat;mask:url(/bg/tanks-smoke.svg?v=1) 50% 100%/cover no-repeat;animation:smk 8s ease-in-out infinite alternate}
+[data-bg=tanks][data-bg][data-bg] .decor i.floor{inset:0;height:auto;z-index:4;opacity:.4;animation:smk 8s ease-in-out infinite alternate}
+[data-bg=tanks][data-bg][data-bg] .decor i.floor::before{content:"";position:absolute;inset:0;background:linear-gradient(0deg,var(--a2),var(--a2));-webkit-mask:url(/bg/tanks-smoke.svg?v=1) 50% 100%/cover no-repeat;mask:url(/bg/tanks-smoke.svg?v=1) 50% 100%/cover no-repeat}
 @keyframes smk{from{transform:translate(-5px,8px)}to{transform:translate(9px,-16px)}}
-[data-bg=tanks][data-bg] .decor .g2{z-index:1;top:7%;left:0;width:calc(230*var(--u));height:auto;aspect-ratio:420/240;background:var(--a2);opacity:.42;-webkit-mask:url(/bg/planes.svg?v=1) 50%/contain no-repeat;mask:url(/bg/planes.svg?v=1) 50%/contain no-repeat;animation:pln 48s linear infinite}
+[data-bg=tanks][data-bg] .decor .g2{z-index:4;top:7%;left:0;width:calc(230*var(--u));height:auto;aspect-ratio:420/240;opacity:.42;animation:pln 48s linear infinite}
+[data-bg=tanks][data-bg] .decor .g2::before{content:"";position:absolute;inset:0;background:var(--a2);-webkit-mask:url(/bg/planes.svg?v=1) 50%/contain no-repeat;mask:url(/bg/planes.svg?v=1) 50%/contain no-repeat}
 @keyframes pln{from{transform:translate(-110%,9vh) rotate(-7deg)}to{transform:translate(104vw,-3vh) rotate(-7deg)}}
 @media (prefers-reduced-motion:reduce){.decor i,.decor i::before,.decor i::after{animation:none!important}:is([data-bg=race],[data-bg=tactic],[data-bg=space],[data-bg=tanks]) .decor :is(.floor,.g2){display:none!important}[data-bg=tanks] .decor .bgy::before{opacity:0}}

@@ -1,6 +1,6 @@
 /* Новый дизайн (тест): включается классом html.nd поверх site.css */
 @import url('https://fonts.googleapis.com/css2?family=Russo+One&family=Exo+2:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Unbounded:wght@600;800&family=Manrope:wght@400;600;700&display=swap');
-@import url('/bg.css?v=10');
+@import url('/bg.css?v=11');
 html.nd,html.nd[data-theme=neon]{--bg:#0F0D18;--panel:#191627;--slot:#221E35;--line:#332D4B;--track:#2B2640;--text:#ECEAF4;--muted:#B0ABC8;--dim:#837E9E;--a1:#E8609A;--a2:#74D2CB;--a3:#E9C46A;--ok:#7FD9A4;--onA:#120A14;--glow1:rgba(232,96,154,.20);--glow2:rgba(116,210,203,.12);--grid:rgba(232,96,154,.35);--dot:rgba(255,255,255,.04);--bar:rgba(15,13,24,.6);--display:'Russo One',sans-serif;--body:'Exo 2',system-ui,sans-serif;--dw:400;--r:8px;--rb:14px}
 html.nd[data-theme=forest]{--bg:#121714;--panel:#1A211D;--slot:#222B26;--line:#2F3B34;--track:#28322C;--text:#ECF0EC;--muted:#B4C0B7;--dim:#829087;--a1:#8CC39B;--a2:#CFE0B4;--a3:#E3C27A;--ok:#8FD6A4;--onA:#0F1712;--glow1:rgba(140,195,155,.16);--glow2:rgba(207,224,180,.08);--grid:rgba(140,195,155,.30);--dot:transparent;--bar:rgba(18,23,20,.6);--r:10px;--rb:16px}
 html.nd[data-theme=coffee]{--bg:#1A1512;--panel:#241D19;--slot:#2E2520;--line:#41352D;--track:#372C26;--text:#F4EDE6;--muted:#C9BAAC;--dim:#978677;--a1:#D9A66C;--a2:#F0D3AC;--a3:#9CC7C0;--ok:#9FD3A0;--onA:#1A120B;--glow1:rgba(217,166,108,.16);--glow2:rgba(240,211,172,.08);--grid:rgba(217,166,108,.30);--dot:transparent;--bar:rgba(26,21,18,.6);--r:10px;--rb:16px}
