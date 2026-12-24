@@ -52,14 +52,14 @@ if (mode === 'spec') {
   let i = 0; await Promise.all([0, 1, 2, 3].map(async () => { while (i < Q.length) await one(Q[i++]); }));
 } else {
   const idx = JSON.parse(fs.readFileSync(path.join(ROOT, 'img', 'index.json'), 'utf8')).items, redo = new Set(rd('redo.json', [])), meta = rd('img.json', {}); fs.mkdirSync(path.join(R, 'img'), { recursive: true });
-  const Q = arg === 'need' ? rows.filter(r => !idx[r.k] || redo.has(r.k)).filter(r => !meta[r.k]) : rows.filter(r => arg.split(',').includes(r.k));
+  const Q = arg === 'need' ? rows.filter(r => !idx[r.k] || redo.has(r.k)).filter(r => !meta[r.k]) : rows.filter(r => (arg === 'pages' ? Object.keys(rd('pages.json', {})) : arg.split(',')).includes(r.k));
   const spec = rd('spec.json', {}), over = rd('imgq.json', {});
   const extra = rd('pages.json', {});   // ключ → свои адреса страниц или картинок
   const isW = t => /white|\bwh\b|-wh|_wh|snow|\bwt\b|-w-|白/i.test(t);
   const one = async r => { const L = []; try {
       const P = (spec[r.q.toLowerCase()]?.pages || []).filter(p => p.same_model && !BLOCK.test(host(p.u)) && !EDIT.test(host(p.u))).map(p => ({ u: p.u, s: (p.maker ? 4 : 0) + (isW((p.page_model || '') + ' ' + p.u) === !!r.w ? 3 : 0) })).sort((a, b) => b.s - a.s).slice(0, 3).map(p => p.u);
       const C = [], add = (img, page) => C.push({ img, page });
-      for (const u of [...(extra[r.k] || []), ...(extra[r.k] && extra[r.k].only ? [] : P)]) { if (/\.(jpe?g|png|webp|avif)(\?|$)/i.test(u) || /=img$/.test(u)) { add(u.replace(/=img$/, ''), u); continue; }
+      for (const u of extra[r.k] || P) { if (/\.(jpe?g|png|webp|avif)(\?|$)/i.test(u) || /=img$/.test(u)) { add(u.replace(/=img$/, ''), u); continue; }
         try { const h = (await (await get(u)).text()).replace(/\\u002F/g, '/').replace(/\\\//g, '/').replace(/&amp;/g, '&'); const got = new Set();
           for (const m of h.matchAll(/<meta[^>]+og:image[^>]+content="([^"]+)"/gi)) got.add(new URL(m[1], u).href);
           for (const m of h.matchAll(/((?:https?:)?\/{0,2}[^\s"'()<>\\,=]+\.(?:jpe?g|png|webp)(?:\?[^\s"'()<>\\]*)?)/gi)) { try { const x = new URL(m[1], u).href; if (!/logo|icon|banner|flag|sprite|qr|avatar|payment|award|badge|\/nav/i.test(x)) got.add(x); } catch (e) {} if (got.size > 70) break; }
