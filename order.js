@@ -65,6 +65,38 @@
     var m=t.match(/(\d[\d\s ]{2,})\s*сом(?![\s\S]*\d[\d\s ]{2,}\s*сом)/);var tot=m?+m[1].replace(/\D/g,''):0;
     return{text:t.replace(/^Здравствуйте!\s*/,''),items:[{n:t.replace(/^Здравствуйте!\s*/,'').slice(0,300),p:tot,q:1}],total:tot}}
   document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-order-btn]');if(!b)return;e.preventDefault();var w=b.previousElementSibling;while(w&&!(w.matches&&w.matches('a[href*="wa.me/996707198806"]')))w=w.previousElementSibling;open(w?fromWa(w):{title:'Перезвоните мне'})});
+  // «Заказать в WhatsApp» / «Telegram»: заказ сразу записывается в «Заказы с сайта», его номер попадает в сообщение клиента.
+  // Телефона сайт ещё не знает (если клиент не вводил его раньше) — продавец увидит его в переписке. Повторное нажатие за сутки — тот же номер.
+  function waItems(w){var bar=w.closest('.buybar'),m=bar&&document.querySelector('#buyRow a[data-order]');if(m)w=m;var o=null,d=w.getAttribute('data-order');
+    if(d)try{o=JSON.parse(d)}catch(e){}
+    if(!o){var t='';try{t=new URL(w.href,location.href).searchParams.get('text')||''}catch(e){}if(!/\d\s*сом/.test(t)||/продать/.test(t))return null;o=fromWa(w)}
+    var L=(o.items||[]).filter(function(x){return x&&x.n}).slice(0,100).map(function(x){return{n:String(x.n).slice(0,300),p:Math.round(+x.p||0),q:Math.max(1,Math.round(+x.q||1)),st:x.st?1:0}});
+    return L.length?{items:L,total:Math.round(+o.total||L.reduce(function(a,x){return a+x.p*x.q},0)),note:o.note||''}:null}
+  function waOrder(w,ch){
+    var C=window.SK_CONFIG&&SK_CONFIG.firebase;if(!C||navigator.webdriver||!/(^|\.)bestcomp\.kg$/.test(location.hostname)||/bot|crawl|spider|headless|lighthouse/i.test(navigator.userAgent||''))return '';
+    var o=waItems(w);if(!o)return '';
+    var key=o.items.map(function(x){return x.n+'|'+x.p+'|'+x.q}).join(';'),h=0;for(var i=0;i<key.length;i++)h=(h*31+key.charCodeAt(i))|0;key='k'+h;
+    var M={};try{M=JSON.parse(localStorage.getItem('bc_waord')||'{}')||{}}catch(e){}
+    var T=Date.now();for(var k in M)if(!M[k]||T-M[k].t>864e5)delete M[k];
+    var num=function(id){return 'С-'+id.slice(-5).toUpperCase()};if(M[key])return num(M[key].id);
+    var AB='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789',id='',R=new Uint8Array(20);crypto.getRandomValues(R);for(i=0;i<20;i++)id+=AB[R[i]%62];
+    var save=function(){try{localStorage.setItem('bc_waord',JSON.stringify(M))}catch(e){}};M[key]={id:id,t:T};save();
+    var who={};try{who=JSON.parse(localStorage.getItem('bc_who')||'{}')||{}}catch(e){}
+    var S=function(v){return{stringValue:String(v)}},I=function(v){return{integerValue:String(v)}};
+    var c='Нажал «'+(ch==='tg'?'Telegram':'Заказать в WhatsApp')+'» на сайте. '+(o.note?o.note+' ':'')+'Страница: '+location.pathname;
+    var f={name:S(String(who.n||'').slice(0,80)),phone:S(String(who.p||'').replace(/\D/g,'').length>=9?String(who.p).slice(0,30):(ch==='tg'?'в Telegram':'в WhatsApp')),comment:S(c.slice(0,500)),total:I(o.total),st:S('new'),
+      items:{arrayValue:{values:o.items.map(function(x){return{mapValue:{fields:{n:S(x.n),p:I(x.p),q:I(x.q),st:I(x.st)}}}})}}};
+    var back=function(){delete M[key];save()};
+    // keepalive: запись уходит, даже если телефон сразу переключился в WhatsApp
+    fetch('https://firestore.googleapis.com/v1/projects/'+C.projectId+'/databases/(default)/documents:commit?key='+C.apiKey,{method:'POST',keepalive:true,headers:{'Content-Type':'text/plain'},
+      body:JSON.stringify({writes:[{update:{name:'projects/'+C.projectId+'/databases/(default)/documents/siteorders/'+id,fields:f},updateTransforms:[{fieldPath:'at',setToServerValue:'REQUEST_TIME'}],currentDocument:{exists:false}}]})})
+      .then(function(r){if(!r.ok)back()}).catch(back);
+    return num(id)}
+  document.addEventListener('click',function(e){if(!e.isTrusted)return;var a=e.target.closest&&e.target.closest('a');if(!a)return;var tg=a.matches('[data-tg]'),w=tg?a.previousElementSibling:a;
+    if(!w||!w.matches||!w.matches('a[href*="wa.me/996707198806"]'))return;
+    try{var no=waOrder(w,tg?'tg':'wa');if(!no)return;var was=w.getAttribute('href'),u=new URL(was,location.href),t=u.searchParams.get('text')||'';
+      t=/^Здравствуйте!\s*/.test(t)?t.replace(/^Здравствуйте!\s*/,'Здравствуйте! Заказ '+no+'. '):'Заказ '+no+'. '+t;
+      w.setAttribute('href',u.origin+u.pathname+'?text='+encodeURIComponent(t));setTimeout(function(){w.setAttribute('href',was)},0)}catch(x){console.warn('waorder',x)}},true);
   function add(root){(root.querySelectorAll?root:document).querySelectorAll('a.btn[href*="wa.me/996707198806"]').forEach(function(w){
     if(w.closest('.buybar')||w.hasAttribute('data-ordx'))return;w.setAttribute('data-ordx','');var t=w.getAttribute('href')||'';var tx='';try{tx=new URL(t,location.href).searchParams.get('text')||''}catch(e){}var hasText=w.hasAttribute('data-order')||/\d\s*сом/.test(tx);
     var b=document.createElement('button');b.type='button';b.setAttribute('data-order-btn','');
