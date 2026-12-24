@@ -12,11 +12,11 @@ const val = v => v == null ? null : 'stringValue' in v ? v.stringValue : 'intege
   : 'booleanValue' in v ? v.booleanValue : 'nullValue' in v ? null : 'timestampValue' in v ? v.timestampValue
   : 'arrayValue' in v ? (v.arrayValue.values || []).map(val) : 'mapValue' in v ? obj(v.mapValue.fields || {}) : null;
 const obj = f => Object.fromEntries(Object.entries(f).map(([k, v]) => [k, val(v)]));
-export async function doc(p) {
+export async function doc(p, mask = '') {
   let why = '';
   for (let i = 0; i < 7; i++) {   // Firestore иногда коротко отказывает запросам из GitHub — пробуем ~2 минуты
     try {
-      const r = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJ}/databases/(default)/documents/${p}?key=${KEY}`);
+      const r = await fetch(`https://firestore.googleapis.com/v1/projects/${PROJ}/databases/(default)/documents/${p}?key=${KEY}${mask && '&mask.fieldPaths=' + mask}`);
       if (r.status === 404) return null;
       if (r.ok) return obj((await r.json()).fields || {});
       why = r.status + ' ' + (await r.text()).replace(/\s+/g, ' ').slice(0, 200);

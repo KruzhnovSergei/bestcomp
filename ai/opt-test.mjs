@@ -12,5 +12,5 @@ const CASES = process.env.OPT_CASES ? JSON.parse(process.env.OPT_CASES) : [
 for (const o of CASES) {
   const t0 = performance.now(); const r = autoBuild(cat, o); const ms = (performance.now() - t0).toFixed(1);
   console.log(`\n=== ${JSON.stringify(o)} → ${r.ok ? NF.format(r.total) + ' сом' : 'не влезает, минимум ' + NF.format(r.min)} (${ms} мс)${r.ok ? ' fps: CS2~' + r.fps.esports + ', AAA~' + r.fps.aaa : ''}`);
-  if (r.ok) for (const [id, k] of Object.entries(r.build)) if (id !== 'ram_qty') { const x = cat.byK.get(k); console.log(`  ${id}: ${x.n.slice(0, 85)} — ${NF.format(x.p)}${id === 'ram' && r.build.ram_qty > 1 ? ' ×' + r.build.ram_qty : ''}${x.st ? '' : ' (заказ)'}${id === 'cpu' ? ' [' + cpuGame(x.f, x.n) + ']' : id === 'gpu' ? ' [' + x.f.tier + ']' : ''}`); }
+  if (r.ok) for (const [id, k] of Object.entries(r.build)) if (!/_qty$/.test(id)) { const x = cat.byK.get(k); console.log(`  ${id}: ${x.n.slice(0, 85)} — ${NF.format(x.p)}${r.build[id + '_qty'] > 1 ? ' ×' + r.build[id + '_qty'] : ''}${x.st ? '' : ' (заказ)'}${id === 'cpu' ? ' [' + cpuGame(x.f, x.n) + ']' : id === 'gpu' ? ' [' + x.f.tier + ']' : ''}`); }
 }

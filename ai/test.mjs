@@ -31,7 +31,7 @@ for (const d of DIALOGS) {
     if (out.laptops) for (const x of out.laptops) console.log(`  ноутбук: ${x.n.slice(0, 80)} — ${NF.format(x.p)} | ${x.spec}`);
     if (out.build) {
       build = out.build;
-      for (const [id, k] of Object.entries(out.build)) if (id !== 'ram_qty') { const x = cat.byK.get(k); console.log(`  ${id}: ${x.n.slice(0, 80)} — ${NF.format(x.p)}${id === 'ram' && out.build.ram_qty > 1 ? ' ×' + out.build.ram_qty : ''}${x.st ? '' : ' (под заказ)'}`); }
+      for (const [id, k] of Object.entries(out.build)) if (!/_qty$/.test(id)) { const x = cat.byK.get(k); console.log(`  ${id}: ${x.n.slice(0, 80)} — ${NF.format(x.p)}${out.build[id + '_qty'] > 1 ? ' ×' + out.build[id + '_qty'] : ''}${x.st ? '' : ' (под заказ)'}`); }
       console.log('  ИТОГО:', NF.format(out.total), 'сом', out.warns.length ? '| ' + out.warns.join(' / ') : '');
     }
     msgs.push({ role: 'assistant', text: out.reply });

@@ -124,8 +124,14 @@ for (const x of items) { const own = PHOTOS[photoKey(x.raw)]; if (own) x.img = o
 for (const x of items) if (!x.img && x.twins) { const t = x.twins.find(y => y.img); if (t) x.img = t.img; }
 const imgN = items.filter(x => x.img).length;
 // для живого каталога (catalog.html): ключ товара → фото
+// размеры корпусов и кулеров из описаний, которые владелец пишет в «Склад и касса» (поле o — номер описания)
+const DIMS = {};
+{ const ctx = { console }; vm.createContext(ctx); vm.runInContext(fs.readFileSync(path.join(ROOT, 'cfg-lib.js'), 'utf8'), ctx);
+  await Promise.all((data.rows || []).filter(r => r && r.o && /^(Корпуса|Охлаждение)$/.test((data.meta?.cats || [])[r.c])).map(async r => { try {
+    const d = await loadDoc('optinfo/' + r.o, 'desc'); if (!d || !d.desc) return; const m = ctx.CFG.dims(d.desc); if (/^Охлаждение$/.test(data.meta.cats[r.c])) { const h = (d.desc.toLowerCase().match(/высот[^\d]{0,8}(\d{2,3})\s?мм/) || [])[1]; if (h) DIMS[photoKey(r.n)] = { h: +h }; } else if (Object.keys(m).length) DIMS[photoKey(r.n)] = m; } catch (e) {} }));
+  console.log('Размеры из описаний:', Object.keys(DIMS).length); }
 // для каталога и конфигуратора в браузере: дерево категорий и код каждого товара (ключ — как у фото)
-write('data/cls.json', JSON.stringify({ c: Object.fromEntries(CODES), o: TAX_ORD, i: Object.fromEntries(items.filter(x => x.code).map(x => [photoKey(x.raw), x.code])),
+write('data/cls.json', JSON.stringify({ d: DIMS, c: Object.fromEntries(CODES), o: TAX_ORD, i: Object.fromEntries(items.filter(x => x.code).map(x => [photoKey(x.raw), x.code])),
   l: items.filter(x => x.code && CLS[h6(String(x.raw))][1] < 0.8).map(x => photoKey(x.raw)), h: items.filter(x => x.code && CLS[h6(String(x.raw))][2] === 'hand').map(x => photoKey(x.raw)) }));
 // для ИИ-консультанта конфигуратора: все комплектующие, которые видит конфигуратор (те же правила разбора и шагов)
 {
@@ -134,7 +140,7 @@ write('data/cls.json', JSON.stringify({ c: Object.fromEntries(CODES), o: TAX_ORD
   for (const r of data.rows || []) {
     const cat = (data.meta?.cats || [])[r.c]; if (!r || !r.n || !(r.p > 0) || !want.has(cat)) continue;
     const f = CF.parse({ n: r.n, cat }); if (!f) continue;
-    const k = photoKey(r.n), v = CLS[h6(String(r.n))], code = v && CODES.has(v[0]) ? v[0] : '';
+    const k = photoKey(r.n), v = CLS[h6(String(r.n))], code = v && CODES.has(v[0]) ? v[0] : ''; if (DIMS[k]) Object.assign(f, DIMS[k]);
     const sl = CF.SLOTS.map(s => s.id).filter(id => CF.inSlot(id, f, code)); if (!sl.length) continue;
     parts.push({ k, n: clean(r.n) + (f.hid ? ' б/у' : ''), p: r.p, st: r.st ? 1 : 0, s: sl, f });
   }

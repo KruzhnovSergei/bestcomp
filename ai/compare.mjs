@@ -63,7 +63,7 @@ for (const model of MODELS) {
       const usd = ((U.prompt - U.cached) * p[0] + U.cached * p[2] + U.out * p[1]) / 1e6;
       const t = { q, reply: out.reply, sec, usage: { ...U }, usd, log: out.log };
       if (out.build) { build = out.build; t.total = out.total; t.warns = out.warns;
-        t.parts = Object.entries(out.build).filter(([id]) => id !== 'ram_qty').map(([id, k]) => { const x = cat.byK.get(k); return { id, n: x.n, p: x.p, q: id === 'ram' ? out.build.ram_qty || 1 : 1, st: !!x.st }; }); }
+        t.parts = Object.entries(out.build).filter(([id]) => !/_qty$/.test(id)).map(([id, k]) => { const x = cat.byK.get(k); return { id, n: x.n, p: x.p, q: out.build[id + '_qty'] || 1, st: !!x.st }; }); }
       if (out.items) t.items = out.items.map(x => ({ n: x.n, p: x.p }));
       if (out.laptops) t.laptops = out.laptops.map(x => ({ n: x.n, p: x.p, spec: x.spec }));
       turns.push(t);

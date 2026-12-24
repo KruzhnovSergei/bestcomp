@@ -9,6 +9,7 @@ on:
       opt_only: { description: 'только подбор без нейросети', type: boolean, default: false }
       fallback: { description: 'off — без запасного Gemini (видно ошибки своего сервера)', default: 'on' }
       dialogs: { description: 'диалоги JSON (пусто — стандартные)', default: '' }
+      local: { description: 'каталог собрать из этой ветки, а не с сайта', type: boolean, default: false }
       cases: { description: 'варианты подбора JSON для opt-test (пусто — стандартные)', default: '' }
 permissions:
   contents: read
@@ -38,5 +39,6 @@ jobs:
             *) export AI_API_KEY="$KEY_OWN" ;;
           esac
           unset KEY_OR KEY_OWN
+          if [ "${{ inputs.local }}" = "true" ]; then node build/gen.mjs | tail -4; (cd _site && python3 -m http.server 8123 >/dev/null 2>&1 &); sleep 2; export PARTS_URL=http://127.0.0.1:8123/data/parts.json; fi
           node ai/opt-test.mjs
           if [ "${{ inputs.opt_only }}" != "true" ]; then node ai/test.mjs; fi

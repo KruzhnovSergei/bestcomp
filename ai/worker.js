@@ -136,7 +136,7 @@ async function saveChat(env, cat, body, messages, out, err, who) {
   try {
     const C = globalThis.CFG, SN = Object.fromEntries((C && C.SLOTS || []).map(x => [x.id, x.name]));
     const b = out && out.build || null, log = out && out.log || [];
-    const parts = b ? Object.keys(SN).filter(id => b[id]).map(id => { const x = cat.byK.get(b[id]); const q = id === 'ram' ? (+b.ram_qty || 1) : 1; return { s: SN[id], n: String(x ? x.n : b[id]).slice(0, 160), p: x ? x.p : 0, q }; }).slice(0, 14) : [];
+    const parts = b ? Object.keys(SN).filter(id => b[id]).map(id => { const x = cat.byK.get(b[id]); const q = +b[id + '_qty'] || 1; return { s: SN[id], n: String(x ? x.n : b[id]).slice(0, 160), p: x ? x.p : 0, q }; }).slice(0, 14) : [];
     const cards = [].concat(out && out.laptops || [], out && out.items || []).slice(0, 3).map(x => ({ n: String(x.n).slice(0, 160), p: +x.p || 0, u: String(x.u || '').slice(0, 120) }));
     const reply = String(out ? out.reply : err || '');
     const flags = [];
@@ -151,7 +151,7 @@ async function saveChat(env, cat, body, messages, out, err, who) {
       turn: messages.filter(m => m.role !== 'assistant').length, q: String(messages[messages.length - 1].text).slice(0, 2000), a: reply.slice(0, 3000),
       total: out && +out.total || 0, parts, cards, flags: flags.slice(0, 8), steps: log.join(' → ').slice(0, 800),
       model: String((log.some(x => /резерв/.test(x)) ? env.FALLBACK_MODEL : env.AI_MODEL) || '').slice(0, 40),
-      cfg: b ? ('https://bestcomp.kg/configurator.html#' + Object.keys(SN).filter(id => b[id]).map(id => id + '.' + b[id] + (id === 'ram' && b.ram_qty > 1 ? '.' + b.ram_qty : '')).join('~')).slice(0, 600) : '',
+      cfg: b ? ('https://bestcomp.kg/configurator.html#' + Object.keys(SN).filter(id => b[id]).map(id => id + '.' + b[id] + (b[id + '_qty'] > 1 ? '.' + b[id + '_qty'] : '')).join('~')).slice(0, 600) : '',
     };
     if (who) Object.assign(rec, who);
     if (env.LIM) { try { await env.LIM.get(env.LIM.idFromName('global')).logChat({ ...rec, at: new Date().toISOString() }); } catch (e) { console.log('chat copy error', String(e && e.message || e)); } }

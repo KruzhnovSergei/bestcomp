@@ -16,6 +16,7 @@
     { id: 'cooler', name: 'Охлаждение процессора', cat: 'Охлаждение' },
     { id: 'psu', name: 'Блок питания', cat: 'Блоки питания', need: true },
     { id: 'case', name: 'Корпус', cat: 'Корпуса', need: true },
+    { id: 'fan', name: 'Вентиляторы корпуса', cat: 'Охлаждение', qty: true, max: 8, def: 3 },
     { id: 'mon', name: 'Монитор', cat: 'Мониторы' },
   ];
 
@@ -233,6 +234,40 @@
     return { w, cert, sfx, modular: /modular|модульн/.test(l) && !/non[-\s]?modular|немодульн/.test(l) };
   }
 
+  // ---------- размеры: что влезает в корпус ----------
+  // dims читает и названия поставщиков («ДлVGAдо350мм, Выс.кул до 170мм»), и описания товаров из «Склад и касса» («видеокарта — до 310 мм»)
+  function dims(t) { const l = low(t), o = {}; let m;
+    if ((m = l.match(/(?:vga|видеокарт)[^\d;.]{0,22}(\d{3})\s?(?:mm|мм)/))) o.vga = +m[1];
+    if ((m = l.match(/(?:cpu\s*высота\s*|выс[^,;\d]{0,30}кул[^,;\d]{0,14}|кулер\S*\s+процессора[^\d;]{0,8}|башенн\S*\s+кулер[^\d;]{0,14})(\d{3})\s?(?:mm|мм)?/))) o.cool = +m[1];
+    if ((m = l.match(/вентилятор\S*[^\d;]{0,8}до\s*(\d{1,2})\s?[x×х*]\s?120/) || l.match(/(\d{1,2})\s+мест[^\d;]{0,18}120/) || l.match(/спереди\s+(\d)\s?[x×х*]\s?120/))) o.fmax = +m[1];
+    else if (/(fan|cooler)\s*pos|cooler\s*:\s*front/.test(l)) { let n = 0; for (const x of l.matchAll(/(?:left|top|rear|front|bottom|right)[^\d]{0,3}(\d)(?:\s?[x*×]\s?12\s?cm|(?=[,;]))|bottom\*(\d)/g)) n += +(x[1] || x[2]); if (n) o.fmax = n; }
+    return o; }
+  // корпуса, у которых размеров нет в названии: свои — из описаний оптового каталога (24.12.2026), CC310 — с сайта Deepcool
+  const CASES = [[/cb003b/, { vga: 200, cool: 148, fmax: 0 }], [/ay-?case a1/, { vga: 250, cool: 140, fmax: 2 }], [/fox t1[02]\b/, { vga: 310, cool: 165, fmax: 8 }], [/fox t13\b/, { vga: 320, cool: 165, fmax: 7 }],
+    [/fox t6\b/, { vga: 325, cool: 155, fmax: 5 }], [/fox m15\b/, { vga: 420, cool: 180, fmax: 13 }], [/xingyao 360/, { vga: 420, cool: 170, fmax: 11 }], [/lc-wantian/, { vga: 410, cool: 157, fmax: 7 }], [/\bcc310\b/, { vga: 280, cool: 160, fmax: 2 }]];
+  // сколько вентиляторов уже стоит в корпусе (места под вентиляторы «Cooler Fan Position…» — это не вентиляторы)
+  function fansIn(l) {
+    if (/без\s+(вентил|кулер)|no\s+fans?|w\/o\s+fans?|without\s+fans?/.test(l)) return 0;
+    const t = l.replace(/cooler\s*(fan\s*)?pos(ition)?\s*:?.*$|cooler\s*:\s*front.*$/, ''); let n = 0;
+    for (const m of t.matchAll(/(\d)\s?[x×х*]\s?(?:auto\s*)?(?:a?rgb\s*)?[x×х]?\s?(?:12\s?(?:cm|см|argb)|(?:120|140)\s?(?:mm|мм)|fan)/g)) n += +m[1];
+    if (!n) { const m = t.match(/\b([3-6])f\b/) || t.match(/(\d)\s?\*\s?a?rgb\s*fan/); if (m) n = +m[1]; }
+    return n || (/установлен\S*\s+(кулер|вентил)|\bfans?\b|вентил/.test(t) ? 1 : 0); }
+  // примерная длина видеокарты, мм: точная известна у немногих, остальные — по числу вентиляторов и классу (с запасом)
+  function gpuLen(l, chip) {
+    if (/3060\s?ti.*gaming x(?! trio)/.test(l)) return 278; if (/3080.*ventus/.test(l)) return 305;
+    if (/low\s?profile|низкопроф|\blp\b/.test(l)) return 185;
+    if (/^(gt\s?\d{3,4})$/i.test(chip || '')) return 180;
+    if (/1\s*(кулер|fan)|stormx|\bitx\b/.test(l)) return 200;
+    if (/(5070\s?ti|50[89]0|40[89]0|3090|9070)/.test(l)) return 330;
+    if (/3\s*(кулера|fans?)|3xfan|trio\b|tripple|triple|ventus 3x|infinity|gaming oc|\btuf\b|swift/.test(l)) return 320;
+    if (/(3070|3080|4070|5070|2080|6[789]00|7[789]00)/.test(l)) return 300;
+    return 270; }
+  const coolerH = (l, aio) => { if (aio) return 0; const m = l.match(/(\d{2,3})\s?[x×х*]\s?(\d{2,3})\s?[x×х*]\s?(\d{3})(?!\d)/); if (m && +m[3] >= 100 && +m[3] <= 180) return +m[3]; const h = l.match(/высот[^\d]{0,8}(\d{3})/); return h ? +h[1] : /80\s?mm fan/.test(l) ? 125 : /башенн|\d\s*труб|ak[46]\d0|ag[4-6]\d0/.test(l) ? 158 : 0; };
+  // вентиляторы 120 мм для корпуса, поштучно
+  function fanInfo(l) {
+    if (!/кулер|вентилят|\bfan|cooler/.test(l) || !/120/.test(l) || /процессор|cpu|lga|am[45]\b|башен|liquid|водян|жидкост|радиатор для|radiator|видеокарт|ноутбук|kit\b|3\s?[x*]\s?120|\bpack\b|контрол|хаб|hub|блок питания/.test(l)) return null;
+    return { mm: 120, rev: /реверс|reverse/.test(l), argb: /argb|frgb|drgb/.test(l), molex: /molex|молекс/.test(l), white: /white|бел/.test(l) }; }
+
   // ---------- корпуса ----------
   function caseInfo(l) {
     if (/декоратив|led strip|коробк|подсветк|экран для|вентилятор(?!.*корпус)|fan kit|кабель|riser|держатель|кронштейн/.test(l) && !/(^|[^a-z])(e-?atx|m-?atx|matx|atx|itx)([^a-z]|$)/.test(l)) return null;
@@ -240,7 +275,8 @@
     let ff = ffOf(l, 'case');
     if (/e-?atx|eatx/.test(l)) ff = 'E-ATX'; else if (/(^|[^a-z-])atx/.test(l.replace(/m(icro)?[\s-]?atx|matx|mini-?itx/g, ' '))) ff = 'ATX'; else if (ff === 'ITX' && /m-?atx|matx|micro[\s-]?atx/.test(l)) ff = 'mATX';
     const psuW = (() => { if (/w\/o psu|без (б\/п|бп|блока)|no psu|without psu/.test(l)) return 0; const m = l.match(/(?:psu|бп|б\/п|блок питания)[^0-9]{0,15}(\d{3})\s?w|(\d{3})\s?w[^,;]{0,15}(psu|бп|б\/п)/); return m ? +(m[1] || m[2]) : 0; })();
-    return { ff, psuW };
+    const kn = CASES.find(([re]) => re.test(l));
+    return { ff, psuW, ...dims(l), ...(kn ? kn[1] : {}), fans: fansIn(l) };
   }
 
   // ---------- охлаждение процессора ----------
@@ -291,15 +327,15 @@
       const chs = ch ? ch.chipset : '';
       return { slot: 'mb', socket: s, chipset: chs, ddr, ff, ramSlots: slots || (ff === 'ITX' ? 2 : 0), ...m2Of(l, chs), g1151: s === 'LGA1151' ? mbGen1151(l, chs) : '', xeonOK: /xeon/.test(l) || /^c23[26]$/.test(chs) || XEON_MOD.test(l) }; }
     if (c === 'Оперативная память') { const r = ramInfo(l); if (r.so || !r.ddr || !r.gb) return null; return { slot: 'ram', ...r }; }
-    if (c === 'Видеокарты') { const g = gpuInfo(l); if (!g) return null; return { slot: 'gpu', ...g }; }
+    if (c === 'Видеокарты') { const g = gpuInfo(l); if (!g) return null; return { slot: 'gpu', ...g, len: gpuLen(l, g.chip) }; }
     if (c === 'Накопители') { const d = diskInfo(l); if (!d) return null; return { slot: 'disk', ...d }; }
     if (c === 'Блоки питания') { const p = psuInfo(l); if (!p) return null; return { slot: 'psu', ...p }; }
     if (c === 'Корпуса') { const k = caseInfo(l); if (!k || !k.ff) return null; return { slot: 'case', ...k }; }
-    if (c === 'Охлаждение') { const k = coolerInfo(l); if (!k) return null; return { slot: 'cooler', ...k }; }
+    if (c === 'Охлаждение') { const k = coolerInfo(l); if (!k) { const fn = fanInfo(l); return fn ? { slot: 'fan', ...fn } : null; } return { slot: 'cooler', ...k, h: coolerH(l, k.aio) }; }
     if (c === 'Мониторы') { const k = monInfo(l); if (!k || !k.inch) return null; return { slot: 'mon', ...k }; }
     return null;
   }
-  const slotOfKind = { cpu: ['cpu'], mb: ['mb'], ram: ['ram'], gpu: ['gpu'], disk: ['ssd', 'hdd'], psu: ['psu'], case: ['case'], cooler: ['cooler'], mon: ['mon'] };
+  const slotOfKind = { cpu: ['cpu'], mb: ['mb'], ram: ['ram'], gpu: ['gpu'], disk: ['ssd', 'hdd'], psu: ['psu'], case: ['case'], cooler: ['cooler'], fan: ['fan'], mon: ['mon'] };
 
   // ---------- правила совместимости ----------
   // build: {cpu:{x,f}, mb:{...}, ram:{x,f,q}, ...} где x — товар, f — разобранные характеристики
@@ -387,6 +423,11 @@
     }
     if (cs && cs.psuW && psu) add('info', `В корпусе уже есть блок питания ${cs.psuW} Вт — отдельный не нужен, если его мощности хватает.`);
     if (cs && psu && psu.sfx === false && cs.ff === 'ITX') add('warn', 'В компактный корпус может понадобиться блок питания SFX — уточните.');
+    // размеры: карта и кулер должны войти в корпус; вентиляторов — не больше, чем мест
+    if (cs && gpu && cs.vga && gpu.len > cs.vga) add('warn', `Видеокарта может не войти: в корпус помещаются карты до ${cs.vga} мм, а длина этой около ${gpu.len} мм.`);
+    if (cs && cool && cs.cool && cool.h > cs.cool) add('warn', `Кулер может не войти: в корпус помещаются до ${cs.cool} мм, а высота этого около ${cool.h} мм.`);
+    if (cs && b.fan) { const fq = b.fan.q || 1; if (cs.fmax != null && fq + (cs.fans || 0) > cs.fmax) add('warn', `В корпусе мест под вентиляторы 120 мм: ${cs.fmax}${cs.fans ? ` (${cs.fans} уже стоит)` : ''}, а выбрано ${fq}.`); }
+    if (cs && gpu && gpu.w >= 150 && !(cs.fans || 0) && !b.fan) add('warn', `В корпусе нет вентиляторов, а видеокарта потребляет около ${gpu.w} Вт — добавьте вентиляторы корпуса.`);
     if (gpu && cpu && cpu.md) { // явный дисбаланс
       const ct = cpuTier(cpu);
       if (gpu.tier >= 7.5 && ct < 5) add('warn', 'Процессор слабоват для такой видеокарты — она не раскроется в играх.');
@@ -408,7 +449,8 @@
       case 'gpu': return [f.chip, '~' + f.w + ' Вт'];
       case 'disk': return [f.type, f.gb >= 1000 ? (f.gb / 1000) + ' ТБ' : f.gb + ' ГБ'];
       case 'psu': return [f.w + ' Вт', f.cert ? '80+ ' + f.cert[0].toUpperCase() + f.cert.slice(1) : '', f.modular ? 'модульный' : ''];
-      case 'case': return [f.ff, f.psuW ? 'с БП ' + f.psuW + ' Вт' : ''];
+      case 'case': return [f.ff, f.psuW ? 'с БП ' + f.psuW + ' Вт' : '', f.vga ? 'карта до ' + f.vga + ' мм' : '', f.fans ? 'вентиляторов: ' + f.fans : 'без вентиляторов'];
+      case 'fan': return ['120 мм', f.rev ? 'реверсивный' : '', f.argb ? 'ARGB' : ''];
       case 'cooler': return [f.aio ? 'водяное' + (f.rad ? ' ' + f.rad + ' мм' : '') : 'башенный', f.tdp ? 'до ' + f.tdp + ' Вт' : ''];
       case 'mon': return [f.inch + '"', f.res, f.hz ? f.hz + ' Гц' : ''];
     }
@@ -416,7 +458,7 @@
   }
 
   // какие подразделы сайта (data/classes.json) годятся для каждого шага; товар без раздела — по названию
-  const ALLOW = { cpu: /^cpu\./, mb: /^mb\./, ram: /^ram\.ddr/, gpu: /^gpu\.(nv|amd|arc)$/, ssd: /^disk\.(nvme|sata)$/, hdd: /^disk\.(nvme|sata|hdd|cctv)$/, cooler: /^cool\.(cpu|aio)$/, psu: /^psu\.pc$/, case: /^case\.(atx|matx|itx|eatx)$/, mon: /^mon\.(22|24|27|32)$/ };
+  const ALLOW = { cpu: /^cpu\./, mb: /^mb\./, ram: /^ram\.ddr/, gpu: /^gpu\.(nv|amd|arc)$/, ssd: /^disk\.(nvme|sata)$/, hdd: /^disk\.(nvme|sata|hdd|cctv)$/, cooler: /^cool\.(cpu|aio)$/, fan: /^cool\.fan$/, psu: /^psu\.pc$/, case: /^case\.(atx|matx|itx|eatx)$/, mon: /^mon\.(22|24|27|32)$/ };
   function inSlot(id, f, code) {
     if (!f) return false;
     if (code && ALLOW[id] && !ALLOW[id].test(code)) return false;
@@ -432,5 +474,5 @@
     return r;
   }
 
-  G.CFG = { SLOTS, parse, slotOfKind, blocks, check, powerNeed, tags, cpuTier, low, ALLOW, inSlot, required };
+  G.CFG = { SLOTS, parse, dims, slotOfKind, blocks, check, powerNeed, tags, cpuTier, low, ALLOW, inSlot, required };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -512,11 +512,11 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 36px;justify-content:space-bet
     $('plB').textContent=task?'Укажите бюджет':'ИИ-подбор';$('askQ').focus()});
 
   // ---- ИИ-подбор ----
-  const AI=(window.SK_CONFIG||{}).ai, SN={cpu:'Процессор',mb:'Плата',ram:'Память',gpu:'Видеокарта',ssd:'SSD',hdd:'Диск',cooler:'Охлаждение',psu:'Блок питания',case:'Корпус',mon:'Монитор'};
+  const AI=(window.SK_CONFIG||{}).ai, SN={cpu:'Процессор',mb:'Плата',ram:'Память',gpu:'Видеокарта',ssd:'SSD',hdd:'Диск',cooler:'Охлаждение',psu:'Блок питания',case:'Корпус',fan:'Вентиляторы',mon:'Монитор'};
   let hist=[], last=null, lastB=null, kit=[], busy=false, PARTS=null, PHOTO={}, CARDS=new Map();
   fetch('img/catalog.json').then(r=>r.ok?r.json():{}).then(j=>PHOTO=j||{}).catch(()=>{});
   const parts=async()=>{if(PARTS)return PARTS;const j=await (await fetch('data/parts.json')).json();PARTS=new Map(j.items.map(x=>[x.k,x]));return PARTS};
-  const cfgUrl=b=>'configurator.html#'+Object.keys(SN).filter(id=>b[id]).map(id=>id+'.'+b[id]+(id==='ram'&&b.ram_qty>1?'.'+b.ram_qty:'')).join('~');
+  const cfgUrl=b=>'configurator.html#'+Object.keys(SN).filter(id=>b[id]).map(id=>id+'.'+b[id]+(b[id+'_qty']>1?'.'+b[id+'_qty']:'')).join('~');
   function render(){
     $('ai').classList.add('on');
     const lastA=[...hist].reverse().find(m=>m.role==='assistant'&&m.lines);
@@ -560,8 +560,8 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 36px;justify-content:space-bet
       if(!r.ok||!j.reply)throw new Error(j.error||'Консультант не ответил — попробуйте ещё раз.');
       const m={role:'assistant',text:j.reply};
       if(j.build){last=j.build;lastB=m;const P=await parts().catch(()=>new Map());
-        m.lines=Object.keys(SN).filter(id=>j.build[id]).map(id=>{const x=P.get(j.build[id]);const q=id==='ram'&&j.build.ram_qty>1?' ×'+j.build.ram_qty:'';return [SN[id],(x?x.n:'—')+q,x?money(x.p*(id==='ram'?(j.build.ram_qty||1):1)):'']});
-        m.items=Object.keys(SN).filter(id=>j.build[id]).map(id=>{const x=P.get(j.build[id]);return x?{n:x.n,p:x.p,q:id==='ram'?(j.build.ram_qty||1):1,st:x.st?1:0}:null}).filter(Boolean);
+        m.lines=Object.keys(SN).filter(id=>j.build[id]).map(id=>{const x=P.get(j.build[id]);const q=j.build[id+'_qty']>1?' ×'+j.build[id+'_qty']:'';return [SN[id],(x?x.n:'—')+q,x?money(x.p*(j.build[id+'_qty']||1)):'']});
+        m.items=Object.keys(SN).filter(id=>j.build[id]).map(id=>{const x=P.get(j.build[id]);return x?{n:x.n,p:x.p,q:j.build[id+'_qty']||1,st:x.st?1:0}:null}).filter(Boolean);
         m.total=j.total;m.url=cfgUrl(j.build);$('plB').textContent=money(j.total);$('plS').textContent='последний подбор';}
       const cards=[].concat(j.laptops||[],j.items||[]).filter(x=>x&&/^p\/[\w.-]+$/.test(x.u)).slice(0,3);if(cards.length){m.laptops=cards;cards.forEach(x=>CARDS.set(x.k,x))}
       hist.push(m);

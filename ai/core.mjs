@@ -5,7 +5,7 @@
 // Модель меняется настройками: AI_PROVIDER=gemini (Google) или openai (любой совместимый сервер,
 // например свой: vLLM / llama.cpp / Ollama), AI_MODEL, AI_BASE_URL.
 import '../cfg-lib.js';
-import { autoBuild, cpuGame, hasFans } from './optimizer.mjs';
+import { autoBuild, cpuGame, caseSet, fits } from './optimizer.mjs';
 import { nbFpsE, nbFpsA } from './laptop.mjs';
 const C = globalThis.CFG;
 
@@ -14,7 +14,7 @@ const money = v => NF.format(Math.round(v)) + ' сом';
 const SLOT_IDS = C.SLOTS.map(s => s.id);
 const SLOT_NAME = Object.fromEntries(C.SLOTS.map(s => [s.id, s.name]));
 const MAX_TURNS = 8;           // запросов к модели на один ответ клиенту
-const PER_SLOT = { cpu: 36, gpu: 36, mb: 22, ram: 18, ssd: 14, cooler: 14, psu: 16, case: 18, mon: 16 };           // позиций каждого шага в «витрине» для модели
+const PER_SLOT = { cpu: 36, gpu: 36, mb: 22, ram: 18, ssd: 14, cooler: 14, psu: 16, case: 18, fan: 4, mon: 16 };           // позиций каждого шага в «витрине» для модели
 
 // ---------- каталог ----------
 const RESL = { fhd: 'Full HD', qhd: '2K (1440p)', '4k': '4K' };
@@ -126,7 +126,7 @@ function toBuild(cat, a) {
     const x = cat.byK.get(String(k).trim());
     if (!x) { bad.push(`${SLOT_NAME[id]}: ключа «${k}» нет в каталоге`); continue; }
     if (!x.s.includes(id)) { bad.push(`${SLOT_NAME[id]}: «${x.n}» не подходит для этого шага`); continue; }
-    b[id] = { x, f: x.f, q: id === 'ram' ? Math.max(1, Math.min(4, +a.ram_qty || 1)) : 1 };
+    b[id] = { x, f: x.f, q: id === 'ram' ? Math.max(1, Math.min(4, +a.ram_qty || 1)) : id === 'fan' ? Math.max(1, Math.min(8, +a.fan_qty || 1)) : 1 };
   }
   return { b, bad };
 }
@@ -137,8 +137,9 @@ export function validate(cat, a, opt = {}) {
   if (opt.wantNew && b.gpu && b.gpu.f.oldGpu) errs.push(`Видеокарта «${b.gpu.x.n.slice(0, 60)}» — старое поколение: новые такие давно не выпускаются, у поставщиков это почти всегда б/у без пометки. Клиент просит новую — возьми видеокарту актуального поколения (вызови auto_build заново: программа уже не поставит старые).`);
   for (const c of C.check(b)) (c.lvl === 'err' ? errs : c.lvl === 'warn' ? warns : []).push(c.t);
   for (const id of C.required(b)) if (!b[id]) errs.push(`Не выбрано: ${SLOT_NAME[id]}`);
-  // мощная видеокарта в корпусе без единого вентилятора перегревается (бывает, когда клиент просит поменять видеокарту)
-  if (b.gpu && (b.gpu.f.w || 0) >= 150 && b.case && !hasFans(b.case.x.n)) warns.push(`Корпус «${b.case.x.n.slice(0, 50)}» без вентиляторов, а видеокарта потребляет около ${b.gpu.f.w} Вт — будет перегреваться. Найди через search_parts корпус с вентиляторами (в названии FAN, ARGB или «вентилятор») и замени.`);
+  // карта или кулер не входят в корпус по размеру — такую сборку не показываем, сразу называем подходящий корпус
+  if (b.case && ((b.gpu && b.case.f.vga && b.gpu.f.len > b.case.f.vga) || (b.cooler && !fits(b.case.f, null, b.cooler.f)))) { const n = caseSet(cat, { ff: b.mb && b.mb.f.ff, gpu: b.gpu && b.gpu.f, cool: b.cooler && b.cooler.f });
+    errs.push(`Корпус «${b.case.x.n.slice(0, 45)}» мал для этой видеокарты или кулера.` + (n ? ` Возьми case=${n.case.k} («${n.case.n.slice(0, 45)}», ${money(n.case.p)})${n.fan ? `, fan=${n.fan.k}, fan_qty=${n.q}` : ''}.` : '')); }
   // меньше 8 ГБ памяти — Windows и браузер будут тормозить, такой ПК не предлагаем
   if (b.ram && (b.ram.f.gb || 0) * b.ram.q < 8 && (b.ram.f.gb || 0) > 0) errs.push(`Оперативная память: всего ${(b.ram.f.gb || 0) * b.ram.q} ГБ — для Windows нужно минимум 8 ГБ.`);
   const total = Object.values(b).reduce((s, v) => s + v.x.p * v.q, 0);
@@ -251,7 +252,7 @@ const TOOLS = [
     required: ['profile', 'budget'] } },
   { name: 'search_parts', description: 'Поиск комплектующих в каталоге магазина по шагу и словам (модель, цвет, бренд). Используй, если в витрине нет подходящего.',
     parameters: { type: 'object', properties: {
-      slot: { type: 'string', enum: SLOT_IDS, description: 'шаг: cpu, mb, ram, gpu, ssd, hdd, cooler, psu, case, mon' },
+      slot: { type: 'string', enum: SLOT_IDS, description: 'шаг: cpu, mb, ram, gpu, ssd, hdd, cooler, psu, case, fan (вентиляторы корпуса), mon' },
       query: { type: 'string', description: 'слова для поиска, например «white», «rtx 5060», «ddr5 32gb»; можно пусто' },
       max_price: { type: 'number', description: 'максимальная цена, сом' },
       min_price: { type: 'number', description: 'минимальная цена, сом' } }, required: ['slot'] } },
@@ -262,7 +263,7 @@ const TOOLS = [
       gpu: { type: 'string', description: 'ключ видеокарты (пусто, если хватит встроенной графики)' },
       ssd: { type: 'string', description: 'ключ SSD' }, hdd: { type: 'string', description: 'ключ второго диска, только если нужен' },
       cooler: { type: 'string', description: 'ключ кулера (обязательно, если процессор без кулера в комплекте)' },
-      psu: { type: 'string', description: 'ключ блока питания' }, case: { type: 'string', description: 'ключ корпуса' },
+      psu: { type: 'string', description: 'ключ блока питания' }, case: { type: 'string', description: 'ключ корпуса' }, fan: { type: 'string', description: 'ключ вентилятора корпуса — тот же, что вернул auto_build' }, fan_qty: { type: 'number', description: 'сколько вентиляторов корпуса (из auto_build)' },
       mon: { type: 'string', description: 'ключ монитора, только если клиент просил' },
       extra_keys: { type: 'array', items: { type: 'string' }, description: 'до 3 ключей из search_catalog (клавиатура, мышь, наушники, колонки…), если клиент просил их вместе со сборкой' },
       budget: { type: 'number', description: 'бюджет клиента в сомах (0, если не назван)' },
@@ -304,7 +305,7 @@ function systemText(cat) {
 - Если клиент просит конкретную видеокарту, а в сборке уже стоит сопоставимая по силе, но дешевле (например, RTX 3070 против RTX 5060) — скажи об этом и назови разницу в цене. Силу сравнивай только по оценке FPS из auto_build для обеих сборок, а не «на глаз»: если у сборки с картой клиента FPS выше (например, RTX 3080 сильнее RTX 5060 Ti и RTX 3070), не называй их равными и не отговаривай — честно скажи, насколько она быстрее и сколько стоит доплата.
 5. FPS называй только ориентировочно, опираясь на оценку из auto_build: это СРЕДНИЙ FPS. Пиши «в среднем около …» или диапазоном («в среднем примерно 280–330 fps на низких настройках в FHD») и всегда добавляй, что в напряжённые моменты (дымы, гранаты, массовые перестрелки) кадры проседают ниже. Никогда не пиши «стабильно», «стабильные», «без просадок», «гарантированно», «плавные 300+» и не обещай точных цифр — они зависят от настроек и карты.
 6. Предпочитай товары «в наличии»; «под заказ» можно, их привозят в магазин за 3–4 часа — упомяни об этом.
-7. Память — двумя планками (двухканальный режим): комплект 2×, или одиночная планка с ram_qty: 2 (в дешёвых офисных сборках допустима одна планка 8 ГБ). «Уценка» — новый товар со скидкой (например, без коробки), её можно предлагать. Блок питания — с запасом по мощности. Если процессор без кулера в комплекте — обязательно кулер. Монитор и второй диск — только если клиент просил. Б/У видеокарты ставь сразу, согласие клиента не нужно (программа сама выбирает лучшую под бюджет); остальные Б/У детали — только если клиент согласен.
+7. Память — двумя планками (двухканальный режим): комплект 2×, или одиночная планка с ram_qty: 2 (в дешёвых офисных сборках допустима одна планка 8 ГБ). «Уценка» — новый товар со скидкой (например, без коробки), её можно предлагать. Блок питания — с запасом по мощности. Если процессор без кулера в комплекте — обязательно кулер. Монитор и второй диск — только если клиент просил. Вентиляторы корпуса (fan, fan_qty) программа подбирает сама вместе с корпусом: передавай те же ключи и не советуй клиенту их докупать. Б/У видеокарты ставь сразу, согласие клиента не нужно (программа сама выбирает лучшую под бюджет); остальные Б/У детали — только если клиент согласен.
 8. Если бюджет нереален для задачи — честно скажи, что получится за эти деньги, и сколько нужно для цели; всё равно предложи лучшую сборку в бюджете. Если бюджет не назван — уточни одним коротким вопросом или, если задача понятна, предложи разумный вариант среднего уровня.
 9. Обращайся к клиенту на «вы». Отвечай на языке клиента: пишет по-киргизски (в том числе русскими буквами: «оюн учун компьютер керек») — отвечай по-киргизски, иначе по-русски. Говори коротко и по-человечески, без таблиц, звёздочек и другой разметки. Только про подбор компьютера: на посторонние темы вежливо возвращай к подбору. Сборка в магазине бесплатная.
 10. Каждый раз, когда предлагаешь или меняешь сборку (дешевле, дороже, другой корпус и т.п.), ОБЯЗАТЕЛЬНО вызывай propose_build — иначе клиент не увидит изменения. Не пиши о сборке без propose_build.
@@ -596,7 +597,7 @@ async function consult1(env, cat, messages, build) {
         if (wantNew) log.push('только новая видеокарта');
         const ao = { ...args, gpu_new: wantNew, gpu_used: !wantNew, res: args.res && args.res !== 'fhd' ? args.res : resU || 'fhd', used_ok: allowUsed && !!args.used_ok, monitor: wantMon ? (args.monitor === 'none' || !args.monitor ? (monHz > 144 ? 'fhd144' : 'fhd') : args.monitor) : 'none', monitor_hz: monHz, monitor_inch: monInch };
         const aoKey = JSON.stringify(ao); // тот же подбор ещё раз ничего не изменит — просим показать результат (было: шесть одинаковых подборов подряд)
-        if (aoKey === lastAuto && auto) { log.push('повтор подбора'); repeats++; results.push({ result: { name, id: p.call.id, text: `Это тот же подбор, результат не изменится: бюджет задаёт программа. Сейчас же вызови propose_build с этими ключами:\n${buildLines(auto.v.b)}\nИтого ${money(auto.r.total)}, ram_qty: ${auto.r.build.ram_qty}.` } }); continue; }
+        if (aoKey === lastAuto && auto) { log.push('повтор подбора'); repeats++; results.push({ result: { name, id: p.call.id, text: `Это тот же подбор, результат не изменится: бюджет задаёт программа. Сейчас же вызови propose_build с этими ключами:\n${buildLines(auto.v.b)}\nИтого ${money(auto.r.total)}, ram_qty: ${auto.r.build.ram_qty}${auto.r.build.fan ? ', fan_qty: ' + auto.r.build.fan_qty : ''}.` } }); continue; }
         lastAuto = aoKey;
         let r = null;
         for (const s of [{ psu_w: spec.psu, ram_mhz: spec.mhz }, { psu_w: spec.psu }, { ram_mhz: spec.mhz }, {}]) { r = autoBuild(cat, { ...ao, ...s }); if (r.ok) { Object.assign(ao, s); break; } }
@@ -607,7 +608,7 @@ async function consult1(env, cat, messages, build) {
         }
         if (r.ok) {
           const v = validate(cat, { ...r.build, budget: 0 }, { allowUsed: true }); auto = { r, v };
-          text = `Лучший вариант (${r.profile}) за ${money(r.total)}:\n` + buildLines(v.b) + `\nОриентировочно (${RESL[r.res] || 'FHD'}): CS2/Valorant в среднем ~${r.fps.esports} fps на низких-средних (в тяжёлые моменты ниже), тяжёлые игры ~${r.fps.aaa} fps на высоких. Это грубая оценка ±20%.\nЧтобы показать клиенту, вызови propose_build с этими ключами (ram_qty: ${r.build.ram_qty}); можешь заменить отдельные детали по пожеланиям клиента.`;
+          text = `Лучший вариант (${r.profile}) за ${money(r.total)}:\n` + buildLines(v.b) + `\nОриентировочно (${RESL[r.res] || 'FHD'}): CS2/Valorant в среднем ~${r.fps.esports} fps на низких-средних (в тяжёлые моменты ниже), тяжёлые игры ~${r.fps.aaa} fps на высоких. Это грубая оценка ±20%.\nЧтобы показать клиенту, вызови propose_build с этими ключами (ram_qty: ${r.build.ram_qty}${r.build.fan ? ', fan_qty: ' + r.build.fan_qty : ''}); можешь заменить отдельные детали по пожеланиям клиента.`;
           log.push(`подбор ${args.profile} ${money(+args.budget || 0)} → ${money(r.total)}`);
           { const M = specMiss(spec, v.b); if (M.length) { text += `\nКлиент просил: ${M.join('; ')} — подходящей по каталогу и бюджету нет. Скажи об этом прямо и не пиши «точно под ваши требования».`; log.push('не нашлось: ' + M.join('; ')); } }
           // заметная часть бюджета не потрачена: значит, мощнее в эти деньги не собрать — пусть консультант честно скажет, сколько стоит следующий шаг
@@ -635,24 +636,29 @@ async function consult1(env, cat, messages, build) {
           if (r.min && !args.gpu_key && capB && r.min <= capB * 1.35) {
             const r3 = autoBuild(cat, { ...ao, budget: Math.ceil(r.min / 500) * 500 });
             if (r3.ok) { auto = { r: r3, v: validate(cat, { ...r3.build, budget: 0 }, { allowUsed: true }) };
-              text += `\nБлижайшая сборка — ${money(r3.total)}:\n${buildLines(auto.v.b)}\nОценка: CS2/Valorant в среднем ~${r3.fps.esports} fps, тяжёлые игры ~${r3.fps.aaa} fps. Покажи её через propose_build (budget: ${r3.total}, ram_qty: ${r3.build.ram_qty}), прямо скажи, что в бюджет не уложиться и на сколько дороже, и честно опиши, на что её хватит.`; log.push(`ближайшая ${money(r3.total)}`); overNoted = true; }
+              text += `\nБлижайшая сборка — ${money(r3.total)}:\n${buildLines(auto.v.b)}\nОценка: CS2/Valorant в среднем ~${r3.fps.esports} fps, тяжёлые игры ~${r3.fps.aaa} fps. Покажи её через propose_build (budget: ${r3.total}, ram_qty: ${r3.build.ram_qty}${r3.build.fan ? ', fan_qty: ' + r3.build.fan_qty : ''}), прямо скажи, что в бюджет не уложиться и на сколько дороже, и честно опиши, на что её хватит.`; log.push(`ближайшая ${money(r3.total)}`); overNoted = true; }
           } }
       } else if (name === 'search_parts' && ++searches > 3) { text = 'Поиск исчерпан. Используй уже найденное или сборку из auto_build и вызови propose_build.';
       } else if (name === 'search_parts') { text = search(cat, args); log.push(`поиск ${args.slot} «${args.query || ''}»`); }
       else if (name === 'propose_build') {
         // модель прислала только заменённую деталь — остальное из текущей сборки (или из подбора программы)
         const base = build || (auto && auto.r.build) || null;
-        if (base && !(args.cpu && args.mb)) { const filled = []; for (const id of SLOT_IDS) if (args[id] === undefined && base[id] && (id !== 'mon' || wantMon)) { args[id] = base[id]; filled.push(id); } if (!args.ram_qty && base.ram_qty && args.ram === base.ram) args.ram_qty = base.ram_qty; if (filled.length) log.push('дополнено из текущей сборки: ' + filled.join(', ')); }
+        if (base && !(args.cpu && args.mb)) { const filled = []; for (const id of SLOT_IDS) if (args[id] === undefined && base[id] && (id !== 'mon' || wantMon)) { args[id] = base[id]; filled.push(id); } if (!args.ram_qty && base.ram_qty && args.ram === base.ram) args.ram_qty = base.ram_qty; if (!args.fan_qty && base.fan_qty && args.fan === base.fan) args.fan_qty = base.fan_qty; if (filled.length) log.push('дополнено из текущей сборки: ' + filled.join(', ')); }
         if (wantMon && !args.mon && base && base.mon) { args.mon = base.mon; log.push('монитор оставлен'); }
         if (+args.budget > 0) turnBudget = +args.budget; else if (turnBudget) { args.budget = turnBudget; log.push(`бюджет ${money(turnBudget)} оставлен`); }
-        // видеокарта от 150 Вт в корпусе без вентиляторов — программа сама ставит самый дешёвый подходящий корпус с вентиляторами
-        // (было: б/у RTX 2060 в корпусе AOC CB003B — модель дважды проигнорировала предупреждение и посоветовала клиенту «добавить вентилятор»)
-        { const g = args.gpu && cat.byK.get(String(args.gpu).trim()), cs = args.case && cat.byK.get(String(args.case).trim()), mb = args.mb && cat.byK.get(String(args.mb).trim());
-          if (g && cs && mb && (g.f.w || 0) >= 150 && !hasFans(cs.n)) {
-            const white = /white|\bwh\b|бел/i.test(cs.n), v0 = validate(cat, { ...args, budget: 0 }, { allowUsed, gpuUsed: !wantNew });
-            let nc = null; for (const x of cat.bySlot.case || []) { if (x.f.used || x.f.psuW || !hasFans(x.n) || (white && !/white|\bwh\b|бел/i.test(x.n)) || C.blocks('case', x.f, { mb: { f: mb.f } })) continue; if (!nc || x.p < nc.p) nc = x; }
-            if (nc && (!(+args.budget > 0) || v0.total - cs.p + nc.p <= +args.budget)) { log.push(`корпус без вентиляторов → ${nc.n.slice(0, 40)}`); args.case = nc.k; caseSwap = nc; }
-          } }
+        // вентиляторы корпуса, которые подобрала программа, модель иногда забывает передать — возвращаем
+        { const src = [auto && auto.r.build, build].find(z => z && z.fan && z.case === args.case); if (!args.fan && src) { args.fan = src.fan; args.fan_qty = src.fan_qty; } else if (args.fan && src && src.fan === args.fan && !args.fan_qty) args.fan_qty = src.fan_qty; }
+        // карта не входит в корпус или мощной карте не хватает обдува — программа сама ставит подходящий корпус и вентиляторы
+        // (было: RTX 3080 305 мм в корпусе до 280 мм; б/у RTX 2060 в корпусе без вентиляторов — модель предупреждения игнорировала)
+        { const at = k => args[k] && cat.byK.get(String(args[k]).trim()), g = at('gpu'), cs = at('case'), mb = at('mb'), cl = at('cooler');
+          if (cs && mb && cs.f.slot === 'case') {
+            const air = (cs.f.fans || 0) + (at('fan') ? +args.fan_qty || 1 : 0), okFit = fits(cs.f, g && g.f, cl && cl.f);
+            if (!okFit || (g && (g.f.w || 0) >= 150 && air < 2)) {
+              const q0 = { ff: mb.f.ff, gpu: g && g.f, cool: cl && cl.f, white: /white|\bwh\b|бел/i.test(cs.n) };
+              const n = (okFit && caseSet(cat, { ...q0, cases: [cs] })) || caseSet(cat, q0) || caseSet(cat, { ...q0, white: false });
+              const v0 = validate(cat, { ...args, budget: 0 }, { allowUsed, gpuUsed: !wantNew }), old = cs.p + (at('fan') ? at('fan').p * (+args.fan_qty || 1) : 0);
+              if (n && (!(+args.budget > 0) || v0.total - old + n.p <= +args.budget || !okFit)) { log.push(`корпус и обдув: ${n.case.n.slice(0, 40)}${n.fan ? ' + вентиляторы ×' + n.q : ''}`); if (n.case !== cs) caseSwap = n.case; args.case = n.case.k; if (n.fan) { args.fan = n.fan.k; args.fan_qty = n.q; } else { delete args.fan; delete args.fan_qty; } }
+            } } }
         const v = validate(cat, args, { allowUsed, wantNew, gpuUsed: !wantNew }); last = { args, v };
         // намного дороже бюджета, хотя клиент не называл видеокарту и не просил мощнее/дороже — сначала вариант в бюджете
         if (v.ok && capB && v.total > capB * 1.1 && !overNoted && !gpuModels(lastU).size && !/дороже|мощн|добав|доплач|больше|сильнее/i.test(lastU)) {
@@ -663,7 +669,7 @@ async function consult1(env, cat, messages, build) {
         log.push(`сборка ${money(v.total)}: ${v.ok ? (v.warns.length ? 'ок, но: ' + v.warns.join('; ') : 'ок') : v.errs.join('; ')}`);
         if (v.ok) {
           const out = {}; for (const id of SLOT_IDS) if (v.b[id]) out[id] = v.b[id].x.k;
-          if (v.b.ram) out.ram_qty = v.b.ram.q;
+          if (v.b.ram) out.ram_qty = v.b.ram.q; if (v.b.fan) out.fan_qty = v.b.fan.q;
           const res = { reply: String(args.reply || '').replace(/\*\*/g, '').trim(), build: out, total: v.total, warns: v.warns, tokens, cached, log };
           const ek = (Array.isArray(args.extra_keys) ? args.extra_keys : []).map(k => String(k).trim()).filter(k => cat.ex && cat.ex.byK.has(k)).slice(0, 3);
           if (ek.length) { res.items = ek.map(k => { const x = cat.ex.byK.get(k); return { k, n: x.n, p: x.p, st: x.st, u: x.u, spec: x.g }; }); log.push('к сборке товары: ' + ek.length); }
@@ -686,8 +692,8 @@ async function consult1(env, cat, messages, build) {
           const rIssue = replyIssues(res.reply, { total: v.total, extra: (res.items || []).reduce((s2, x) => s2 + x.p, 0), b: v.b, budgets: [askB, prevB, +args.budget || 0, capB, gpuCap], cap: kyrgyz ? 0 : capB, gpuCap, cat, seen: seen + '\n' + userMsgs.join('\n'), client: userMsgs.join('\n'), gpuKnown: cat.gpuKnown || (cat.gpuKnown = new Set((cat.bySlot.gpu || []).flatMap(x => [...gpuModels(x.n)]))) });
           // корпус заменила программа — текст модели мог описывать старый корпус: один раз просим переписать ответ
           if (caseSwap && !caseNoted) {
-            caseNoted = true; log.push('просим переписать текст под новый корпус'); if (!fallback) fallback = { ...res, reply: res.reply + ` Корпус взяли «${caseSwap.n.slice(0, 40)}» с вентиляторами — видеокарте нужен хороший продув.` };
-            results.push({ result: { name, id: p.call.id, text: `Программа заменила корпус на «${caseSwap.n.slice(0, 70)}» [${caseSwap.k}] — ${money(caseSwap.p)}: видеокарте от 150 Вт нужен корпус с вентиляторами. Вызови propose_build ещё раз с case=${caseSwap.k} (остальные ключи те же${res.items && res.items.length ? `, extra_keys=${JSON.stringify(res.items.map(x => x.k))} — периферию называй именно этими моделями` : ''}) и reply, где не упоминается прежний корпус и не советуется докупать вентиляторы.` } }); continue;
+            caseNoted = true; log.push('просим переписать текст под новый корпус'); if (!fallback) fallback = { ...res, reply: res.reply + ` Корпус взяли «${caseSwap.n.slice(0, 40)}» — он подходит этой видеокарте по размеру и обдуву.` };
+            results.push({ result: { name, id: p.call.id, text: `Программа заменила корпус на «${caseSwap.n.slice(0, 70)}» [${caseSwap.k}] — ${money(caseSwap.p)}: прежний не подходит по размеру или обдуву. Вызови propose_build ещё раз с case=${caseSwap.k}${args.fan ? `, fan=${args.fan}, fan_qty=${args.fan_qty}` : ''} (остальные ключи те же${res.items && res.items.length ? `, extra_keys=${JSON.stringify(res.items.map(x => x.k))} — периферию называй именно этими моделями` : ''}) и reply, где не упоминается прежний корпус и не советуется докупать вентиляторы.` } }); continue;
           }
           if (rIssue && replyFixed < 2) {
             replyFixed++; log.push('проверка текста: ' + rIssue); if (!fallback) fallback = res;
@@ -706,7 +712,7 @@ async function consult1(env, cat, messages, build) {
           }
         } else {
           if (v.errs.length === 1 && /больше бюджета/.test(v.errs[0]) && (!near || v.total < near.total)) {
-            const out = {}; for (const id of SLOT_IDS) if (v.b[id]) out[id] = v.b[id].x.k; if (v.b.ram) out.ram_qty = v.b.ram.q;
+            const out = {}; for (const id of SLOT_IDS) if (v.b[id]) out[id] = v.b[id].x.k; if (v.b.ram) out.ram_qty = v.b.ram.q; if (v.b.fan) out.fan_qty = v.b.fan.q;
             near = { reply: `Точно в ${money(+args.budget)} уложиться не получилось — вот ближайший вариант за ${money(v.total)}. ` + String(args.reply || '').replace(/\*\*/g, '').trim(), build: out, total: v.total, warns: v.warns };
           }
           text = 'Сборка НЕ прошла проверку:\n- ' + v.errs.join('\n- ') + '\nИсправь и вызови propose_build снова.';

@@ -225,7 +225,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="hide.js?v=1"></script>
 <script src="config.js?v=2"></script>
-<script src="cfg-lib.js?v=11"></script>
+<script src="cfg-lib.js?v=12"></script>
 <script>
 (function(){
   const C=window.CFG, WA='996707198806', PAGE=40;
@@ -275,7 +275,7 @@
       const req=need.has(s.id);
       let body;
       if(v){const x=v.x,tags=C.tags(x.f).filter(Boolean);
-        const qty=s.qty?`<select data-q="${s.id}" aria-label="Количество">${[1,2,3,4].map(n=>`<option ${n===(v.q||1)?'selected':''}>${n}</option>`).join('')}</select>`:'';
+        const qty=s.qty?`<select data-q="${s.id}" aria-label="Количество">${Array.from({length:s.max||4},(_,i)=>i+1).map(n=>`<option ${n===(v.q||1)?'selected':''}>${n}</option>`).join('')}</select>`:'';
         body=`<div class="sl-x">${thumb(x)}<div class="sl-n">${nameLink(x)}<div class="tg">${tags.map(t=>`<span${t==='Б/У'?' class="u"':''}>${esc(t)}</span>`).join('')}${stockTxt(x)}</div></div><div class="sl-p">${money(x.p*(v.q||1))}</div><div class="sl-a">${qty}<button class="btn btn-line" style="color:var(--ink);border-color:var(--line)" data-pick="${s.id}" type="button">Заменить</button><button class="ic" data-del="${s.id}" type="button" aria-label="Убрать">×</button></div></div>`;
       }else{
         const n=(BY[s.id]||[]).filter(x=>!whyNot(s.id,x)).length;
@@ -360,7 +360,7 @@
   $('pkC').onclick=e=>{const b=e.target.closest('[data-chip]');if(!b)return;pk.chip=b.dataset.chip;pk.shown=PAGE;renderPick()};
   $('pkL').onclick=e=>{
     const s=e.target.closest('[data-sel]');if(s){const x=ITEMS[+s.dataset.sel];const id=pk.id;
-      build[id]={x,q:id==='ram'?(build.ram&&build.ram.x===x?build.ram.q:(x.f.sticks>1?1:2)):1};
+      build[id]={x,q:id==='ram'?(build.ram&&build.ram.x===x?build.ram.q:(x.f.sticks>1?1:2)):id==='fan'?Math.max(1,Math.min(3,build.case&&build.case.x.f.fmax!=null?build.case.x.f.fmax-(build.case.x.f.fans||0):3)):1};
       if(id==='ram'&&build.mb&&build.mb.x.f.ramSlots&&x.f.sticks*build.ram.q>build.mb.x.f.ramSlots)build.ram.q=1;
       closePick();render();const el=$('s-'+id);if(el)el.scrollIntoView({block:'nearest'});return}
     if(e.target.closest('[data-more]')){pk.shown+=PAGE;renderPick();return}
@@ -384,9 +384,9 @@
     $('aiEx').hidden=AIC.length>0;$('aiNew').hidden=!AIC.length;$('aiSend').disabled=aiBusy;
     const L=$('aiLog');L.scrollTop=L.scrollHeight;
   }
-  function curBuild(){const o={};for(const [id,v] of Object.entries(build))if(v&&v.x.k)o[id]=v.x.k;if(build.ram)o.ram_qty=build.ram.q||1;return o}
+  function curBuild(){const o={};for(const [id,v] of Object.entries(build))if(v&&v.x.k)o[id]=v.x.k;if(build.ram)o.ram_qty=build.ram.q||1;if(build.fan)o.fan_qty=build.fan.q||1;return o}
   function applyBuild(b){const byK=new Map(ITEMS.filter(x=>x.f&&x.k).map(x=>[x.k,x]));let miss=0;const nb={};
-    for(const s of C.SLOTS){const k=b[s.id];if(!k)continue;const x=byK.get(k);if(x&&inSlot(s.id,x))nb[s.id]={x,q:s.id==='ram'?(+b.ram_qty||1):1};else miss++}
+    for(const s of C.SLOTS){const k=b[s.id];if(!k)continue;const x=byK.get(k);if(x&&inSlot(s.id,x))nb[s.id]={x,q:+b[s.id+'_qty']||1};else miss++}
     build=nb;render();return miss}
   async function aiSend(text){
     text=text.trim();if(!text||aiBusy)return;
@@ -430,7 +430,7 @@
       fetch('img/catalog.json',{cache:'no-cache'}).then(r=>r.ok?r.json():{}).then(j=>{PHOTO=j||{};if(KEYS)render()}).catch(()=>{});
       const clsP=fetch('data/cls.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null);
       if(window.crypto&&crypto.subtle){for(const x of ITEMS){x.k=await keyOf(x.n);x.href='p/'+slugN(cleanN(x.n))+'-'+x.k+'.html'}
-        const cls=await clsP;if(cls&&cls.i){CLS=cls.i;for(const s of C.SLOTS)BY[s.id]=ITEMS.filter(x=>inSlot(s.id,x))}
+        const cls=await clsP;if(cls&&cls.i){CLS=cls.i;if(cls.d)for(const x of ITEMS)if(cls.d[x.k]&&x.f)Object.assign(x.f,cls.d[x.k]);for(const s of C.SLOTS)BY[s.id]=ITEMS.filter(x=>inSlot(s.id,x))}
         KEYS=true;restore();render();readyRes()}
     }catch(e){
       readyRes();
