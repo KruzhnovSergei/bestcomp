@@ -447,7 +447,7 @@ if (KITS.length) {
   const kitOrder = k => esc(JSON.stringify({ items: k.items.map(x => ({ n: x.raw, p: x.p, q: 1, st: x.st ? 1 : 0 })), total: k.total, note: `Комплект «${k.name}»` }));
   const kitCard = (k, i) => `<article class="kit${i === KITS.length - 1 ? ' kit-top' : ''}" id="kit-${k.id}">
   <div class="kit-h"><h3>${esc(k.name)} <small style="display:block;font:500 15px var(--f-body);color:var(--muted,var(--dmuted));margin-top:4px">${esc(k.label)}</small></h3><b class="kit-p">${money(k.total)}</b></div>
-  <ul class="kit-parts">${k.items.map(x => `<li><a href="${pUrl(x)}">${esc(short(x.n, 90))}</a> <span>${money(x.p)}</span></li>`).join('')}</ul>
+  <ul class="kit-parts">${k.items.map(x => `<li><a href="${pUrl(x)}">${esc(short(x.n, 90))}</a> <span>${money(x.p)}</span></li>`).join('')}<li class="kit-no"><span>Провода и предохранитель в комплект не входят</span></li></ul>
   <div class="kit-f">${k.facts.map(([a, b]) => `<div><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join('')}</div>
   <div class="row"><a class="btn btn-accent" target="_blank" rel="noopener" data-order="${kitOrder(k)}" href="${kitWa(k)}">Заказать в WhatsApp</a></div>
 </article>`;
@@ -459,6 +459,8 @@ if (KITS.length) {
   const C = [['Главная', ''], ['Каталог', 'catalog.html'], [KIT_CAT, catUrl(CATS.indexOf(KIT_CAT))], ['Резервное питание', KIT_URL]].filter(c => c[1] !== undefined && !String(c[1]).includes('undefined'));
   const faq = [
     ['Что такое комплект резервного питания?', 'Инвертор и аккумулятор. Пока свет есть, инвертор пропускает сеть к технике и заряжает аккумулятор. Когда свет пропадает, он сам переключается на аккумулятор — роутер, свет, котёл или компьютер продолжают работать.'],
+    ['Что входит в комплект?', 'Инвертор и аккумулятор. Провода и предохранитель в комплект не входят, их нужно купить отдельно. Какой провод и какой предохранитель нужны, указано в инструкции к инвертору.'],
+    ['Вы подключаете и устанавливаете?', 'Нет, мы продаём оборудование. Подключение показано на схеме выше. Если не уверены в своих силах, обратитесь к электрику: плюс и минус аккумулятора путать нельзя.'],
     ['Можно подключить газовый котёл?', 'Да. Для котла с насосом берите «Мощный» или «Литий»: инверторы SIGMA XL выдают чистую синусоиду, которая нужна электронике котла. Отметьте котёл в калькуляторе — он покажет примерное время работы.'],
     ['А холодильник?', 'Компрессор при включении на секунду берёт в несколько раз больше своей обычной мощности, поэтому для холодильника нужен инвертор от 800 Вт — «Мощный» или «Литий».'],
     ['Чем «Литий» лучше?', 'Батарея LiFePO4 на 200 А·ч отдаёт примерно в 3 раза больше энергии, чем AGM на 100 А·ч, её можно разряжать почти полностью, и служит она в разы дольше. Поэтому этот комплект держит роутер, ноутбук, свет и телевизор весь вечер и ночь.'],
@@ -488,6 +490,7 @@ if (KITS.length) {
 .kit-parts li{display:flex;justify-content:space-between;gap:12px;color:var(--muted,var(--dmuted));font-size:15px}
 .kit-parts a{color:inherit}
 .kit-parts span{white-space:nowrap}
+.kit-parts .kit-no span{white-space:normal;color:var(--text,var(--paper));font-weight:600}
 .kit-f{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;border-top:1px solid var(--line,var(--dline));padding-top:14px}
 .kit-f b{display:block;font-family:var(--f-display);font-size:24px}
 .kit-f span{color:var(--muted,var(--dmuted));font-size:15px}
@@ -513,7 +516,7 @@ if (KITS.length) {
 .rec{font-size:15px}
 </style>
 <section class="sec" id="kits"><div class="wrap">
-  <div class="sec-head"><h2 class="h2">Три готовых комплекта</h2><p class="lead">Цена — сумма текущих цен инвертора и аккумулятора в нашем каталоге (обновлено ${ruDate(AT)}). Время работы ориентировочное и зависит от вашей техники.</p></div>
+  <div class="sec-head"><h2 class="h2">Три готовых комплекта</h2><p class="lead">В цену входят инвертор и аккумулятор, провода и предохранитель покупаются отдельно (цены обновлены ${ruDate(AT)}). Время работы ориентировочное и зависит от вашей техники.</p></div>
   <div class="kits">${KITS.map(kitCard).join('')}</div>
 </div></section>
 ${SCHEME}

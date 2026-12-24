@@ -38,7 +38,7 @@ export const SCHEME = `<style>
 .sx .ln{stroke:currentColor}.sx .gr{stroke:#8A91A0}.sx .ar{stroke:#FFCF3A}.sx .ed{stroke:#6A7282}.sx .hr{stroke:var(--line)}
 .sx-s{list-style:none;margin:22px 0 0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 28px}
 .sx-s b{display:flex;align-items:center;gap:10px;font-size:19px;margin-bottom:6px}.sx-s b i{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#FFCF3A;color:#14171d;font-style:normal;font-size:18px}
-.sx-s span{color:var(--muted);line-height:1.5}.sx-n{margin:18px 0 0;font-size:14px;color:var(--muted)}
+.sx-s span{color:var(--muted);line-height:1.5}.sx-w2{margin:18px 0 0;padding:14px 18px;border-left:4px solid #FFCF3A;background:var(--panel,var(--card,#fff));border-radius:0 12px 12px 0;line-height:1.5}.sx-n{margin:14px 0 0;font-size:14px;color:var(--muted)}
 .sx-m{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:24px}
 .sx-m div{background:var(--panel,var(--card,#fff));border:1px solid var(--line);border-radius:16px;padding:16px 18px}.sx-m .on2{border:1.5px solid var(--a1,var(--accent))}
 .sx-m b{display:block;font-size:18px;margin-bottom:4px}.sx-m .on2 b{color:var(--a1,var(--accent))}.sx-m span{color:var(--muted);line-height:1.45}
@@ -57,5 +57,6 @@ export const SCHEME = `<style>
     <div class="on2"><b>Свет отключили</b><span>Инвертор сам переходит на аккумулятор примерно за 10 мс.</span></div>
     <div><b>Свет вернулся</b><span>Снова работа от сети, аккумулятор заряжается к следующему отключению.</span></div>
   </div>
-  <p class="sx-n">Схема для комплектов «Базовый» и «Мощный». Рисунок условный, внешний вид может отличаться.</p>
+  <p class="sx-w2"><b>Провода и предохранитель в комплект не входят,</b> их нужно купить отдельно. Мы продаём оборудование, подключением не занимаемся: если не уверены, обратитесь к электрику.</p>
+  <p class="sx-n">Схема для комплектов «Базовый» и «Мощный», у «Лития» подключение смотрите в инструкции к инвертору. Рисунок условный, внешний вид может отличаться.</p>
 </div></section>`;
