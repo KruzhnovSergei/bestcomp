@@ -626,7 +626,7 @@ async function consult1(env, cat, messages, build) {
           if (r.min && !args.gpu_key && capB && r.min <= capB * 1.35) {
             const r3 = autoBuild(cat, { ...ao, budget: Math.ceil(r.min / 500) * 500 });
             if (r3.ok) { auto = { r: r3, v: validate(cat, { ...r3.build, budget: 0 }, { allowUsed: true }) };
-              text += `\nБлижайшая сборка — ${money(r3.total)}:\n${buildLines(auto.v.b)}\nОценка: CS2/Valorant в среднем ~${r3.fps.esports} fps, тяжёлые игры ~${r3.fps.aaa} fps. Покажи её через propose_build (budget: ${r3.total}, ram_qty: ${r3.build.ram_qty}), прямо скажи, что в бюджет не уложиться и на сколько дороже, и честно опиши, на что её хватит.`; log.push(`ближайшая ${money(r3.total)}`); }
+              text += `\nБлижайшая сборка — ${money(r3.total)}:\n${buildLines(auto.v.b)}\nОценка: CS2/Valorant в среднем ~${r3.fps.esports} fps, тяжёлые игры ~${r3.fps.aaa} fps. Покажи её через propose_build (budget: ${r3.total}, ram_qty: ${r3.build.ram_qty}), прямо скажи, что в бюджет не уложиться и на сколько дороже, и честно опиши, на что её хватит.`; log.push(`ближайшая ${money(r3.total)}`); overNoted = true; }
           } }
       } else if (name === 'search_parts' && ++searches > 3) { text = 'Поиск исчерпан. Используй уже найденное или сборку из auto_build и вызови propose_build.';
       } else if (name === 'search_parts') { text = search(cat, args); log.push(`поиск ${args.slot} «${args.query || ''}»`); }
