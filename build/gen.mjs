@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { nbParse, isLaptop } from '../ai/laptop.mjs';
+import { SCHEME } from './scheme.mjs';
 import { specOf, dimsOf, rowsOf, noteOf, kitOf as caseKit } from './cases.mjs';
 import { ROOT, loadData, doc as loadDoc, clean, h6, short, used, brandOf, strongOf, markTwins, shortName, photoKey } from './lib.mjs';
 
@@ -469,7 +470,7 @@ if (KITS.length) {
     ${crumbs(C)}
     <h1 style="font-family:var(--f-display);font-weight:700;font-size:clamp(30px,5vw,54px);line-height:1.05;margin-top:12px"><span style="display:block;font:700 clamp(16px,2vw,20px)/1.35 var(--f-body);color:var(--a1,var(--accent));letter-spacing:.3px;margin-bottom:12px">Резервное питание для дома в Бишкеке</span> Отключили свет?<br> <span style="color:var(--a1,var(--accent))">У вас он останется.</span></h1>
     <p class="lead" style="margin:16px 0 0;color:var(--dmuted);max-width:560px">${KITS.length} готовых комплекта: инвертор + аккумулятор, от ${money(kitMin)}. Переключается и заряжается сам. Отметьте свою технику — калькулятор покажет, сколько часов она проработает без света.</p>
-    <div class="row" style="margin-top:22px;gap:10px;flex-wrap:wrap"><a class="btn btn-accent btn-lg" href="${KIT_URL}#calc">Посчитать время работы</a><a class="btn btn-line btn-lg" href="${KIT_URL}#kits">Смотреть комплекты</a></div>
+    <div class="row" style="margin-top:22px;gap:10px;flex-wrap:wrap"><a class="btn btn-accent btn-lg" href="${KIT_URL}#calc">Посчитать время работы</a><a class="btn btn-line btn-lg" href="${KIT_URL}#kits">Смотреть комплекты</a><a class="btn btn-line btn-lg" href="${KIT_URL}#scheme">Как подключается</a></div>
   </div>
   <img src="rezerv.jpg" width="1080" height="1350" alt="Комплекты резервного питания Bestcomp: Базовый, Мощный, Литий" loading="eager">
 </div></section>
@@ -515,6 +516,7 @@ if (KITS.length) {
   <div class="sec-head"><h2 class="h2">Три готовых комплекта</h2><p class="lead">Цена — сумма текущих цен инвертора и аккумулятора в нашем каталоге (обновлено ${ruDate(AT)}). Время работы ориентировочное и зависит от вашей техники.</p></div>
   <div class="kits">${KITS.map(kitCard).join('')}</div>
 </div></section>
+${SCHEME}
 <section class="sec alt" id="calc"><div class="wrap">
   <div class="sec-head"><h2 class="h2">Калькулятор мощности: сколько проработает инвертор без света</h2><p class="lead">Отметьте, что хотите подключить, — посчитаем время для каждого комплекта и подскажем подходящий.</p></div>
   <div class="calc">
@@ -530,14 +532,6 @@ if (KITS.length) {
   <p style="margin-top:18px;color:var(--muted);font-size:14px">Расчёт примерный: мощность техники взята типовая, у вашей может отличаться. Напишите, что подключаете, — посчитаем точно.</p>
 </div></section>
 <section class="sec"><div class="wrap">
-  <div class="sec-head"><h2 class="h2">Как это работает</h2></div>
-  <ol class="steps-big">
-    <li><b>Свет есть</b><span>Инвертор пропускает сеть к технике и сам заряжает аккумулятор.</span></li>
-    <li><b>Свет пропал</b><span>Инвертор сам переключается на аккумулятор — техника продолжает работать.</span></li>
-    <li><b>Свет вернулся</b><span>Снова работает от сети и сам заряжает аккумулятор к следующему отключению.</span></li>
-  </ol>
-</div></section>
-<section class="sec alt"><div class="wrap">
   <div class="sec-head"><h2 class="h2">Частые вопросы</h2></div>
   <div class="faq">${faq.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</div>
   <p style="margin-top:24px">Магазин Bestcomp: Бишкек, ул. Сыдыкова 178 (между Киевской и Токтогула). Пн–Сб 8:00–18:00, обед 13:00–14:00. <a href="tel:+996707198806">+996 707 198 806</a> · <a href="${catUrl(CATS.indexOf(KIT_CAT))}">Все инверторы, ИБП и аккумуляторы</a></p>
