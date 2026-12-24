@@ -38,7 +38,7 @@ function typicalPrice(ex, kind) {
 function pickPeriph(ex, kind, maxP) {
   const re = KIND[kind]; if (!ex || !re) return null;
   const all = ex.items.filter(x => re.test(x.c) && !/^per\.set/.test(x.c) && (!maxP || x.p <= maxP)); if (!all.length) return null;
-  const list = all.some(x => x.st) ? all.filter(x => x.st) : all, t = typicalPrice(ex, kind) * 1.5;
+  const list = all.some(x => x.st) ? all.filter(x => x.st) : all, ps = ex.items.filter(x => re.test(x.c)).map(x => x.p).sort((a, b) => a - b), t = ps[Math.floor(ps.length * 0.4)] || 0;
   return list.reduce((a, b) => Math.abs(b.p - t) < Math.abs(a.p - t) ? b : a);
 }
 function searchCatalog(ex, a) {
@@ -405,12 +405,23 @@ async function consult1(env, cat, messages, build) {
   const prevB = (() => { for (let i = userMsgs.length - 1; i >= 0; i--) { const b = budgetOf(userMsgs[i]); if (b) return b; } return 0; })();
   const wantPeriph = userMsgs.some(t => /клавиатур|мыш|наушник|гарнитур|колонк|коврик|периферi?/i.test(t));
   // какую периферию просил клиент и сколько на неё оставить из бюджета (по ценам каталога)
-  const PERIPH = { keyboard: /клавиатур/i, mouse: /мыш/i, headset: /наушник|гарнитур/i, speakers: /колонк|акустик/i, pad: /коврик/i };
+  const PERIPH = { keyboard: /клавиатур|(^|[^а-яё])клав(а|у|ой|е|ы|ишк[а-яё]*)?([^а-яё]|$)/i, mouse: /мыш/i, headset: /наушник|гарнитур/i, speakers: /колонк|акустик/i, pad: /коврик/i };
   const periphKinds = Object.keys(PERIPH).filter(k => userMsgs.some(t => PERIPH[k].test(t)));
   // периферия, которую клиент просил вместе с компьютером (а не отдельно) и потом не отменил — программа не даёт ей потеряться на следующих шагах
   // (было: «сетап за 60к с монитором, мышкой и клавой» → на следующем шаге «можешь б/у взять» мышь и клавиатура пропали, а текст называл выдуманные модели)
   const periphKeep = Object.keys(PERIPH).filter(k => { let last = ''; for (const t of userMsgs) if (PERIPH[k].test(t)) last = t;
     return last && !/(без|не\s*нужн|не\s*надо|убер|убра|кроме)/i.test(last) && userMsgs.some(t => PERIPH[k].test(t) && /(^|[^а-яёa-z])(пк|pc|компьютер|комп|системник|сборк|сетап|комплект|бюджет)|\d\s*(к|тыс|сом)/i.test(t)); });
+  const addPeriph = (res, total, budget) => {
+    if (!periphKeep.length || !cat.ex) return [];
+    const have = (res.items || []).map(x => x.k), lim = askB || prevB || budget, added = [];
+    for (const kind of periphKeep) {
+      if (have.some(k => { const x = cat.ex.byK.get(k); return x && KIND[kind].test(x.c); }) || have.length + added.length >= 3) continue;
+      const spent = total + have.reduce((s2, k) => s2 + ((cat.ex.byK.get(k) || {}).p || 0), 0) + added.reduce((s2, x) => s2 + x.p, 0);
+      const x = pickPeriph(cat.ex, kind, lim ? Math.max(1, lim * 1.02 - spent) : 0); if (x) added.push(x);
+    }
+    if (added.length) { res.items = (res.items || []).concat(added.map(x => ({ k: x.k, n: x.n, p: x.p, st: x.st, u: x.u, spec: x.g }))); log.push('периферия возвращена: ' + added.length); }
+    return added;
+  };
   const periphCost = Math.ceil(periphKinds.reduce((s, k) => s + typicalPrice(cat.ex, k), 0) / 500) * 500;
   const monHz = (() => { for (const t of userMsgs.slice().reverse()) { const m = t.match(/(\d{2,3})\s?(гц|hz|герц)/i); if (m && +m[1] >= 60 && +m[1] <= 540) return +m[1]; } return 0; })();
   const monInch = (() => { for (const t of userMsgs.slice().reverse()) { const m = t.match(/\b(2[1-9]|3[0-4])(?:[.,]\d)?\s?("|”|″|дюйм|inch)/i); if (m) return +m[1]; } return 0; })();
@@ -564,29 +575,16 @@ async function consult1(env, cat, messages, build) {
           const ek = (Array.isArray(args.extra_keys) ? args.extra_keys : []).map(k => String(k).trim()).filter(k => cat.ex && cat.ex.byK.has(k)).slice(0, 3);
           if (ek.length) { res.items = ek.map(k => { const x = cat.ex.byK.get(k); return { k, n: x.n, p: x.p, st: x.st, u: x.u, spec: x.g }; }); log.push('к сборке товары: ' + ek.length); }
           // клиент просил с компьютером клавиатуру/мышь/наушники…, а модель их не передала — программа сама ставит по одному товару каждого вида
-          if (periphKeep.length && cat.ex) {
-            const have = (res.items || []).map(x => x.k), lim = askB || prevB || (+args.budget || 0);
-            const added = [];
-            for (const kind of periphKeep) {
-              if (have.some(k => { const x = cat.ex.byK.get(k); return x && KIND[kind].test(x.c); }) || have.length + added.length >= 3) continue;
-              const spent = v.total + [...have, ...added.map(x => x.k)].reduce((s2, k) => s2 + ((cat.ex.byK.get(k) || {}).p || 0), 0);
-              const x = pickPeriph(cat.ex, kind, lim ? Math.max(1, lim * 1.02 - spent) : 0) || null; if (x) added.push(x);
-            }
-            if (added.length) {
-              res.items = (res.items || []).concat(added.map(x => ({ k: x.k, n: x.n, p: x.p, st: x.st, u: x.u, spec: x.g })));
-              log.push('периферия возвращена: ' + added.length);
-              if (!periphNoted) {
-                periphNoted = true; if (!fallback) fallback = res;
-                const ks = res.items.map(x => x.k);
-                results.push({ result: { name, id: p.call.id, text: `Клиент просил вместе с компьютером ${periphKeep.join(', ')} — программа добавила к сборке: ${added.map(x => `«${x.n.slice(0, 60)}» [${x.k}] — ${money(x.p)}`).join('; ')}. Вызови propose_build ещё раз с теми же ключами, extra_keys=${JSON.stringify(ks)} и reply, где периферия названа именно этими моделями (другие модели не называй).` } }); continue;
-              }
-            }
+          const added = addPeriph(res, v.total, +args.budget || 0);
+          if (added.length && !periphNoted && !(caseSwap && !caseNoted)) {
+            periphNoted = true; if (!fallback) fallback = res;
+            results.push({ result: { name, id: p.call.id, text: `Клиент просил вместе с компьютером ${periphKeep.join(', ')} — программа добавила к сборке: ${added.map(x => `«${x.n.slice(0, 60)}» [${x.k}] — ${money(x.p)}`).join('; ')}. Вызови propose_build ещё раз с теми же ключами, extra_keys=${JSON.stringify(res.items.map(x => x.k))} и reply, где периферия названа именно этими моделями (другие модели не называй).` } }); continue;
           }
           const rIssue = replyIssues(res.reply, { total: v.total, extra: (res.items || []).reduce((s2, x) => s2 + x.p, 0), b: v.b, budgets: [askB, prevB, +args.budget || 0], seen: seen + '\n' + userMsgs.join('\n'), client: userMsgs.join('\n'), gpuKnown: cat.gpuKnown || (cat.gpuKnown = new Set((cat.bySlot.gpu || []).flatMap(x => [...gpuModels(x.n)]))) });
           // корпус заменила программа — текст модели мог описывать старый корпус: один раз просим переписать ответ
           if (caseSwap && !caseNoted) {
             caseNoted = true; log.push('просим переписать текст под новый корпус'); if (!fallback) fallback = { ...res, reply: res.reply + ` Корпус взяли «${caseSwap.n.slice(0, 40)}» с вентиляторами — видеокарте нужен хороший продув.` };
-            results.push({ result: { name, id: p.call.id, text: `Программа заменила корпус на «${caseSwap.n.slice(0, 70)}» [${caseSwap.k}] — ${money(caseSwap.p)}: видеокарте от 150 Вт нужен корпус с вентиляторами. Вызови propose_build ещё раз с case=${caseSwap.k} (остальные ключи те же) и reply, где не упоминается прежний корпус и не советуется докупать вентиляторы.` } }); continue;
+            results.push({ result: { name, id: p.call.id, text: `Программа заменила корпус на «${caseSwap.n.slice(0, 70)}» [${caseSwap.k}] — ${money(caseSwap.p)}: видеокарте от 150 Вт нужен корпус с вентиляторами. Вызови propose_build ещё раз с case=${caseSwap.k} (остальные ключи те же${res.items && res.items.length ? `, extra_keys=${JSON.stringify(res.items.map(x => x.k))} — периферию называй именно этими моделями` : ''}) и reply, где не упоминается прежний корпус и не советуется докупать вентиляторы.` } }); continue;
           }
           if (rIssue && !replyFixed) {
             replyFixed = true; log.push('проверка текста: ' + rIssue); if (!fallback) fallback = res;
@@ -619,13 +617,15 @@ async function consult1(env, cat, messages, build) {
     try {
       const h2 = hist.slice(0, nClient).map(m => ({ role: m.role, parts: m.parts.map(p => ({ text: p.text })) }));
       h2.push({ role: 'model', parts: [{ text: 'Подбираю сборку.' }] });
-      h2.push({ role: 'user', parts: [{ text: `[Служебное] Программа подобрала сборку:\n${buildLines(auto.v.b)}\nИтого ${money(auto.r.total)}. Оценка среднего FPS (${RESL[auto.r.res] || 'FHD'}): CS2 ~${auto.r.fps.esports}, тяжёлые игры ~${auto.r.fps.aaa}. Напиши клиенту ответ про эту сборку (3–5 предложений): почему она подходит под его задачу и ориентировочный FPS диапазоном.` }] });
+      const pres = {}; addPeriph(pres, auto.r.total, 0);
+      h2.push({ role: 'user', parts: [{ text: `[Служебное] Программа подобрала сборку:\n${buildLines(auto.v.b)}\nИтого ${money(auto.r.total)}.${pres.items ? ` Рядом с ней клиент видит товары: ${pres.items.map(x => `«${x.n.slice(0, 60)}» — ${money(x.p)}`).join('; ')} — других моделей периферии не называй.` : ''} Оценка среднего FPS (${RESL[auto.r.res] || 'FHD'}): CS2 ~${auto.r.fps.esports}, тяжёлые игры ~${auto.r.fps.aaa}. Напиши клиенту ответ про эту сборку (3–5 предложений): почему она подходит под его задачу и ориентировочный FPS диапазоном.` }] });
       const { parts } = await call(env, system, h2, true);
       const out = { ...auto.r.build }, reply = parts.map(p => p.text || '').join('').replace(/\*\*/g, '').trim();
       log.push('показан вариант auto_build');
       const g = auto.v.b.gpu ? auto.v.b.gpu.x.n.replace(/^(видеокарта|vga( card)?)\s*/i, '').slice(0, 40) : 'встроенная графика';
       const canned = `Подобрал сборку за ${money(auto.r.total)}: ${auto.v.b.cpu.x.n.replace(/^(процессор|cpu)\s*/i, '').slice(0, 40)}, ${g}.${auto.v.b.gpu ? ` Ориентировочно в ${RESL[auto.r.res] || 'Full HD'}: CS2 — в среднем около ${auto.r.fps.esports} fps (в напряжённые моменты ниже), тяжёлые игры — около ${auto.r.fps.aaa} fps на высоких.` : ''}`;
-      return { reply: reply && reply.length > 40 && !/^[{\[]/.test(reply) ? reply : canned, build: out, total: auto.r.total, warns: auto.v.warns, tokens, cached, log };
+      const res = { reply: reply && reply.length > 40 && !/^[{\[]/.test(reply) ? reply : canned, build: out, total: auto.r.total, warns: auto.v.warns, tokens, cached, log };
+      if (pres.items) res.items = pres.items; return res;
     } catch (e) {}
   }
   if (near) return { ...near, tokens, cached, log };
