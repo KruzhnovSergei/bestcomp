@@ -53,4 +53,17 @@
 [data-bg=rings] .decor .bgx{inset:-30%;background:repeating-radial-gradient(circle at 78% 30%,var(--a1) 0 1.5px,transparent 2px 46px);opacity:.3;-webkit-mask-image:radial-gradient(circle at 78% 30%,#000 10%,transparent 55%);mask-image:radial-gradient(circle at 78% 30%,#000 10%,transparent 55%);animation:rng 6s ease-in-out infinite alternate}
 [data-bg=rings] .decor .bgy{display:block;inset:-30%;background:repeating-radial-gradient(circle at 15% 85%,var(--a2) 0 1px,transparent 1.5px 34px);opacity:.2;-webkit-mask-image:radial-gradient(circle at 15% 85%,#000 5%,transparent 40%);mask-image:radial-gradient(circle at 15% 85%,#000 5%,transparent 40%)}
 @keyframes rng{to{transform:scale(1.06)}}
+/* 16–18 сцены в духе игр: свои рисунки (bg/*.svg), без персонажей, логотипов и карт из игр; цвета — от выбранного стиля */
+:is([data-bg=arena],[data-bg=tactic],[data-bg=fantasy]) .decor .bgx{background:linear-gradient(0deg,var(--a1) 5%,var(--a2) 95%);opacity:.3}
+:is([data-bg=arena],[data-bg=tactic],[data-bg=fantasy]) .decor .bgy{display:block}
+:is([data-bg=arena],[data-bg=tactic],[data-bg=fantasy])[data-theme=light] .decor .bgx{opacity:.26}
+[data-bg=arena] .decor .bgx{-webkit-mask:url(/bg/arena.svg?v=1) 70% 100%/cover no-repeat;mask:url(/bg/arena.svg?v=1) 70% 100%/cover no-repeat}
+[data-bg=arena] .decor .bgy{inset:-10px 0 -340px;background-image:radial-gradient(3px 3px at 40px 60px,var(--a1),transparent),radial-gradient(1.8px 1.8px at 210px 180px,var(--a2),transparent),radial-gradient(4px 4px at 260px 270px,var(--a1),transparent),radial-gradient(1.5px 1.5px at 130px 300px,var(--a2),transparent);background-size:300px 330px;opacity:.85;animation:emb 16s linear infinite}
+@keyframes emb{to{transform:translate(-26px,-330px)}}
+[data-bg=tactic] .decor .bgx{-webkit-mask:url(/bg/tactic.svg?v=1) 70% 100%/cover no-repeat;mask:url(/bg/tactic.svg?v=1) 70% 100%/cover no-repeat}
+[data-bg=tactic] .decor .bgy{inset:auto;right:6%;top:12%;width:min(560px,86vw);aspect-ratio:1;background:var(--a2);opacity:.3;-webkit-mask:url(/bg/scope.svg?v=1) 50%/contain no-repeat;mask:url(/bg/scope.svg?v=1) 50%/contain no-repeat;animation:aim 15s ease-in-out infinite}
+@keyframes aim{25%{transform:translate(-90px,40px)}50%{transform:translate(-30px,110px)}75%{transform:translate(36px,36px)}}
+[data-bg=fantasy] .decor .bgx{-webkit-mask:url(/bg/fantasy.svg?v=1) 70% 100%/cover no-repeat;mask:url(/bg/fantasy.svg?v=1) 70% 100%/cover no-repeat}
+[data-bg=fantasy] .decor .bgy{inset:auto;right:8%;top:8%;width:min(520px,84vw);aspect-ratio:1;background:linear-gradient(135deg,var(--a2),var(--a1));opacity:.34;-webkit-mask:url(/bg/rune.svg?v=1) 50%/contain no-repeat;mask:url(/bg/rune.svg?v=1) 50%/contain no-repeat;animation:run 90s linear infinite}
+@keyframes run{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.decor .bgx,.decor .bgy{animation:none!important}}
