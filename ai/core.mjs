@@ -399,7 +399,7 @@ async function consult1(env, cat, messages, build) {
   hist[hist.length - 1].parts[0].text += `\n\n[Сейчас в конфигураторе у клиента: ${cur ? '\n' + cur : 'пусто'}]`;
   // «без б/у» раньше само включало б/у (в нём есть «бу») — теперь решает последнее сказанное клиентом про б/у или новизну
   const { allowUsed, wantNew } = usedWish(messages.filter(m => m.role !== 'assistant').map(m => String(m.text || '')));
-  let warned = false, fallback = null, near = null, auto = null, searches = 0, nudged = false, nbKeys = [], exKeys = [], pcNudged = false, replyFixed = 0, turnBudget = 0, seen = ''; let caseSwap = null, caseNoted = false, periphNoted = false;
+  let warned = false, fallback = null, near = null, auto = null, searches = 0, nudged = false, nbKeys = [], exKeys = [], pcNudged = false, replyFixed = 0, overNoted = false, turnBudget = 0, seen = ''; let caseSwap = null, caseNoted = false, periphNoted = false;
   const nClient = hist.length;
   const wantMon = messages.some(m => m.role !== 'assistant' && /монитор|monitor|экран|дисплей/i.test(m.text));
   // бюджет, частота и диагональ монитора — прямо из слов клиента (модель иногда урезает бюджет сама)
@@ -545,7 +545,12 @@ async function consult1(env, cat, messages, build) {
         if (!/^DDR[45]$/.test(args.ram_ddr || '')) delete args.ram_ddr;
         if (wantNew) log.push('только новая видеокарта');
         const ao = { ...args, gpu_new: wantNew, res: args.res && args.res !== 'fhd' ? args.res : resU || 'fhd', used_ok: allowUsed && !!args.used_ok, monitor: wantMon ? (args.monitor === 'none' || !args.monitor ? (monHz > 144 ? 'fhd144' : 'fhd') : args.monitor) : 'none', monitor_hz: monHz, monitor_inch: monInch };
-        const r = autoBuild(cat, ao);
+        let r = autoBuild(cat, ao);
+        // заметная часть бюджета осталась, а профиль для тяжёлых игр в те же деньги даёт больше FPS — берём его (было: «А за 150 000?» — та же сборка, только SSD больше)
+        if (r.ok && args.profile === 'gaming' && +ao.budget >= 80000 && r.total < +ao.budget * 0.9) {
+          const r2 = autoBuild(cat, { ...ao, profile: 'aaa' });
+          if (r2.ok && r2.total > r.total && r2.fps.aaa >= r.fps.aaa && r2.fps.esports >= r.fps.esports && (r2.fps.aaa >= r.fps.aaa * 1.08 || r2.fps.esports >= r.fps.esports * 1.08)) { log.push(`мощнее в тот же бюджет: ${money(r.total)} → ${money(r2.total)}`); r = r2; }
+        }
         if (r.ok) {
           const v = validate(cat, { ...r.build, budget: 0 }, { allowUsed: true }); auto = { r, v };
           text = `Лучший вариант (${r.profile}) за ${money(r.total)}:\n` + buildLines(v.b) + `\nОриентировочно (${RESL[r.res] || 'FHD'}): CS2/Valorant в среднем ~${r.fps.esports} fps на низких-средних (в тяжёлые моменты ниже), тяжёлые игры ~${r.fps.aaa} fps на высоких. Это грубая оценка ±20%.\nЧтобы показать клиенту, вызови propose_build с этими ключами (ram_qty: ${r.build.ram_qty}); можешь заменить отдельные детали по пожеланиям клиента.`;
@@ -596,6 +601,12 @@ async function consult1(env, cat, messages, build) {
             if (nc && (!(+args.budget > 0) || v0.total - cs.p + nc.p <= +args.budget)) { log.push(`корпус без вентиляторов → ${nc.n.slice(0, 40)}`); args.case = nc.k; caseSwap = nc; }
           } }
         const v = validate(cat, args, { allowUsed, wantNew }); last = { args, v };
+        // намного дороже бюджета, хотя клиент не называл видеокарту и не просил мощнее/дороже — сначала вариант в бюджете
+        if (v.ok && capB && v.total > capB * 1.1 && !overNoted && !gpuModels(lastU).size && !/дороже|мощн|добав|доплач|больше|сильнее/i.test(lastU)) {
+          overNoted = true; log.push(`сборка ${money(v.total)} при бюджете ${money(capB)} — просим вариант в бюджете`);
+          const pcB = capB - (periphKinds.length && periphCost < capB * 0.3 ? periphCost : 0);
+          results.push({ result: { name, id: p.call.id, text: `Сборка за ${money(v.total)} намного дороже бюджета клиента ${money(capB)}, а он не просил выходить за бюджет. Покажи вариант В БЮДЖЕТЕ: auto_build с бюджетом ${money(pcB)} без gpu_key${allowUsed ? ', used_ok: true' : ''}, затем propose_build. Более дорогой вариант можно упомянуть одной фразой с суммой ${money(v.total)}.` } }); turnBudget = 0; continue;
+        }
         log.push(`сборка ${money(v.total)}: ${v.ok ? (v.warns.length ? 'ок, но: ' + v.warns.join('; ') : 'ок') : v.errs.join('; ')}`);
         if (v.ok) {
           const out = {}; for (const id of SLOT_IDS) if (v.b[id]) out[id] = v.b[id].x.k;
