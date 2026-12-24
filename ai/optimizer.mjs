@@ -58,12 +58,15 @@ export const fanWant = gpu => !gpu ? 0 : (gpu.w || 0) >= 200 ? 4 : (gpu.w || 0) 
 export const CHEAP_MAX = 50000;
 export function caseSet(cat, o) {
   const want = fanWant(o.gpu), F = (cat.bySlot.fan || []).filter(x => !x.f.used && !x.f.rev && !!x.f.argb === !!o.argb);
-  const fan = o.argb ? cheapest(F, x => WHITEN.test(x.n) === !!o.white) || cheapest(F, () => true) : cheapest(F, x => x.f.molex) || cheapest(F, () => true);
+  // вентиляторы — сначала свои со склада, потом поставщиков
+  const own = ok => cheapest(F, x => x.st && ok(x)) || cheapest(F, ok);
+  const fan = o.argb ? (cheapest(F, x => x.st && WHITEN.test(x.n) === !!o.white) || own(() => true)) : own(x => x.f.molex) || own(() => true);
   const ctl = o.argb ? cheapest(cat.bySlot.ctl || [], x => x.f.remote && !x.f.used) : null, need = o.low != null ? o.low : o.argb ? 3 : 2;
   let best = null;
   for (const x of o.cases || cat.bySlot.case || []) {
     const f = x.f; if (f.psuW || f.used || (o.white && !WHITEN.test(x.n)) || x.p < Math.max(o.min || 0, o.argb && !o.cases1 ? 2500 : 0)) continue;
     if (C.blocks('case', f, { mb: { f: { ff: o.ff || '' } } }) || !fits(f, o.gpu, o.cool)) continue;
+    if (o.argb && !o.cases1 && (!f.vga || (!o.white && WHITEN.test(x.n)))) continue; // без размеров в описании и белые без просьбы клиента — не берём
     if (o.argb && f.fans && !/a-?rgb|auto rgb/i.test(x.n)) continue;
     const have = f.fans || 0, room = f.fmax != null ? Math.max(0, f.fmax - have) : 0, q = fan ? Math.min(room, Math.max(0, want - have)) : 0;
     if (want && have + q < need) continue;
