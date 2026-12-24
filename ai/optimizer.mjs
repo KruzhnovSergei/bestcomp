@@ -56,7 +56,8 @@ export function autoBuild(cat, o) {
   const hiRes = o.res === 'qhd' || o.res === '4k';
   KA = o.res === 'qhd' ? 0.68 : o.res === '4k' ? 0.42 : 1; KE = o.res === 'qhd' ? 0.82 : o.res === '4k' ? 0.62 : 1;
   const B = +o.budget || 0;
-  const ok = x => o.used_ok || !x.f.used;
+  // gpu_used — б/у видеокарту можно ставить сразу, без отдельного согласия клиента (решение владельца 24.12.2026); остальные детали б/у — только с used_ok
+  const ok = x => o.used_ok || !x.f.used || (o.gpu_used && !o.gpu_new && x.f.slot === 'gpu');
   const S = id => (cat.bySlot[id] || []).filter(ok);
 
   // монитор — заранее, его цена вычитается из бюджета
