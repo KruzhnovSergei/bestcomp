@@ -57,6 +57,11 @@
   document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('a,button');if(!t)return;
     if(t.matches('[data-tg]'))track('tg');else if(t.matches('a[href*="wa.me/"]'))track('wa');else if(t.matches('[data-order-btn]'))track('form');
     else if(t.matches('a[href*="configurator.html"]')&&t.closest('#ai'))track('cfg')},true);
+  // кнопка отзыва: предупредить в Telegram, чтобы быстрее ответить (с одного браузера — раз в 12 часов на каждую площадку)
+  document.addEventListener('click',function(e){if(!e.isTrusted||navigator.webdriver||!/(^|\.)bestcomp\.kg$/.test(location.hostname))return;var a=e.target.closest&&e.target.closest('a');if(!a)return;
+    var h=a.getAttribute('href')||'',w=/g\.page\/r\/[^/]+\/review/.test(h)?'google':/2gis\.kg\/.*\/tab\/reviews/.test(h)?'gis':'';if(!w)return;
+    try{var ai=window.SK_CONFIG&&SK_CONFIG.ai,k='bc_rev_'+w,t=+localStorage.getItem(k)||0;if(!ai||Date.now()-t<432e5)return;localStorage.setItem(k,Date.now());
+      fetch(ai+'/review',{method:'POST',body:JSON.stringify({w:w}),keepalive:true}).then(function(r){if(!r.ok)localStorage.removeItem(k)}).catch(function(){localStorage.removeItem(k)})}catch(x){}},true);
   window.BC_ORDER={open:open,notify:notify};
   function fromWa(w){var d=w.getAttribute('data-order');if(d){try{return JSON.parse(d)}catch(e){}}
     var t='';try{t=new URL(w.href,location.href).searchParams.get('text')||''}catch(e){}

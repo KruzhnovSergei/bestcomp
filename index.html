@@ -97,6 +97,7 @@ nav.nav a.nav-cat svg{width:16px;height:16px;fill:none;stroke:currentColor;strok
 .ask{display:flex;flex-wrap:wrap;gap:10px;padding:10px}
 .ask input{flex:1 1 240px;min-width:0;min-height:52px;border:0;background:transparent;color:var(--text);font:500 17px 'Exo 2',sans-serif;padding:0 12px}
 .ask input:focus{outline:2px solid var(--a2);outline-offset:2px;border-radius:var(--r)}
+.ai-note{margin:0;font-size:14px;line-height:1.45;color:var(--muted)}.ai-note a{color:var(--a2)}
 .ask .btn{min-height:52px;text-transform:uppercase;letter-spacing:1px}
 .hero-r{flex:1 1 400px;min-width:0;position:relative;margin-top:40px}
 @media (min-width:900px){.hero-r{position:sticky;top:24px}}
@@ -315,6 +316,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 36px;justify-content:space-bet
         <input id="askQ" placeholder="Бюджет, например 70 000 — или задача своими словами" autocomplete="off">
         <button class="btn btn-a" type="submit">Подобрать</button>
       </form>
+      <p class="ai-note">ИИ-подбор мы постоянно улучшаем, и иногда он может ошибаться. Заранее приносим извинения. Заметили ошибку? <a href="https://wa.me/996707198806?text=%D0%97%D0%B4%D1%80%D0%B0%D0%B2%D1%81%D1%82%D0%B2%D1%83%D0%B9%D1%82%D0%B5%21%20%D0%98%D0%98-%D0%BF%D0%BE%D0%B4%D0%B1%D0%BE%D1%80%20%D0%BD%D0%B0%20%D1%81%D0%B0%D0%B9%D1%82%D0%B5%20%D0%BE%D1%88%D0%B8%D0%B1%D1%81%D1%8F%3A%20" target="_blank" rel="noopener">Напишите нам</a>, мастер подберёт сборку сам.</p>
       <div class="card ai" id="ai" aria-live="polite">
         <div id="log" style="display:flex;flex-direction:column;gap:10px"></div>
         <div class="kit" id="kit" hidden></div>

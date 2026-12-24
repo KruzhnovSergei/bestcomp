@@ -87,7 +87,15 @@ async function tgOrder(env, b, who) {
   if (items.length) { L.push(''); for (const x of items) L.push(`• ${tgEsc(String(x.n || '').slice(0, 300))}${+x.q > 1 ? ' ×' + (+x.q) : ''}${+x.p ? ' — ' + NF.format(+x.p) + ' сом' : ''}`); }
   if (+b.total) L.push('', `<b>Итого: ${NF.format(Math.round(+b.total))} сом</b>`);
   L.push('', `<i>${tgEsc([who.dev, who.geo, b.page && 'стр. ' + String(b.page).slice(0, 60)].filter(Boolean).join(' · '))}</i>`);
-  const text = L.join('\n').slice(0, 4000);
+  await tgSend(env, L.join('\n'));
+}
+// клиент нажал на сайте кнопку отзыва: сам отзыв может появиться через несколько минут, а может и не появиться
+const REVIEW = { gis: ['2ГИС', 'https://2gis.kg/bishkek/firm/70000001057693553/tab/reviews'], google: ['Google', 'https://business.google.com/reviews'] };
+async function tgReview(env, w, who) {
+  await tgSend(env, [`⭐ <b>Клиент открыл отзывы в ${REVIEW[w][0]}</b> по кнопке на сайте`, '', 'Отзыв может появиться через 5–10 минут. Проверьте и ответьте:', `<a href="${REVIEW[w][1]}">Открыть отзывы ${REVIEW[w][0]}</a>`, '', `<i>${tgEsc([who.dev, who.geo].filter(Boolean).join(' · '))}</i>`].join('\n'));
+}
+async function tgSend(env, msg) {
+  const text = msg.slice(0, 4000);
   for (const chat of String(env.TG_CHATS).split(',').map(x => x.trim()).filter(Boolean)) {
     try {
       const r = await fetch(`https://api.telegram.org/bot${env.TG_BOT_TOKEN}/sendMessage`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ chat_id: chat, text, parse_mode: 'HTML', disable_web_page_preview: true }) });
@@ -184,6 +192,16 @@ export default {
         const day = new Date(Date.now() + 6 * 3600e3).toISOString().slice(0, 10), ip = req.headers.get('cf-connecting-ip') || '';
         let over = ''; try { if (env.LIM) over = await env.LIM.get(env.LIM.idFromName('global')).hit(day, [['ordall', 200], ['ord:' + await sha(ip), 10]]); } catch (e) {}
         if (!over) ctx.waitUntil(tgOrder(env, b, whoOf(req, b)));
+      }
+      return json({ ok: true }, 200, h);
+    }
+    if (req.method === 'POST' && url.pathname === '/review') {
+      let b = {}; try { b = JSON.parse(await req.text()); } catch (e) {}
+      if (!Object.hasOwn(REVIEW, String(b.w || ''))) return json({ ok: false }, 400, h);
+      if (env.TG_BOT_TOKEN && env.TG_CHATS) {
+        const day = new Date(Date.now() + 6 * 3600e3).toISOString().slice(0, 10), ip = req.headers.get('cf-connecting-ip') || '';
+        let over = ''; try { if (env.LIM) over = await env.LIM.get(env.LIM.idFromName('global')).hit(day, [['revall', 60], ['rev:' + await sha(ip), 6]]); } catch (e) {}
+        if (!over) ctx.waitUntil(tgReview(env, String(b.w), whoOf(req, b)));
       }
       return json({ ok: true }, 200, h);
     }
