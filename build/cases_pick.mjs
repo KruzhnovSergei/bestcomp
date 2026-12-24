@@ -1,0 +1,6 @@
+import fs from 'node:fs'; import path from 'node:path'; import { ROOT } from './lib.mjs'; const sharp = (await import('sharp')).default;
+const R = path.join(ROOT, 'research'), Q = JSON.parse(fs.readFileSync(path.join(R, 'picks.json'), 'utf8')); fs.mkdirSync(path.join(R, 'final'), { recursive: true });
+const get = async u => { const r = await fetch(u, { signal: AbortSignal.timeout(30000), headers: { 'User-Agent': 'Mozilla/5.0 (compatible; BestcompBot/1.0; +https://bestcomp.kg)' } }); if (!r.ok) throw new Error(r.status); return Buffer.from(await r.arrayBuffer()); };
+for (const q of Q) { let b; for (let i = 0; i < 3 && !b; i++) try { b = await get(q.img); } catch (e) { console.log('ошибка', q.k, e.message); await new Promise(s => setTimeout(s, 2000)); } if (!b) continue;
+  const o = await sharp(b).rotate().flatten({ background: '#ffffff' }).trim({ threshold: 12 }).resize(760, 760, { fit: 'inside', withoutEnlargement: false }).extend({ top: 20, bottom: 20, left: 20, right: 20, background: '#ffffff' }).resize(800, 800, { fit: 'contain', background: '#ffffff' }).jpeg({ quality: 82, mozjpeg: true }).toBuffer(); fs.writeFileSync(path.join(R, 'final', q.k + '.jpg'), o); }
+console.log('Готово', fs.readdirSync(path.join(R, 'final')).length);
