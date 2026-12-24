@@ -353,7 +353,7 @@ async function callOpenAI(env, system, hist, noTools) {
     // AI_THINKING=off — без «размышлений» (Qwen отвечает в разы быстрее; подбор всё равно считает программа)
     body: JSON.stringify({ model: env.AI_MODEL, messages: msgs, ...(noTools ? {} : { tools: TOOLS.map(f => ({ type: 'function', function: f })) }), temperature: 0.4,
       // уровень обдумывания: Glimmer без него думает на максимуме (xhigh)
-      ...(/^(low|medium|high|xhigh)$/i.test(env.AI_THINKING || '') ? { reasoning_effort: env.AI_THINKING.toLowerCase(), chat_template_kwargs: { reasoning_effort: env.AI_THINKING.toLowerCase() } } : {}),
+      ...(/^(none|minimal|low|medium|high|xhigh)$/i.test(env.AI_THINKING || '') ? { reasoning_effort: env.AI_THINKING.toLowerCase(), ...(/openrouter\.ai/.test(env.AI_BASE_URL || '') ? {} : { chat_template_kwargs: { reasoning_effort: env.AI_THINKING.toLowerCase() } }) } : {}),
       ...(/^(off|none|minimal)$/i.test(env.AI_THINKING || '') ? { chat_template_kwargs: { enable_thinking: false } } : {}) }) });
   if (!r.ok) throw new Error(`AI ${r.status}: ${(await r.text()).slice(0, 300)}`);
   const j = await r.json(), m = j.choices?.[0]?.message || {}, out = [];

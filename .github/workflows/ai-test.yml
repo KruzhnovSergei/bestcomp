@@ -24,12 +24,19 @@ jobs:
           AI_MODEL: ${{ inputs.model }}
           AI_PROVIDER: ${{ inputs.provider }}
           AI_BASE_URL: ${{ inputs.base_url }}
-          AI_API_KEY: ${{ secrets.QWEN_API_KEY }}
+          KEY_OWN: ${{ secrets.QWEN_API_KEY }}
+          KEY_OR: ${{ secrets.OPENROUTER_API_KEY }}
           FALLBACK_MODEL: gemini-3.8-flash
           AI_FALLBACK: ${{ inputs.fallback }}
           AI_THINKING: ${{ inputs.thinking }}
           DIALOGS: ${{ inputs.dialogs }}
           OPT_CASES: ${{ inputs.cases }}
         run: |
+          # ключ OpenRouter уходит только на openrouter.ai, ключ своего сервера — только на свой сервер
+          case "$AI_BASE_URL" in
+            https://openrouter.ai/*) if [ -z "$KEY_OR" ]; then echo "Нет секрета OPENROUTER_API_KEY"; exit 1; fi; export AI_API_KEY="$KEY_OR" ;;
+            *) export AI_API_KEY="$KEY_OWN" ;;
+          esac
+          unset KEY_OR KEY_OWN
           node ai/opt-test.mjs
           if [ "${{ inputs.opt_only }}" != "true" ]; then node ai/test.mjs; fi
