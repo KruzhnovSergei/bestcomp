@@ -198,7 +198,7 @@ export function autoBuild(cat, o) {
     const usedG = x => !!(x.parts.gpu.f.used || x.parts.gpu.f.oldGpu);
     const pool = cands.filter(x => x.total <= left && x.score >= best.score * 0.95);
     let top = pool.reduce((a, x) => !a || x.fpsA > a.fpsA || (x.fpsA === a.fpsA && x.score > a.score) ? x : a, null);
-    if (top && usedG(top) && left >= 100000) { const nw = pool.filter(x => !usedG(x) && x.fpsA >= top.fpsA * 0.95).sort((a, b) => b.fpsA - a.fpsA || a.total - b.total)[0]; if (nw) top = nw; }
+    if (top && usedG(top) && left >= 100000) { const nw = pool.filter(x => !usedG(x) && x.fpsA >= top.fpsA * 0.92).sort((a, b) => b.fpsA - a.fpsA || a.total - b.total)[0]; if (nw) top = nw; }
     if (top && top.fpsA > best.fpsA * 1.05) best = top; // заметно сильнее, а не +1 fps за лишние тысячи
   }
   if (B) {
