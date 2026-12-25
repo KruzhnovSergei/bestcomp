@@ -229,7 +229,7 @@ export function autoBuild(cat, o) {
     const upGpu = () => {
       if (!P.gpu || gpuFixed || prof.igpu || prof === PROFILES.esports || slack < 5000) return;
       const cur = P.gpu, ct = pro && !NV(cur) ? cur.f.tier - 1.5 : cur.f.tier;
-      const L = gpus.filter(g => (!pro || NV(g)) && (g.f.tier > ct * 1.02 || (left >= 100000 && usedV(cur) && !usedV(g) && g.f.tier >= ct * 0.97))).sort((a, b) => b.f.tier - a.f.tier || usedV(a) - usedV(b) || a.p - b.p);
+      const L = gpus.filter(g => (!pro || NV(g)) && (g.f.tier > ct * (pro ? 1.02 : 1.08) || /* в играх +3% не стоят 8 000 сом */ (left >= 100000 && usedV(cur) && !usedV(g) && g.f.tier >= ct * 0.97))).sort((a, b) => b.f.tier - a.f.tier || usedV(a) - usedV(b) || a.p - b.p);
       for (const g of L) {
         const rec = C.powerNeed({ cpu: { f: cf }, gpu: { f: g.f } }).rec, ps = !P.psu ? null : P.psu.f.w >= rec ? P.psu : psuFor(rec, true, g.f.w), cs = P.case ? setFor(P.mb.f.ff, g, P.cooler) : best.cset;
         if ((P.psu && !ps) || !cs) continue;
