@@ -121,7 +121,7 @@ export function autoBuild(cat, o) {
   // белый корпус, а белых молекс-вентиляторов нет — белые ARGB с контроллером (решение владельца 25.12.2026: чёрные вентиляторы в белом корпусе не ставим)
   const whiteMolex = (cat.bySlot.fan || []).some(x => x.f.molex && !x.f.argb && !x.f.used && WHITEN.test(x.n));
   const argbOf = gpu => !!gpu && (B ? left > CHEAP_MAX || (white && !whiteMolex) : (gpu.f.w || 0) >= 150);
-  const setFor = (ff, gpu, cool, air, low) => { const argb = argbOf(gpu), k = [ff, gpu ? gpu.f.len + '/' + fanWant(gpu.f) : '-', cool ? (cool.f.aio ? 'a' + (cool.f.rad || '') : cool.f.h || 0) : '-', air || 0, low ?? '', argb].join('|');
+  const setFor = (ff, gpu, cool, air, low, noArgb) => { const argb = !noArgb && argbOf(gpu), k = [ff, gpu ? gpu.f.len + '/' + fanWant(gpu.f) : '-', cool ? (cool.f.aio ? 'a' + (cool.f.rad || '') : cool.f.h || 0) : '-', air || 0, low ?? '', argb].join('|');
     if (!memo.has(k)) memo.set(k, caseSet(cat, { cases: S('case'), ff, gpu: gpu && gpu.f, cool: cool && cool.f, white, argb, min: good || air ? 2400 : 0, air, low })); return memo.get(k); };
   // блоки питания по мощности
   const psus = S('psu').filter(x => (!good || x.f.cert) && !(+o.psu_w && x.f.w < +o.psu_w)); // psu_w — мощность, которую назвал клиент
@@ -171,6 +171,8 @@ export function autoBuild(cat, o) {
       const base0 = cpu.p + plat.mb.p + plat.ram.x.p * plat.ram.q + plat.ssd.p + (cool ? cool.p : 0) + (gpu ? gpu.p : 0) + psu.p;
       let cset = setFor(plat.mb.f.ff, gpu, cool); // не хватает немного — вентиляторов поменьше, но хотя бы один (решение владельца 25.12.2026), чем терять видеокарту классом выше
       if (gpu && B && (!cset || base0 + cset.p > left)) cset = setFor(plat.mb.f.ff, gpu, cool, 0, argbOf(gpu) ? 2 : 1) || cset;
+      // дешёвая белая сборка: белые ARGB не влезают — лучше обычные вентиляторы, чем видеокарта слабее
+      if (gpu && B && white && left <= CHEAP_MAX && (!cset || base0 + cset.p > left)) cset = setFor(plat.mb.f.ff, gpu, cool, 0, null, true) || cset;
       if (!cset) continue;
       const total = base0 + cset.p;
       const gT = gpu ? gpu.f.tier : 0.4; // встроенная графика (UHD 630 и т.п.): CS2 ~30 fps на минимальных
@@ -196,7 +198,7 @@ export function autoBuild(cat, o) {
     const usedG = x => !!(x.parts.gpu.f.used || x.parts.gpu.f.oldGpu);
     const pool = cands.filter(x => x.total <= left && x.score >= best.score * 0.95);
     let top = pool.reduce((a, x) => !a || x.fpsA > a.fpsA || (x.fpsA === a.fpsA && x.score > a.score) ? x : a, null);
-    if (top && usedG(top)) { const nw = pool.filter(x => !usedG(x) && x.fpsA >= top.fpsA * 0.95).sort((a, b) => b.fpsA - a.fpsA || a.total - b.total)[0]; if (nw) top = nw; }
+    if (top && usedG(top) && left >= 100000) { const nw = pool.filter(x => !usedG(x) && x.fpsA >= top.fpsA * 0.95).sort((a, b) => b.fpsA - a.fpsA || a.total - b.total)[0]; if (nw) top = nw; }
     if (top && top.fpsA > best.fpsA) best = top;
   }
   if (B) {
