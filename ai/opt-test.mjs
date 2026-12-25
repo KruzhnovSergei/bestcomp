@@ -14,4 +14,3 @@ for (const o of CASES) {
   console.log(`\n=== ${JSON.stringify(o)} → ${r.ok ? NF.format(r.total) + ' сом' : 'не влезает, минимум ' + NF.format(r.min)} (${ms} мс)${r.ok ? ' fps: CS2~' + r.fps.esports + ', AAA~' + r.fps.aaa : ''}`);
   if (r.ok) for (const [id, k] of Object.entries(r.build)) if (!/_qty$/.test(id)) { const x = cat.byK.get(k); console.log(`  ${id}: ${x.n.slice(0, 85)} — ${NF.format(x.p)}${r.build[id + '_qty'] > 1 ? ' ×' + r.build[id + '_qty'] : ''}${x.st ? '' : ' (заказ)'}${id === 'cpu' ? ' [' + cpuGame(x.f, x.n) + ']' : id === 'gpu' ? ' [' + x.f.tier + ']' : ''}`); }
 }
-if (process.env.DUMP_MON !== '0') { console.log('\nМОНИТОРЫ:'); for (const x of (cat.bySlot.mon || []).filter(x => /2560|1440|2k|qhd/i.test(x.n)).slice(0, 15)) console.log('  ', x.p, JSON.stringify(x.f).slice(0, 200), x.n.slice(0, 60)); console.log('всего мониторов', (cat.bySlot.mon || []).length); }

@@ -94,8 +94,8 @@ export function autoBuild(cat, o) {
     const m = o.monitor;
     const hz = +o.monitor_hz || 0, inch = +o.monitor_inch || 23;
     // разрешение и частота — из характеристик, а если их нет — из названия («27" 2K 300hz»)
-    const qhdOf = x => /2560|1440/.test(x.f.res || '') || (!x.f.res && /2560|1440|(^|[^\d])2k([^a-z]|$)|qhd/i.test(x.n)), hzOf = x => x.f.hz || +((x.n.match(/(\d{2,3})\s*hz/i) || [])[1] || 0);
-    mon = cheapest(S('mon'), x => x.f.inch >= inch - 0.5 && (m === 'qhd' ? qhdOf(x) && !/3840|4k|uhd/i.test(x.f.res || x.n) : (/1920/.test(x.f.res) || !x.f.res) && !qhdOf(x)) && (m === 'fhd144' ? hzOf(x) >= 144 : m === 'qhd' ? hzOf(x) >= 120 : true) && (!hz || hzOf(x) >= hz))
+    const qhdOf = x => /2560|1440|2k|qhd/i.test(x.f.res || '') || (!x.f.res && /2560|1440|(^|[^\d])2k([^a-z]|$)|qhd/i.test(x.n)), hzOf = x => x.f.hz || +((x.n.match(/(\d{2,3})\s*hz/i) || [])[1] || 0);
+    mon = cheapest(S('mon'), x => x.f.inch >= inch - 0.5 && (m === 'qhd' ? qhdOf(x) && !/3840|4k|uhd/i.test(x.f.res || x.n) : (/1920|fhd/i.test(x.f.res || '') || !x.f.res) && !qhdOf(x)) && (m === 'fhd144' ? hzOf(x) >= 144 : m === 'qhd' ? hzOf(x) >= 120 : true) && (!hz || hzOf(x) >= hz))
       || (hz ? cheapest(S('mon'), x => x.f.inch >= inch - 0.5 && hzOf(x) >= hz) : null);
     // 2K-монитора нет в каталоге — хотя бы игровой Full HD, а не сборка без монитора
     if (!mon && m === 'qhd') mon = cheapest(S('mon'), x => x.f.inch >= inch - 0.5 && hzOf(x) >= 144) || cheapest(S('mon'), x => x.f.inch >= inch - 0.5);
