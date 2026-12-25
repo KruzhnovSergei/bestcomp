@@ -1,0 +1,1 @@
+{"yasin": {"start": ["https://yasin.kg/", "https://yasin.kg/ProductIndex", "https://yasin.kg/Product"], "list": "yasin\\.kg/(ProductCust|Product|ProductIndex)([/?].*)?$", "item": "ProductDetail/\\d+", "max": 250, "conc": 5, "pics": 10}}
