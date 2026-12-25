@@ -224,6 +224,21 @@ export function autoBuild(cat, o) {
     const P = best.parts; let slack = left - best.total;
     const swap = (id, x) => { if (!x || x === P[id]) return; slack -= x.p - P[id].p; best.total += x.p - P[id].p; P[id] = x; };
     const cf = P.cpu.f;
+    // остались деньги — видеокарта сильнее при том же процессоре (3D и монтаж), а вместо б/у такой же силы — новая
+    // (было 25.12: 3D за 350 000 — 246 680 с RX 9070 XT, хотя RTX 5080 в бюджет помещалась)
+    const upGpu = () => {
+      if (!P.gpu || gpuFixed || prof.igpu || prof === PROFILES.esports || slack < 5000) return;
+      const cur = P.gpu, ct = pro && !NV(cur) ? cur.f.tier - 1.5 : cur.f.tier;
+      const L = gpus.filter(g => (!pro || NV(g)) && (g.f.tier > ct * 1.02 || (left >= 100000 && usedV(cur) && !usedV(g) && g.f.tier >= ct * 0.97))).sort((a, b) => b.f.tier - a.f.tier || usedV(a) - usedV(b) || a.p - b.p);
+      for (const g of L) {
+        const rec = C.powerNeed({ cpu: { f: cf }, gpu: { f: g.f } }).rec, ps = !P.psu ? null : P.psu.f.w >= rec ? P.psu : psuFor(rec, true, g.f.w), cs = P.case ? setFor(P.mb.f.ff, g, P.cooler) : best.cset;
+        if ((P.psu && !ps) || !cs) continue;
+        const d = g.p - cur.p + (ps ? ps.p - P.psu.p : 0) + (cs.p - best.cset.p); if (d > slack) continue;
+        slack -= d; best.total += d; P.gpu = g; if (ps) P.psu = ps; best.cset = cs; P.case = cs.case;
+        best.fpsE = Math.round(fpsE(cpuGame(cf, P.cpu.n), g.f.tier)); best.fpsA = Math.round(fpsA(cpuGame(cf, P.cpu.n), g.f.tier)); return;
+      }
+    };
+    if (prof === PROFILES.render3d) upGpu(); // 3D — сначала видеокарта, потом 64 ГБ памяти
     if (P.cooler && slack >= 1500) swap('cooler', cheapest(coolers, x => !C.blocks('cooler', x.f, { cpu: { f: cf } }) && x.f.tdp >= Math.max(150, cf.w * 1.1) && (!P.case || fits(P.case.f, null, x.f)) && x.p - P.cooler.p <= slack * 0.3 && x.p > P.cooler.p));
     // дорогая игровая сборка, а 16 ГБ памяти и остаток бюджета — добираем до 32 ГБ (двумя планками), если хватает остатка
     // (было: Cyberpunk в 2K за 150 000 — сборка 129 590 с 16 ГБ, 20 000 не потрачены)
@@ -237,19 +252,7 @@ export function autoBuild(cat, o) {
       const d = r32 ? r32.cost - P.ram.p * best.ramQ : Infinity;
       if (d > 0 && d <= slack) { slack -= d; best.total += d; P.ram = r32.x; best.ramQ = r32.q; }
     }
-    // 3D и монтаж: остались деньги — видеокарта GeForce сильнее при том же процессоре и памяти, а вместо б/у такой же силы — новая
-    // (было 25.12: 3D за 350 000 — 246 680 с RX 9070 XT, хотя RTX 5080 в бюджет помещалась)
-    if (pro && P.gpu && !gpuFixed && slack >= 5000) {
-      const cur = P.gpu, ct = NV(cur) ? cur.f.tier : cur.f.tier - 1.5;
-      const L = gpus.filter(g => NV(g) && (g.f.tier > ct * 1.02 || (left >= 100000 && usedV(cur) && !usedV(g) && g.f.tier >= ct * 0.97))).sort((a, b) => b.f.tier - a.f.tier || usedV(a) - usedV(b) || a.p - b.p);
-      for (const g of L) {
-        const rec = C.powerNeed({ cpu: { f: cf }, gpu: { f: g.f } }).rec, ps = !P.psu ? null : P.psu.f.w >= rec ? P.psu : psuFor(rec, true, g.f.w), cs = P.case ? setFor(P.mb.f.ff, g, P.cooler) : best.cset;
-        if ((P.psu && !ps) || !cs) continue;
-        const d = g.p - cur.p + (ps ? ps.p - P.psu.p : 0) + (cs.p - best.cset.p); if (d > slack) continue;
-        slack -= d; best.total += d; P.gpu = g; if (ps) P.psu = ps; best.cset = cs; P.case = cs.case;
-        best.fpsE = Math.round(fpsE(cpuGame(cf, P.cpu.n), g.f.tier)); best.fpsA = Math.round(fpsA(cpuGame(cf, P.cpu.n), g.f.tier)); break;
-      }
-    }
+    if (prof !== PROFILES.render3d) upGpu(); // монтаж — после памяти
     if (P.ssd && P.ssd.f.gb < 1000 && slack >= 6000) swap('ssd', cheapest(S('ssd'), x => x.f.gb >= 1000 && x.f.gb < 4000 && (P.mb.f.m2 === 'no' ? !/^(NVMe|M\.2)/.test(x.f.type) : /^NVMe/.test(x.f.type) || P.mb.f.m2 === '?') && x.p - P.ssd.p <= slack * 0.5));
     // остались деньги — игровой корпус с хорошим обдувом (не меньше трёх вентиляторов) вместо самого простого
     if (P.gpu && P.case && slack >= 1500 && (best.cset.case.f.fans || 0) + best.cset.q < 3) { const n = setFor(P.mb.f.ff, P.gpu, P.cooler, 3), d = n ? n.p - best.cset.p : 0;
