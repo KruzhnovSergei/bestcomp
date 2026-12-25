@@ -156,9 +156,13 @@ const numsIn = t => [...String(t).matchAll(/\d{1,3}(?:[\s\u00a0]\d{3})+|\d{4,7}/
 // модели видеокарт в тексте («RTX 4060», «GTX 1650»): семейство + номер, без Ti/XT/Super
 const GPU_FAM = { ртх: 'rtx', гтх: 'gtx', рх: 'rx', гт: 'gt' };
 // «RTX 3060 или 4060», «RTX 3060/4060 Ti» — номера через «или», «и», «/», «,» относятся к тому же семейству
+// клиент спрашивает цену названной конфигурации («7500ф и 4060 ти скоко стоить будет?») — старый бюджет к ней не применяем
+const PRICEQ = /(ско[лк]?ь?ко|скок)\S*\s+(будет|выйдет|стоит|стоить|обойд)|(^|[^а-яё])цен[ауы](?![а-яё])|почём|почем/i;
 const gpuModels = t => { const out = new Set();
   for (const m of String(t || '').matchAll(/(?<![a-zа-яё])(rtx|gtx|gt|rx|ртх|гтх|рх|гт)[^\da-zа-яё]{0,3}(\d{3,4}(?!\d)(?:\s?(?:ti|super|xt)\b)?(?:\s*(?:\/|,|или|либо|и)\s*\d{3,4}(?!\d)(?![\s\u00a0]?(?:гб|gb|тб|tb|вт|w\b|ватт|мгц|mhz|гц|hz|fps|фпс|кадр|сом|мм|мб|mb))(?:\s?(?:ti|super|xt)\b)?)*)/gi)) {
     const fam = GPU_FAM[m[1].toLowerCase()] || m[1].toLowerCase(); for (const n of m[2].match(/\d{3,4}/g)) out.add(fam + n); }
+  // без «RTX»/«RX»: «4060 ти», «9060хт», «2060 super» (было 25.12: «7500ф и 4060 ти скоко стоить будет?» не считалось названной видеокартой)
+  for (const m of String(t || '').matchAll(/(?<![\dа-яёa-z])([1-9]0[5-9]0)\s?(ти|ti|хт|xt|super|супер)(?![а-яёa-z])/gi)) out.add((/^(хт|xt)$/i.test(m[2]) ? 'rx' : 'rtx') + m[1]);
   return out; };
 export function replyIssues(reply, o) {
   const t = String(reply || '');
@@ -464,7 +468,10 @@ async function consult1(env, cat, messages, build) {
   if (fullSet) hist[hist.length - 1].parts[0].text += `\n[Клиент просит полный комплект: системный блок${wantMon ? ' + монитор' : ''} + клавиатура + мышь — всё вместе в его бюджет]`;
   else if (wantMon && !userMsgs.some(t => MONRE.test(t.replace(/\n\([^)]*\)$/, '')))) hist[hist.length - 1].parts[0].text += '\n[Клиент подтвердил, что монитор нужен — он входит в бюджет]';
   const budgetOf = t => { let b = 0; for (const m of t.matchAll(/(\d{1,3}(?:[\s\u00a0]\d{3})+|\d{4,7})\s*(к(?![а-яё])|тыс|сом|som|с(?![а-яё]))?/gi)) { let v = +m[1].replace(/\D/g, ''); if (/к|тыс/i.test(m[2] || '') && v < 1000) v *= 1000; if (v >= 15000 && v <= 2000000) b = v; }
-    for (const m of t.matchAll(/(\d{2,4})\s*(к|тыс(?:яч[а-яё]*|\.)?)(?![а-яё])/gi)) { const v = +m[1] * 1000; if (v >= 15000 && v <= 2000000) b = v; } return b; };
+    for (const m of t.matchAll(/(\d{2,4})\s*(к|тыс(?:яч[а-яё]*|\.)?)(?![а-яё])/gi)) { const v = +m[1] * 1000; if (v >= 15000 && v <= 2000000) b = v; }
+    // «до 120», «за 50», «бюджет 70» — тысячи без «к» (было 25.12: «Для монтажа до 120» не поняли как 120 000)
+    if (!b) for (const m of t.matchAll(/(?:^|[^а-яё])(?:до|за|бюджет[а-яё]*|около|примерно|максимум|в\s+пределах)\s*(\d{2,3})(?![\d.,]|\s*(?:fps|фпс|кадр|гц|hz|вт|w\b|ватт|гб|gb|тб|tb|мм|см|дюйм|"|%|к|тыс|сом|мгц|mhz|ядер|поток|лет|год|дн|час|мин|шт|порт|м\b|метр))/gi)) { const v = +m[1] * 1000; if (v >= 15000 && v <= 999000) b = v; }
+    return b; };
   const lastU = userMsgs[userMsgs.length - 1] || '', askB = budgetOf(lastU);
   // бюджет, названный раньше в разговоре (клиент написал «GeForce 5070» после «бюджет 71 000») — только если сейчас бюджет не передан
   const prevB = (() => { for (let i = userMsgs.length - 1; i >= 0; i--) { const b = budgetOf(userMsgs[i]); if (b) return b; } return 0; })();
@@ -569,7 +576,7 @@ async function consult1(env, cat, messages, build) {
         } else if (askB && periphCost && periphCost < askB * 0.3) { // клиент просит ещё периферию — на неё ровно столько, сколько она стоит
           const pcB = askB - periphCost; if (+args.budget !== pcB) log.push(`бюджет ${money(+args.budget || 0)} → ${money(pcB)} (+ ${money(periphCost)} на периферию)`); args.budget = pcB;
         } else if (askB && (+args.budget || 0) < askB * (wantPeriph ? 0.85 : 0.97)) { log.push(`бюджет ${money(+args.budget || 0)} → ${money(askB)} (как просил клиент)`); args.budget = askB; }
-        else if (!askB && !(+args.budget > 0) && prevB) { log.push(`бюджет 0 → ${money(prevB)} (назван раньше)`); args.budget = prevB; }
+        else if (!askB && !(+args.budget > 0) && prevB && !(PRICEQ.test(lastU) && (args.cpu_key || args.gpu_key))) { log.push(`бюджет 0 → ${money(prevB)} (назван раньше)`); args.budget = prevB; }
         // клиент новый бюджет не называл, а модель сама подняла его намного выше названного раньше (было 25.12: «бюджет 40 000» → «все новинки на высоких» → сборка за 129 550)
         else if (!askB && prevB && +args.budget > prevB * 1.1 && !args.gpu_key && !args.cpu_key && !/дорож|больше|мощн|сильн|увелич|добав|подним|не\s+важ|не\s+огранич|любой|без\s+(огранич|бюджет)|сколько\s+(стоит|будет|нужно|надо)/i.test(lastU)) { log.push(`бюджет ${money(+args.budget)} → ${money(prevB)} (назван раньше)`); args.budget = prevB; }
         if (!(+args.budget > 0) && args.cpu_key && !args.gpu_key && args.profile !== 'office') { // без бюджета программа поставила бы самую дорогую видеокарту
@@ -684,7 +691,7 @@ async function consult1(env, cat, messages, build) {
         { const cs = args.case && cat.byK.get(String(args.case).trim()); if (args.fan && cs) { const room = cs.f.fmax != null ? cs.f.fmax - (cs.f.fans || 0) : 2; if (room < 1) { delete args.fan; delete args.fan_qty; delete args.ctl; } else if ((+args.fan_qty || 1) > room) args.fan_qty = room; } }
         const v = validate(cat, args, { allowUsed, wantNew, gpuUsed: !wantNew }); last = { args, v };
         // намного дороже бюджета, хотя клиент не называл видеокарту и не просил мощнее/дороже — сначала вариант в бюджете
-        if (v.ok && capB && v.total > capB * 1.1 && !overNoted && !gpuModels(lastU).size && !/дороже|мощн|добав|доплач|больше|сильнее/i.test(lastU)) {
+        if (v.ok && capB && v.total > capB * 1.1 && !overNoted && !gpuModels(lastU).size && !PRICEQ.test(lastU) && !/дороже|мощн|добав|доплач|больше|сильнее/i.test(lastU)) {
           overNoted = true; log.push(`сборка ${money(v.total)} при бюджете ${money(capB)} — просим вариант в бюджете`);
           const pcB = capB - (periphKinds.length && periphCost < capB * 0.3 ? periphCost : 0);
           results.push({ result: { name, id: p.call.id, text: `Сборка за ${money(v.total)} намного дороже бюджета клиента ${money(capB)}, а он не просил выходить за бюджет. Покажи вариант В БЮДЖЕТЕ: auto_build с бюджетом ${money(pcB)} без gpu_key${allowUsed ? ', used_ok: true' : ''}, затем propose_build. Более дорогой вариант можно упомянуть одной фразой с суммой ${money(v.total)}.` } }); turnBudget = 0; continue;
