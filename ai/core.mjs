@@ -433,6 +433,10 @@ async function consult0(env, cat, messages, build) {
 const MONRE = /монитор|monitor|экран|дисплей/i;
 const clauses = t => String(t).split(/[,.;!?\n]+|\s(?:но|а)\s/i);
 const NEG = /(^|[^а-яё])(без|кроме|убер|убра|не\s*нуж|не\s*над)/i;
+// «без монитора, клавиатуры и мыши» — одно перечисление, запятая его не рвёт
+const clausesP = t => clauses(String(t).replace(/(без\s+[а-яё]+),\s*(?=(клавиатуры|клавы|мыши|мышки|наушников|колонок|коврика)(?![а-яё]))/gi, '$1 '));
+// «без монитора с клавиатурой и мышкой» — отказ только от монитора, а «без монитора и клавиатуры» — от всего
+const negP = c => NEG.test(c.replace(/((без|кроме)\s+монитор[а-яё]*|монитор[а-яё]*\s+не\s*(нуж|над)[а-яё]*|не\s*(нуж|над)[а-яё]*\s+монитор[а-яё]*)(?!\s*(и|или|ни)\s+(?!с\s)|\s+(клав|мыш|наушник|колонк|перифер)|[а-яё])/gi, ' '));
 // последнее упоминание решает: «без монитора», «монитор не нужен», «монитор есть» — значит, не нужен
 export const monWish = t => { let w = null; for (const c of clauses(t)) if (MONRE.test(c)) w = !(NEG.test(c) || /(монитор|экран|дисплей)[а-яё]*\s+(у\s+меня\s+)?(уже\s+)?(есть|име[её]тся|свой)|(есть|свой)\s+(уже\s+)?(монитор|экран|дисплей)/i.test(c) && !/\?/.test(t)); return w; };
 const FULLSET = /(?:полн[а-яё]*|толук)\s+(комплек|сетап|набор)|(комплек|сетап)[а-яё]*\s+полн|вс[её]\s+в\s+комплек/i;
@@ -493,7 +497,7 @@ async function consult1(env, cat, messages, build) {
   const modernU = userMsgs.some(t => /(нов[а-яё]*|свеж[а-яё]*|современн[а-яё]*|поновее|посвежее)\s+(\S+\s+)?(проц|цпу|cpu|камень|камн|платформ)|(проц[а-яё]*|платформ[а-яё]*)\s+(\S+\s+){0,2}(поновее|посвежее|нов(ый|ее|ого|ым|ую)|современн|свеж)|(без|не\s+надо|не\s+хочу|нафиг|зачем|какой|убер[а-яё]*|замен[а-яё]*)\s+(\S+\s+){0,2}(зеон|ксеон|xeon)/i.test(t) && !/или\s+б\s?\/?\s?у|проц[а-яё]*\s+нов(ый|ые|ая)\s*\?/i.test(t)); // «процессор новый или б/у?» — вопрос о состоянии
   const lastU0 = userMsgs[userMsgs.length - 1] || '', qualU = /(нормальн|хорош|получше|лучше|качествен|здрав|надёжн|надежн|брендов|топов|норм(?![а-яё]))/i.test(lastU0) ? [['psu', /бп(?![а-яё])|блок[а-яё]*\s*питани/i], ['ram', /оператив|озу|памят/i], ['cooler', /охлажд|кулер/i]].filter(([, re]) => re.test(lastU0)).map(([k]) => k) : [];
   const wantMon = [...userMsgs].reverse().map(monWish).find(x => x !== null) === true;
-  const fullSet = userMsgs.some(t => /\n\([^)]*мышь\)$/.test(t)), spec = specWish(userMsgs); let specNoted = false, lastAuto = '', repeats = 0;
+  const fullSet = userMsgs.reduce((w, t) => /\n\([^)]*мышь\)$/.test(t) ? true : /только\s+(системн|пк|сам)|без\s+(клав|мыш)/i.test(t) ? false : w, false), spec = specWish(userMsgs); let specNoted = false, lastAuto = '', repeats = 0;
   if (fullSet) hist[hist.length - 1].parts[0].text += `\n[Клиент просит полный комплект: системный блок${wantMon ? ' + монитор' : ''} + клавиатура + мышь — всё вместе в его бюджет]`;
   else if (wantMon && !userMsgs.some(t => MONRE.test(t.replace(/\n\([^)]*\)$/, '')))) hist[hist.length - 1].parts[0].text += '\n[Клиент подтвердил, что монитор нужен — он входит в бюджет]';
   const budgetOf = t => { let b = 0; for (const m of t.matchAll(/(\d{1,3}(?:[\s\u00a0]\d{3})+|\d{4,7})\s*(к(?![а-яё])|тыс|сом|som|с(?![а-яё]))?/gi)) { let v = +m[1].replace(/\D/g, ''); if (/к|тыс/i.test(m[2] || '') && v < 1000) v *= 1000; if (v >= 15000 && v <= 2000000) b = v; }
@@ -509,14 +513,16 @@ async function consult1(env, cat, messages, build) {
   const gpuCap = (() => { for (const t of [...userMsgs].reverse()) { const m = t.match(/(?:видео\s?карт|видюх|карт)[а-яё]*\s+(?:[а-яё]+\s+)?(?:за|до|около|примерно|в районе)\s*(\d{1,3}(?:[\s\u00a0]\d{3})+|\d{2,6})\s*(к(?![а-яё])|тыс)?/i); if (m) { let v = +m[1].replace(/\D/g, ''); if (v < 1000 && m[2]) v *= 1000; if (v >= 5000) return v; } } return 0; })();
   const kyrgyz = /[өүң]/i.test(userMsgs[userMsgs.length - 1] || '') || ((userMsgs[userMsgs.length - 1] || '').match(/(^|[^а-яё])(керек|канча|барбы|болобу|жакшы|оюн|учун|кандай|минге|сатып|алайын|болот|бар бекен|рахмат)(?![а-яё])/gi) || []).length >= 2;
   if (kyrgyz) hist[hist.length - 1].parts[0].text += '\n[Клиент пишет по-киргизски — весь ответ (reply) пиши по-киргизски]';
-  const wantPeriph = userMsgs.some(t => /клавиатур|мыш|наушник|гарнитур|колонк|коврик|периферi?/i.test(t));
   // какую периферию просил клиент и сколько на неё оставить из бюджета (по ценам каталога)
   const PERIPH = { keyboard: /клавиатур|(^|[^а-яё])клав(а|у|ой|е|ы|ишк[а-яё]*)?([^а-яё]|$)/i, mouse: /мыш/i, headset: /наушник|гарнитур/i, speakers: /колонк|акустик/i, pad: /коврик/i };
-  const periphKinds = Object.keys(PERIPH).filter(k => userMsgs.some(t => PERIPH[k].test(t)));
+  // «без клавиатуры», «мышь не нужна» в последнем упоминании — деньги на это из бюджета не откладываем
+  const periphOff = re => { let last = ''; for (const t of userMsgs) if (re.test(t)) last = t; const c = last ? clausesP(last).filter(x => re.test(x)) : []; return c.length > 0 && c.every(negP); };
+  const periphKinds = Object.keys(PERIPH).filter(k => userMsgs.some(t => PERIPH[k].test(t)) && !periphOff(PERIPH[k]));
+  const wantPeriph = periphKinds.length > 0 || (userMsgs.some(t => /перифер/i.test(t)) && !periphOff(/перифер/i));
   // периферия, которую клиент просил вместе с компьютером (а не отдельно) и потом не отменил — программа не даёт ей потеряться на следующих шагах
   // (было: «сетап за 60к с монитором, мышкой и клавой» → на следующем шаге «можешь б/у взять» мышь и клавиатура пропали, а текст называл выдуманные модели)
   const periphKeep = Object.keys(PERIPH).filter(k => { let last = ''; for (const t of userMsgs) if (PERIPH[k].test(t)) last = t;
-    return last && !clauses(last).some(c => PERIPH[k].test(c) && NEG.test(c)) && userMsgs.some(t => PERIPH[k].test(t) && /(^|[^а-яёa-z])(пк|pc|компьютер|комп|системник|сборк|сетап|комплект|бюджет)|\d\s*(к|тыс|сом)/i.test(t)); });
+    return last && !clausesP(last).some(c => PERIPH[k].test(c) && negP(c)) && userMsgs.some(t => PERIPH[k].test(t) && /(^|[^а-яёa-z])(пк|pc|компьютер|комп|системник|сборк|сетап|комплект|бюджет)|\d\s*(к|тыс|сом)/i.test(t)); });
   const addPeriph = (res, total, budget) => {
     if (!periphKeep.length || !cat.ex) return [];
     const have = (res.items || []).map(x => x.k), lim = askB || prevB || budget, added = [];
@@ -686,6 +692,8 @@ async function consult1(env, cat, messages, build) {
           const v = validate(cat, { ...r.build, budget: 0 }, { allowUsed: true }); auto = { r, v };
           text = `Лучший вариант (${r.profile}) за ${money(r.total)}:\n` + buildLines(v.b) + `\nОриентировочно (${RESL[r.res] || 'FHD'}): CS2/Valorant в среднем ~${r.fps.esports} fps на низких-средних (в тяжёлые моменты ниже), тяжёлые игры ~${r.fps.aaa} fps на высоких. Это грубая оценка ±20%.\nЧтобы показать клиенту, вызови propose_build с этими ключами (ram_qty: ${r.build.ram_qty}${r.build.fan ? ', fan_qty: ' + r.build.fan_qty : ''}); можешь заменить отдельные детали по пожеланиям клиента.`;
           log.push(`подбор ${args.profile} ${money(+args.budget || 0)} → ${money(r.total)}`);
+          // было 25.12: «памяти в будущем можно докупить», а на плате два слота и оба заняты
+          { const mf = v.b.mb && v.b.mb.f, rm = v.b.ram; if (mf && rm && mf.ramSlots && (rm.f.sticks || 1) * rm.q >= mf.ramSlots) text += `\nСлотов памяти на плате ${mf.ramSlots}, все заняты: не пиши, что память можно «докупить» или «добавить» — планки придётся заменить на большие.`; }
           { const M = specMiss(spec, v.b); if (M.length) { text += `\nКлиент просил: ${M.join('; ')} — подходящей по каталогу и бюджету нет. Скажи об этом прямо и не пиши «точно под ваши требования».`; log.push('не нашлось: ' + M.join('; ')); } }
           // заметная часть бюджета не потрачена: значит, мощнее в эти деньги не собрать — пусть консультант честно скажет, сколько стоит следующий шаг
           const B0 = +args.budget || 0;
