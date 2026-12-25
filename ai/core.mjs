@@ -386,8 +386,20 @@ async function callOpenAI(env, system, hist, noTools) {
 // видеокарта в сборке б/у — клиент должен узнать об этом из ответа, даже если модель забыла сказать
 const tellsUsed = (t, chip) => { const num = (String(chip || '').match(/\d{3,4}/) || [''])[0];
   return String(t).replace(/б\.\s?у\.?/gi, 'б/у').split(/(?<=[.!?])\s+/).some(q => /б\s?\/\s?у|подержан|колдонулган/i.test(q) && !/не против|каршы\s+бол/i.test(q) && ((num && q.includes(num)) || /видео\s?карт/i.test(q))); };
+// обещания, которых магазин не давал: «б/у карты тестируются под нагрузкой», «на б/у есть гарантия» — программа убирает и отправляет к менеджеру
+export function noPromises(reply, names = '') {
+  const WA = 'в WhatsApp +996 707 198 806', ok = q => /менеджер|уточн|подтверд|не\s+указан|не\s+могу|не\s+знаю/i.test(q); let test = false, war = false;
+  const keep = String(reply || '').split(/(?<=[.!?])\s+/).filter(q => {
+    if (ok(q)) return true;
+    if (/гаранти[яиюейё](?![а-яё])|гарантийн/i.test(q) && !/гаранти/i.test(names)) { war = true; return false; }
+    if (/(про)?тестир(у|ован)[а-яё]*|(провер(яем|яют|яются|яется|ены?|ена))(?![а-яё])/i.test(q) && !/конфигуратор|совместим|программ/i.test(q) && /б\s?\/\s?у|видео\s?карт|карт[аыу]|детал|комплектующ|нагрузк|экземпляр/i.test(q)) { test = true; return false; }
+    return true; });
+  if (!test && !war) return reply;
+  const add = [test ? `Состояние и проверку конкретной б/у детали подтвердит менеджер ${WA}.` : '', war ? `По гарантии на выбранные детали точно ответит менеджер ${WA}.` : ''].filter(x => x);
+  return keep.concat(add).join(' ').trim(); }
 export async function consult(env, cat, messages, build) {
   const out = await consult0(env, cat, messages, build);
+  if (out && out.reply) { const nm = Object.values(out.build || {}).map(k => (cat.byK.get(k) || {}).n || '').join(' ') + (out.items || []).map(x => x.n).join(' '), r = noPromises(out.reply, nm); if (r !== out.reply) { out.reply = r; (out.log = out.log || []).push('убраны обещания про проверку или гарантию'); } }
   // клиент покупает не всё — в ответе прямо сказано, чего в сборке нет
   { const sk = skipWish(userWishes(messages)).filter(id => out && out.build && !out.build[id] && !(id === 'gpu' && /видеокарт[^.]{0,60}(не\s+вход|не\s+включ|у\s+вас)|(ваш|сво)[а-яё]*\s+(видеокарт|rtx|gtx|rx)/i.test(out.reply || '')));
     const SKN = { ssd: 'SSD', psu: 'блок питания', ram: 'оперативная память', case: 'корпус', cooler: 'кулер', gpu: 'видеокарта' };
@@ -897,7 +909,7 @@ async function consult1(env, cat, messages, build) {
       const pres = {}; addPeriph(pres, auto.r.total, 0);
       h2.push({ role: 'user', parts: [{ text: `[Служебное] Программа подобрала сборку:\n${buildLines(auto.v.b)}\nИтого ${money(auto.r.total)}.${pres.items ? ` Рядом с ней клиент видит товары: ${pres.items.map(x => `«${x.n.slice(0, 60)}» — ${money(x.p)}`).join('; ')} — других моделей периферии не называй.` : ''} Оценка среднего FPS (${RESL[auto.r.res] || 'FHD'}): CS2 ~${auto.r.fps.esports}, тяжёлые игры ~${auto.r.fps.aaa}. Напиши клиенту ответ про эту сборку (3–5 предложений): почему она подходит под его задачу и ориентировочный FPS диапазоном.` }] });
       const { parts } = await call(env, system, h2, true);
-      const out = { ...auto.r.build }, reply = parts.map(p => p.text || '').join('').replace(/\*\*/g, '').trim();
+      const out = { ...auto.r.build }, reply = parts.map(p => p.text || '').join('').replace(/\*\*/g, '').trim().replace(/^Подбираю сборку\.\s*/, '');
       log.push('показан вариант auto_build');
       const g = auto.v.b.gpu ? auto.v.b.gpu.x.n.replace(/^(видеокарта|vga( card)?)\s*/i, '').slice(0, 40) : skipU.includes('gpu') ? `под вашу видеокарту${ownGpu ? ' ' + ownGpu.n : ''} (она в сумму не входит)` : 'встроенная графика';
       const canned = `Подобрал сборку за ${money(auto.r.total)}: ${auto.v.b.cpu.x.n.replace(/^(процессор|cpu)\s*/i, '').slice(0, 40)}, ${g}.${auto.v.b.gpu ? ` Ориентировочно в ${RESL[auto.r.res] || 'Full HD'}: CS2 — в среднем около ${auto.r.fps.esports} fps (в напряжённые моменты ниже), тяжёлые игры — около ${auto.r.fps.aaa} fps на высоких.` : ''}`;
