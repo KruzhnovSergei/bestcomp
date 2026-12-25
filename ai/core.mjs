@@ -635,6 +635,17 @@ async function consult1(env, cat, messages, build) {
               log.push(`остаток ${money(B0 - r.total)}, следующий шаг ${money(up.total)}`);
             }
           }
+          // чуть добавить к бюджету — и сборка заметно сильнее (было 25.12: белый ПК для CS2 за 40 000 — GT 1030 и ~60 fps, а за ~41 000 уже GTX 1660 Ti и ~200 fps)
+          if (B0 && !args.gpu_key && /^(gaming|aaa|esports)$/.test(args.profile || '') && !/следующий шаг/.test(log[log.length - 1] || '')) {
+            for (const m of [1.05, 1.1, 1.15]) {
+              const u3 = autoBuild(cat, { ...ao, budget: Math.round(B0 * m / 500) * 500 }); if (!u3.ok || u3.total <= B0) continue;
+              const g3 = u3.build.gpu && cat.byK.get(u3.build.gpu);
+              if (u3.fps.esports >= r.fps.esports * 1.5 || u3.fps.aaa >= r.fps.aaa * 1.5) {
+                text += `\nВажно: если клиент добавит ${money(u3.total - B0)} (сборка за ${money(u3.total)}${g3 ? `, видеокарта ${g3.f.chip || g3.n.slice(0, 40)}${g3.f.used || g3.f.oldGpu ? ' б/у' : ''}` : ''}), она станет намного сильнее: CS2 ~${u3.fps.esports} fps вместо ~${r.fps.esports}, тяжёлые игры ~${u3.fps.aaa} вместо ~${r.fps.aaa}. Покажи сборку в его бюджет и одной-двумя фразами предложи этот вариант с точной суммой — клиент решит сам.`;
+                log.push(`чуть дороже — заметно сильнее: ${money(u3.total)}`); break;
+              }
+            }
+          }
           if (gpuCap && !args.gpu_key) {
             const g1 = r.build.gpu && cat.byK.get(r.build.gpu), c1 = (cat.bySlot.gpu || []).filter(x => (!wantNew || (!x.f.used && !x.f.oldGpu)) && x.p <= gpuCap * 1.03).sort((a, b) => (b.f.tier || 0) - (a.f.tier || 0) || a.p - b.p)[0];
             if (g1 && g1.p > gpuCap * 1.03) text += c1 ? `\nКлиент назвал цену видеокарты около ${money(gpuCap)}, а здесь ${g1.f.chip || g1.n.slice(0, 40)} за ${money(g1.p)}. ${c1.f.used || c1.f.hid ? 'Б/у видеокарта' : 'Видеокарта'} в его цену ЕСТЬ: ${c1.k} | ${c1.n.slice(0, 60)} | ${money(c1.p)} — не пиши, что таких нет. Если общий бюджет позволяет, оставь более мощную, но честно скажи, что она дороже названной цены, и назови ${c1.f.chip || 'карту подешевле'} за ${money(c1.p)} как вариант.`
