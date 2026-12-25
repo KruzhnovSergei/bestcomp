@@ -84,6 +84,7 @@ export function markTwins(items) {
     items.forEach((x, i) => { if (NO_DUP.has(x.cat)) return; for (const t of new Set(modelToks(x))) { if (DF[t] > 8) continue; (by[x.c + '|' + br[i] + '|' + t] ||= []).push(i); } });
     for (const L of Object.values(by)) for (let a = 0; a < L.length; a++) for (let b = a + 1; b < L.length; b++) {
       const i = L[a], j = L[b]; if (mem[i] !== mem[j] || col[i] !== col[j]) continue;
+      if (/батарейный блок/i.test(items[i].raw) !== /батарейный блок/i.test(items[j].raw)) continue; // блок батарей и карта SNMP к нему — разные товары, хотя код в названии общий
       if (Math.max(items[i].p, items[j].p) / Math.min(items[i].p, items[j].p) > 1.25) continue; par[f(j)] = f(i); }
     const cl = {}; items.forEach((x, i) => (cl[f(i)] ||= []).push(x));
     for (const g of Object.values(cl)) { if (g.length < 2) continue;
