@@ -729,6 +729,11 @@ async function consult1(env, cat, messages, build) {
           if (ps && !GOLD(ps) && (!build || !build.psu || build.psu === ps.k)) { // модель сама выбрала другой БП — оставляем её выбор const need = Math.max(ps.f.w || 0, gp && (gp.f.w || 0) >= 200 ? 750 : 650);
             const alt = (cat.bySlot.psu || []).filter(x => !x.f.used && (x.f.w || 0) >= need && GOLD(x)).sort((a, b) => a.p - b.p)[0];
             if (alt) { args.psu = alt.k; log.push('БП получше: ' + alt.n.slice(0, 40)); args.reply = `${String(args.reply || '').trim()} Блок питания заменили на ${alt.n.replace(/^блок питания\s*/i, '').slice(0, 45)} (${money(alt.p)}).`; } } }
+        // «нормальную оперативку» — та же ёмкость, но быстрее (DDR5 от 6000, DDR4 от 3200), если модель оставила прежнюю
+        if (qualU.includes('ram') && args.ram && build && build.ram === String(args.ram).trim()) { const rm = cat.byK.get(build.ram), q0 = +args.ram_qty || build.ram_qty || 1;
+          if (rm && rm.f.mhz && rm.f.mhz < (rm.f.ddr === 'DDR5' ? 6000 : 3200)) { const gb = (rm.f.gb || 0) * q0, MIN = rm.f.ddr === 'DDR5' ? 6000 : 3200;
+            const alt = (cat.bySlot.ram || []).filter(x => !x.f.used && x.f.ddr === rm.f.ddr && x.f.mhz >= MIN && (!x.f.only || x.f.only === rm.f.only || !rm.f.only)).map(x => ({ x, q: x.f.sticks >= 2 && x.f.gb >= gb ? 1 : x.f.sticks === 1 && x.f.gb * 2 >= gb ? 2 : 0 })).filter(o => o.q).sort((a, b) => a.x.p * a.q - b.x.p * b.q)[0];
+            if (alt) { args.ram = alt.x.k; args.ram_qty = alt.q; log.push('память получше: ' + alt.x.n.slice(0, 40)); args.reply = `${String(args.reply || '').trim()} Память заменили на более быструю: ${alt.x.n.slice(0, 50)}.`; } } }
         const v = validate(cat, args, { allowUsed, wantNew, gpuUsed: !wantNew, skip: skipU }); last = { args, v };
         // намного дороже бюджета, хотя клиент не называл видеокарту и не просил мощнее/дороже — сначала вариант в бюджете
         if (v.ok && capB && v.total > capB * 1.1 && !overNoted && !gpuModels(lastU).size && !PRICEQ.test(lastU) && !/дороже|мощн|добав|доплач|больше|сильнее/i.test(lastU)) {
