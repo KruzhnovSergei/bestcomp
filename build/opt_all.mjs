@@ -1,0 +1,9 @@
+import fs from 'node:fs'; import path from 'node:path'; import { ROOT, loadData, doc as D, clean, photoKey } from './lib.mjs'; const sharp = (await import('sharp')).default;
+const R = path.join(ROOT, 'research', 'optall'); fs.rmSync(R, { recursive: true, force: true }); fs.mkdirSync(R, { recursive: true });
+const raw = async f => JSON.parse(await (await fetch('https://raw.githubusercontent.com/KruzhnovSergei/bestcomp/main/' + f, { headers: process.env.GITHUB_TOKEN ? { Authorization: 'token ' + process.env.GITHUB_TOKEN } : {} })).text());
+const C = (await raw('data/classes.json')).items, I = (await raw('img/index.json')).items, d = await loadData(), out = [];
+for (const r of d.rows) { if (!r?.n) continue; const k = photoKey(r.n), im = !!I[k]; if (!r.o && !(r.st && !im)) continue;
+  const e = { k, n: clean(r.n), p: r.p, st: r.st ? 1 : 0, code: C[k]?.[0] || '', img: im, src: im ? (I[k].src || '') : '', o: r.o || '', opt: [] };
+  if (r.o && !im) { const x = await D('optinfo/' + r.o); let i = 0; for (const s of x?.imgs || []) { const m = String(s).match(/^data:image\/(\w+);base64,(.+)$/s); let b = null; if (m) b = Buffer.from(m[2], 'base64'); else if (/^https?:/.test(s)) try { b = Buffer.from(await (await fetch(s)).arrayBuffer()); } catch (y) {} if (!b) continue; const f = `${k}_${i++}.jpg`; await sharp(b).rotate().flatten({ background: '#fff' }).resize(1400, 1400, { fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 92 }).toFile(path.join(R, f)); e.opt.push(f); } }
+  out.push(e); }
+fs.writeFileSync(path.join(R, 'list.json'), JSON.stringify(out, null, 1)); console.log('дата каталога', d.meta?.at, 'строк', d.rows.length, 'с опт-ссылкой', out.filter(x => x.o).length, 'в наличии без фото', out.filter(x => x.st && !x.img).length, 'из них с опт-фото', out.filter(x => x.st && !x.img && x.opt.length).length);
