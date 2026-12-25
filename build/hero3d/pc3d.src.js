@@ -192,7 +192,7 @@ export function mount(el, opt = {}) {
     if (moving || t < 1) R.shadowMap.needsUpdate = true; R.render(S, cam); cv.style.opacity = boot * fin > .5 ? 1 : boot * fin;
     let s = 0; STEPS.forEach(([k], i) => { if (t >= AT[k][0]) s = i + 1; }); if (t >= HOLD) say('', 'Соберём и ваш'); else if (t >= ON + 2.6) say('', 'Работает! Покрутите его'); else if (t >= ON) say('', 'Включаем'); else if (s) say(s, STEPS[s - 1][1]); else say('', 'Начинаем сборку'); }
 
-  let raf = 0, last = 0, T0 = opt.t || 0, seen = true, dead = false; const loop = n => { raf = 0; if (dead || !seen || document.hidden) return; raf = requestAnimationFrame(loop); if (phone && n - last < 24) return; const dt = Math.min(.05, (n - last) / 1000 || 0); last = n; if (!sw) return size(); T0 += dt; if (T0 > END + .3) T0 = 0; draw(T0, dt); };
+  let raf = 0, last = 0, T0 = opt.t || 0, seen = true, dead = false; const loop = n => { raf = 0; if (dead || !seen || document.hidden) return; raf = requestAnimationFrame(loop); if (phone && n - last < 24) return; const dt = Math.min(.05, (n - last) / 1000 || 0); last = n; if (!sw) return size(); T0 += dt * (T0 < ON ? 1.4 : T0 > HOLD ? 1.25 : 1); if (T0 > END + .3) T0 = 0; draw(T0, dt); };
   const go = () => { if (!raf && !dead && !calm && !opt.still) { last = performance.now(); raf = requestAnimationFrame(loop); } };
   const io = new IntersectionObserver(e => { seen = e[e.length - 1].isIntersecting; if (seen) go(); }, { rootMargin: '60px' }); io.observe(el); document.addEventListener('visibilitychange', go);
   size(); R.shadowMap.needsUpdate = true; if (calm) draw(ON + 4, 0); else if (!opt.still) go();

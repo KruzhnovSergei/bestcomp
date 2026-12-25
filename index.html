@@ -513,7 +513,7 @@ header.top:not(.open) nav.nav a:nth-child(n+4){display:none}
   const shotEl=document.getElementById('shot'),anim1=shotEl&&shotEl.innerHTML,ANIM={};let an3=null,anN='1';
   const setAnim=n=>{n=String(n||'1');document.querySelectorAll('.anb').forEach(b=>b.setAttribute('aria-pressed',b.dataset.an===n));if(!shotEl)return;
     anN=n;if(an3){an3.stop();an3=null;shotEl.innerHTML=anim1}
-    if(n==='5'){const back=()=>{an3=null;shotEl.classList.remove('d3');if(anN==='5')shotEl.innerHTML=anim1};import('/hero/pc3d.js?v=1').then(m=>{if(anN!=='5'||an3)return;an3=m.mount(shotEl,{fail:back});shotEl.classList.add('d3')}).catch(e=>{console.warn('3D',e);shotEl.querySelectorAll('.pc3d,.pc3d-cap').forEach(x=>x.remove());back()});return}
+    if(n==='5'){const back=()=>{an3=null;shotEl.classList.remove('d3');if(anN==='5')shotEl.innerHTML=anim1};import('/hero/pc3d.js?v=2').then(m=>{if(anN!=='5'||an3)return;an3=m.mount(shotEl,{fail:back});shotEl.classList.add('d3')}).catch(e=>{console.warn('3D',e);shotEl.querySelectorAll('.pc3d,.pc3d-cap').forEach(x=>x.remove());back()});return}
     shotEl.classList.remove('d3');
     if(n==='1'){shotEl.innerHTML=anim1;return}
     (ANIM[n]||(ANIM[n]=fetch('hero/anim-'+n+'.svg?v=1').then(r=>r.ok?r.text():Promise.reject()))).then(t=>{if(anN!==n)return;const keep=[...shotEl.children].filter(e=>e.tagName.toLowerCase()!=='svg');shotEl.innerHTML=t;keep.forEach(e=>shotEl.appendChild(e))}).catch(()=>{shotEl.innerHTML=anim1})};
