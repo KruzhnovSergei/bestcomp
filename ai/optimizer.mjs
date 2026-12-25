@@ -153,6 +153,9 @@ export function autoBuild(cat, o) {
   if (o.mb_key) { const m = mbs.filter(x => x.k === o.mb_key); if (m.length) mbs = m; }
 
   const pro = prof === PROFILES.work || prof === PROFILES.render3d, NV = x => /^(RTX|GTX|GT)/i.test(x.f.chip || ''), usedV = x => !!(x.f.used || x.f.oldGpu);
+  // тяжёлые игры: к видеокарте от RTX 3080 — не меньше 6 современных ядер (решение владельца 25.12.2026: за 100 000 с монитором
+  // лучше Ryzen 5 5600 + RTX 3070, чем i3-12100F + RTX 3080). Процессор назвал клиент — не мешаем
+  const weakPair = (c, g) => (prof === PROFILES.aaa || prof === PROFILES.gaming) && !o.cpu_key && g >= 6.5 && c < 5.5;
   let best = null, cheapestTotal = Infinity; const cands = [], all = [];
   for (const cpu of cpus) {
     const cf = cpu.f, cpuG = cpuGame(cf, cpu.n), cpuW = cf.md ? C.cpuTier(cf) : cpuG;
@@ -191,6 +194,7 @@ export function autoBuild(cat, o) {
       const total = base0 + cset.p;
       const gT = gpu ? gpu.f.tier : 0.4; // встроенная графика (UHD 630 и т.п.): CS2 ~30 fps на минимальных
       if (gpu && gT >= 3.5 && cpuG < Math.min(5, gT * 0.95)) continue;
+      if (gpu && weakPair(cpuG, gT)) continue;
       if (hiRes && gpu && gT >= 5 && cpuG < 5.5) continue; // в 2K/4K с мощной видеокартой — не меньше 6 современных ядер, иначе рывки в тяжёлых играх // процессор слабоват для такой видеокарты — упрётся в него
       if (total < cheapestTotal) cheapestTotal = total; // «минимум» — только из сборок, которые программа и правда предложила бы
       if (B && total > left) continue;
@@ -231,6 +235,7 @@ export function autoBuild(cat, o) {
       const cur = P.gpu, ct = pro && !NV(cur) ? cur.f.tier - 1.5 : cur.f.tier;
       const L = gpus.filter(g => (!pro || NV(g)) && (g.f.tier > ct * (pro ? 1.02 : 1.08) || /* в играх +3% не стоят 8 000 сом */ (left >= 100000 && usedV(cur) && !usedV(g) && g.f.tier >= ct * 0.97))).sort((a, b) => b.f.tier - a.f.tier || usedV(a) - usedV(b) || a.p - b.p);
       for (const g of L) {
+        if (weakPair(cpuGame(cf, P.cpu.n), g.f.tier)) continue;
         const rec = C.powerNeed({ cpu: { f: cf }, gpu: { f: g.f } }).rec, ps = !P.psu ? null : P.psu.f.w >= rec ? P.psu : psuFor(rec, true, g.f.w), cs = P.case ? setFor(P.mb.f.ff, g, P.cooler) : best.cset;
         if ((P.psu && !ps) || !cs) continue;
         const d = g.p - cur.p + (ps ? ps.p - P.psu.p : 0) + (cs.p - best.cset.p); if (d > slack) continue;
