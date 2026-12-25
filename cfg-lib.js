@@ -131,6 +131,7 @@
     if (/m-?atx|matx|micro[\s-]?atx|μatx|uatx/.test(l)) return 'mATX';
     if (/(^|[^a-z-])atx/.test(l)) return 'ATX';
     if (kind === 'mb') { // по названию модели: B760M, A520M, H610M, B650M → mATX; «-I» → ITX
+      if (/aigo\s?b760\s?max/.test(l)) return 'mATX'; // ~21×18 см, крепления Micro-ATX — по фото платы владельца 25.12.2026
       if (/(^|[^a-z0-9])[abhxzwq]\d{3}e?-?i([^a-z0-9]|$)|\bitx\b|-i\s?(gaming|wifi)/.test(l)) return 'ITX';
       if (/(^|[^a-z0-9])[abhxzwq]\d{3}e?m([^a-z]|$)|(^|[^a-z0-9])[abhxzwq]\d{3}e?\s?m-|\bm-?plus|\bmortar\b|\bpro\s?m/.test(l)) return 'mATX';
       // модель без «M»/«I» (Z890 UD, X870E-PLUS, B650 EAGLE) — обычно полноразмерная ATX
