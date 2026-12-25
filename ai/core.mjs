@@ -389,10 +389,10 @@ const tellsUsed = (t, chip) => { const num = (String(chip || '').match(/\d{3,4}/
 export async function consult(env, cat, messages, build) {
   const out = await consult0(env, cat, messages, build);
   // клиент покупает не всё — в ответе прямо сказано, чего в сборке нет
-  { const sk = skipWish(userWishes(messages)).filter(id => out && out.build && !out.build[id]);
+  { const sk = skipWish(userWishes(messages)).filter(id => out && out.build && !out.build[id] && !(id === 'gpu' && /видеокарт[^.]{0,60}(не\s+вход|не\s+включ|у\s+вас)|(ваш|сво)[а-яё]*\s+(видеокарт|rtx|gtx|rx)/i.test(out.reply || '')));
     const SKN = { ssd: 'SSD', psu: 'блок питания', ram: 'оперативная память', case: 'корпус', cooler: 'кулер', gpu: 'видеокарта' };
     if (sk.length && !/не\s+вход|без\s+(ssd|бп|блок|оператив|озу|памят|корпус|кулер|диск)|у\s+вас\s+сво/i.test(out.reply || '')) {
-      out.reply = `${String(out.reply || '').trim()} В сборку не входят: ${sk.map(id => SKN[id]).join(', ')} — как вы просили; сумма только за показанные детали.`; (out.log = out.log || []).push('дописано: без ' + sk.join(', ')); } }
+      out.reply = `${String(out.reply || '').trim()} В сборку не ${sk.length > 1 ? 'входят' : 'входит'}: ${sk.map(id => SKN[id]).join(', ')} — как вы просили; сумма только за показанные детали.`; (out.log = out.log || []).push('дописано: без ' + sk.join(', ')); } }
   const g = out && out.build && out.build.gpu && cat.byK.get(out.build.gpu);
   if (g && (g.f.hid || g.f.used) && !tellsUsed(out.reply, g.f.chip)) {
     out.reply = `${String(out.reply || '').trim()} ${/[өүң]/i.test(out.reply || '') ? 'Бул сборкадагы видеокарта б/у (колдонулган).' : 'Видеокарта в этой сборке б/у.'}`;
