@@ -96,10 +96,13 @@ export function autoBuild(cat, o) {
     const hz = +o.monitor_hz || 0, inch = +o.monitor_inch || 23;
     // разрешение и частота — из характеристик, а если их нет — из названия («27" 2K 300hz»)
     const qhdOf = x => /2560|1440|2k|qhd/i.test(x.f.res || '') || (!x.f.res && /2560|1440|(^|[^\d])2k([^a-z]|$)|qhd/i.test(x.n)), hzOf = x => x.f.hz || +((x.n.match(/(\d{2,3})\s*hz/i) || [])[1] || 0);
-    mon = cheapest(S('mon'), x => x.f.inch >= inch - 0.5 && (m === 'qhd' ? qhdOf(x) && !/3840|4k|uhd/i.test(x.f.res || x.n) : (/1920|fhd/i.test(x.f.res || '') || !x.f.res) && !qhdOf(x)) && (m === 'fhd144' ? hzOf(x) >= 144 : m === 'qhd' ? hzOf(x) >= 120 : true) && (!hz || hzOf(x) >= hz))
+    mon = cheapest(S('mon'), x => x.f.inch >= inch - 0.5 && (m === 'qhd' ? qhdOf(x) && !/3840|4k|uhd/i.test(x.f.res || x.n) : (/1920|fhd|full\s*hd/i.test(x.f.res || '') || !x.f.res) && !qhdOf(x)) && (m === 'fhd144' ? hzOf(x) >= 144 : m === 'qhd' ? hzOf(x) >= 120 : true) && (!hz || hzOf(x) >= hz))
       // нужной частоты в Full HD нет — Full HD с самой высокой частотой, а не 2K (было 25.12: «монитор 200–300 Гц» для CS2 → 2K 300 Гц при оценке FPS в Full HD)
       || (hz && m !== 'qhd' ? (() => { const L = S('mon').filter(x => x.f.inch >= inch - 0.5 && !qhdOf(x) && !/3840|4k|uhd/i.test(x.f.res || x.n)); const top = Math.max(0, ...L.map(hzOf)); return top >= 144 ? cheapest(L, x => hzOf(x) === top) : null; })() : null)
       || (hz ? cheapest(S('mon'), x => x.f.inch >= inch - 0.5 && hzOf(x) >= hz) : null);
+    // «Full HD» с пробелом раньше не узнавалось: из всего каталога подходили 3–4 монитора, и в комплекты шёл Redmi за 11 160 вместо 144 Гц за 7 310 (26.12.2026)
+    // от 70 000 — 200 Гц, если это дороже 144 Гц не больше чем на 1 500: такие сборки дают в CS2 250+ кадров
+    if (mon && m === 'fhd144' && !hz && (+o.budget || 0) >= 70000) { const f = cheapest(S('mon'), x => x.f.inch >= inch - 0.5 && !qhdOf(x) && !/3840|4k|uhd/i.test(x.f.res || x.n) && hzOf(x) >= 200); if (f && f.p <= mon.p + 1500) mon = f; }
     // 2K-монитора нет в каталоге — хотя бы игровой Full HD, а не сборка без монитора
     if (!mon && m === 'qhd') mon = cheapest(S('mon'), x => x.f.inch >= inch - 0.5 && hzOf(x) >= 144) || cheapest(S('mon'), x => x.f.inch >= inch - 0.5);
   }
