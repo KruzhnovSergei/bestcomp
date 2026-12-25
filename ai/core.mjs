@@ -439,6 +439,7 @@ const clausesP = t => clauses(String(t).replace(/(без\s+[а-яё]+),\s*(?=(к
 const negP = c => NEG.test(c.replace(/((без|кроме)\s+монитор[а-яё]*|монитор[а-яё]*\s+не\s*(нуж|над)[а-яё]*|не\s*(нуж|над)[а-яё]*\s+монитор[а-яё]*)(?!\s*(и|или|ни)\s+(?!с\s)|\s+(клав|мыш|наушник|колонк|перифер)|[а-яё])/gi, ' '));
 // последнее упоминание решает: «без монитора», «монитор не нужен», «монитор есть» — значит, не нужен
 export const monWish = t => { let w = null; for (const c of clauses(t)) if (MONRE.test(c)) w = !(NEG.test(c) || /(монитор|экран|дисплей)[а-яё]*\s+(у\s+меня\s+)?(уже\s+)?(есть|име[её]тся|свой)|(есть|свой)\s+(уже\s+)?(монитор|экран|дисплей)/i.test(c) && !/\?/.test(t)); return w; };
+const MOREW = /(добав|доплат|доплач|докин|накин|подкин)[а-яё]*\s+([а-яё]+\s+){0,3}(ден[ье]г|сом|бюджет|\d{1,2}\s*(к(?![а-яё])|тыс|000))|(ден[ье]г|бюджет|сумм)[а-яё]*\s+([а-яё]+\s+){0,2}(добав|доплат|увелич|подн)|готов[а-яё]*\s+([а-яё]+\s+){0,2}(доплат|добав|накин)|(чуть|немного)\s+(подороже|дороже)/i;
 const FULLSET = /(?:полн[а-яё]*|толук)\s+(комплек|сетап|набор)|(комплек|сетап)[а-яё]*\s+полн|вс[её]\s+в\s+комплек|(?<![а-яё])(компьютер|комп|пк)[а-яё]*\s+(в\s+)?комплект(ом|е)?(?![а-яё])(?!\s+с\s)|(?<![а-яё])комплект\s+(компьютера?|пк)(?![а-яё])(?!\s+с\s)/i; // «компьютер комплект за 60000» (было 25.12: собран один системный блок без слова о мониторе)
 // клиент покупает не всё: «без дисков, без БП, без ОЗУ», «блок питания у меня есть» — эти детали не подбираем
 // (было 25.12: «i5-12400F и RTX 2060 Super без дисков без ссд без БП и без ОЗУ» → полная сборка со всем этим)
@@ -458,12 +459,15 @@ function skipWish0(texts) {
   return [...out];
 }
 // своя видеокарта: «видеокарта у меня своя», «без видеокарты, у меня есть» — не путать с офисным «без видеокарты» (там нужна встроенная графика)
-const GPUOWN = /(видео\s?карт|видюх|gpu)[а-яё]*(\s+[а-яё]+){0,2}\s+(у\s+меня\s+)?(уже\s+)?(есть|сво[яюе]|имеется)(?![а-яё])(?!\s+(в\s+)?наличи)|(сво[яюей]|мо[яюей])\s+(видео\s?карт|видюх)/i;
+const GPUOWN = /(видео\s?карт|видюх|gpu)[а-яё]*(\s+[а-яё]+){0,2}\s+(у\s+меня\s+)?(уже\s+)?(есть|сво[яюе]|имеется)(?![а-яё])(?!\s+(в\s+)?наличи)|(сво[яюей]|мо[яюей])\s+(видео\s?карт|видюх)|у\s+меня\s+(уже\s+)?(есть?|имеется)\s+(уже\s+)?([а-яё]+\s+)?(видео\s?карт|видюх|карта\s+[rt]|geforce|nvidia|radeon|rtx|trx|gtx|rx\s?\d)|(есть|имеется)\s+(уже\s+)?сво[яюей]\s+(видео\s?)?карт|(видео\s?карт|видюх)[а-яё]*(\s+(nvidia|geforce|amd|radeon|(rtx|trx|gtx|rx)?\s?\d{1,4}\s?(ti|super|xt|gb|гб)*|ti|super|xtx?|gb|гб)){1,6}\s+(у\s+меня\s+)?(уже\s+)?(есть|сво[яюе]|имеется)(?![а-яё])(?!\s+(у\s+вас|в\s+наличи|наличи))/i;
+// «у меня есть видеокарта, хочу поменять» — это замена, а не сборка под неё
+// (было 25.12: «У меня ест видеокарты trx 5060ti… для него собирать пк» → 138 720 вместе с такой же картой за 98 330)
+const GPUSWAP = /помощн|получше|на\s+(лучш|нов|друг)|помен|замен|обмен|продат|продам|сдать|вместо|трейд|посильн|мощн[а-яё]*\s+(видео\s?)?карт|(видео\s?)?карт[а-яё]*\s+(мощн|получше|посвеж)/i;
 // «без видеокарты», а потом «для видеокарты rtx 5060 ti» — карта у клиента своя, нужен компьютер под неё
 // (было 25.12: 50 000 «без видеокарты» → «для видеокарты rtx 5060 ti 16 гб» → сборка за 134 560 с этой картой за 94 170)
-const GPUNO = /без\s+(видео\s?карт|видюх|gpu)/i, GPUFOR = /(?<![а-яё])(для|под)\s+(мо[а-яё]+\s+|сво[а-яё]+\s+)?((видео\s?)?карт[а-яё]*\s+|видюх[а-яё]*\s+)?(nvidia\s+|geforce\s+|amd\s+|radeon\s+)*(rtx|gtx|rx)\s?\d{3,4}/i, GPUADD = /(?<!(без|не)\s)(добав|постав|включ|вместе\s+с|нужна|куплю)[а-яё]*\s+(и\s+)?(видео\s?карт|видюх)/i;
+const GPUNO = /без\s+(видео\s?карт|видюх|gpu)/i, GPUFOR = /(?<![а-яё])(для|под)\s+(мо[а-яё]+\s+|сво[а-яё]+\s+)?((видео\s?)?карт[а-яё]*\s+|видюх[а-яё]*\s+)?(nvidia\s+|geforce\s+|amd\s+|radeon\s+)*(rtx|trx|gtx|rx)\s?\d{3,4}/i, GPUADD = /(?<!(без|не)\s)(добав|постав|включ|вместе\s+с|нужна|куплю)[а-яё]*\s+(и\s+)?(видео\s?карт|видюх)/i;
 export function gpuOwn(texts) { let no = false, own = false;
-  for (const t0 of texts) { const t = String(t0); if (GPUOWN.test(t) && !/\?/.test(t)) own = true; else if (GPUADD.test(t)) { own = no = false; } if (GPUNO.test(t)) no = true; if (no && GPUFOR.test(t)) own = true; }
+  for (const t0 of texts) { const t = String(t0); if (GPUOWN.test(t) && !/\?/.test(t) && !GPUSWAP.test(t)) own = true; else if (GPUADD.test(t)) { own = no = false; } if (GPUNO.test(t)) no = true; if (no && GPUFOR.test(t)) own = true; }
   return own; }
 export function skipWish(texts) { const s = skipWish0(texts); if (gpuOwn(texts)) s.push('gpu'); return s; }
 export function userWishes(messages) {
@@ -500,7 +504,7 @@ async function consult1(env, cat, messages, build) {
   // бюджет, частота и диагональ монитора — прямо из слов клиента (модель иногда урезает бюджет сама)
   const userMsgs = userWishes(messages), skipU = skipWish(userMsgs);
   // своя видеокарта клиента: по названию берём её мощность и уровень — под них блок питания и процессор
-  const ownGpu = skipU.includes('gpu') ? (() => { for (const t of userMsgs.slice().reverse()) { const m = t.match(/(rtx|gtx|rx)\s?\d{3,4}(\s?(ti|super|xtx|xt|gre))*(\s?\d{1,2}\s?(gb|гб))?/i); if (!m) continue; const f = C.parse({ cat: 'Видеокарты', n: m[0].replace(/гб/i, 'GB') }); if (f && f.tier) return { n: m[0].toUpperCase(), w: f.w, tier: f.tier }; } return null; })() : null;
+  const ownGpu = skipU.includes('gpu') ? (() => { for (const t of userMsgs.slice().reverse()) { const m = t.replace(/\btrx(?=\s?\d)/gi, 'rtx').match(/(rtx|gtx|rx)\s?\d{3,4}(\s?(ti|super|xtx|xt|gre))*(\s?\d{1,2}\s?(gb|гб))?/i); if (!m) continue; const f = C.parse({ cat: 'Видеокарты', n: m[0].replace(/гб/i, 'GB') }); if (f && f.tier) return { n: m[0].toUpperCase(), w: f.w, tier: f.tier }; } return null; })() : null;
   // «а с новым процессором?», «какой нафиг зеон» — до конца разговора старые платформы не предлагаем
   const modernU = userMsgs.some(t => /(нов[а-яё]*|свеж[а-яё]*|современн[а-яё]*|поновее|посвежее)\s+(\S+\s+)?(проц|цпу|cpu|камень|камн|платформ)|(проц[а-яё]*|платформ[а-яё]*)\s+(\S+\s+){0,2}(поновее|посвежее|нов(ый|ее|ого|ым|ую)|современн|свеж)|(без|не\s+надо|не\s+хочу|нафиг|зачем|какой|убер[а-яё]*|замен[а-яё]*)\s+(\S+\s+){0,2}(зеон|ксеон|xeon)/i.test(t) && !/или\s+б\s?\/?\s?у|проц[а-яё]*\s+нов(ый|ые|ая)\s*\?/i.test(t)); // «процессор новый или б/у?» — вопрос о состоянии
   const lastU0 = userMsgs[userMsgs.length - 1] || '', qualU = /(нормальн|хорош|получше|лучше|качествен|здрав|надёжн|надежн|брендов|топов|норм(?![а-яё]))/i.test(lastU0) ? [['psu', /бп(?![а-яё])|блок[а-яё]*\s*питани/i], ['ram', /оператив|озу|памят/i], ['cooler', /охлажд|кулер/i]].filter(([, re]) => re.test(lastU0)).map(([k]) => k) : [];
@@ -509,7 +513,9 @@ async function consult1(env, cat, messages, build) {
   const fullSet = userMsgs.reduce((w, t) => /\n\([^)]*мышь\)$/.test(t) ? true : /только\s+(системн|пк|сам)|без\s+(клав|мыш)/i.test(t) ? false : w, false), spec = specWish(userMsgs); let specNoted = false, lastAuto = '', repeats = 0;
   if (fullSet) hist[hist.length - 1].parts[0].text += `\n[Клиент просит полный комплект: системный блок${wantMon ? ' + монитор' : ''} + клавиатура + мышь — всё вместе в его бюджет]`;
   else if (wantMon && !userMsgs.some(t => MONRE.test(t.replace(/\n\([^)]*\)$/, '')))) hist[hist.length - 1].parts[0].text += '\n[Клиент подтвердил, что монитор нужен — он входит в бюджет]';
-  const budgetOf = t => { let b = 0; for (const m of t.matchAll(/(\d{1,3}(?:[\s\u00a0]\d{3})+|\d{4,7})\s*(к(?![а-яё])|тыс|сом|som|с(?![а-яё]))?/gi)) { let v = +m[1].replace(/\D/g, ''); if (/к|тыс/i.test(m[2] || '') && v < 1000) v *= 1000; if (v >= 15000 && v <= 2000000) b = v; }
+  // «могу добавить 20к» — это прибавка, а не новый бюджет
+  const noPlus = t => t.replace(/(добав|доплат|доплач|докин|накин|подкин)[а-яё]*\s+((?!до\s)[а-яё]+\s+){0,2}\d{1,2}(\s*(к(?![а-яё])|тыс[а-яё]*)|[\s\u00a0]?000)/gi, ' ');
+  const budgetOf = t0 => { const t = noPlus(t0); let b = 0; for (const m of t.matchAll(/(\d{1,3}(?:[\s\u00a0]\d{3})+|\d{4,7})\s*(к(?![а-яё])|тыс|сом|som|с(?![а-яё]))?/gi)) { let v = +m[1].replace(/\D/g, ''); if (/к|тыс/i.test(m[2] || '') && v < 1000) v *= 1000; if (v >= 15000 && v <= 2000000) b = v; }
     for (const m of t.matchAll(/(\d{2,4})\s*(к|тыс(?:яч[а-яё]*|\.)?)(?![а-яё])/gi)) { const v = +m[1] * 1000; if (v >= 15000 && v <= 2000000) b = v; }
     // «до 120», «за 50», «бюджет 70» — тысячи без «к» (было 25.12: «Для монтажа до 120» не поняли как 120 000)
     if (!b) for (const m of t.matchAll(/(?:^|[^а-яё])(?:до|за|бюджет[а-яё]*|около|примерно|максимум|в\s+пределах)\s*(\d{2,3})(?![\d.,]|\s*(?:fps|фпс|кадр|гц|hz|вт|w\b|ватт|гб|gb|тб|tb|мм|см|дюйм|"|%|к|тыс|сом|мгц|mhz|ядер|поток|лет|год|дн|час|мин|шт|порт|м\b|метр))/gi)) { const v = +m[1] * 1000; if (v >= 15000 && v <= 999000) b = v; }
@@ -517,8 +523,12 @@ async function consult1(env, cat, messages, build) {
   const lastU = userMsgs[userMsgs.length - 1] || '', askB = budgetOf(lastU);
   // бюджет, названный раньше в разговоре (клиент написал «GeForce 5070» после «бюджет 71 000») — только если сейчас бюджет не передан
   const prevB = (() => { for (let i = userMsgs.length - 1; i >= 0; i--) { const b = budgetOf(userMsgs[i]); if (b) return b; } return 0; })();
-  const sumsOf = t => { const o = []; for (const m of t.matchAll(/(\d{1,3}(?:[\s\u00a0]\d{3})+|\d{2,7})\s*(к(?![а-яё])|тыс|минг|миң)?/gi)) { let v = +m[1].replace(/\D/g, ''); if (m[2] && v < 1000) v *= 1000; if (v >= 15000 && v <= 2000000) o.push(v); } return o; };
-  const capB = (() => { for (let i = userMsgs.length - 1; i >= 0; i--) { const o = sumsOf(userMsgs[i]), b = budgetOf(userMsgs[i]); if (b && !o.includes(b)) o.push(b); if (o.length) return Math.max(...o); } return 0; })(); // «до 120» — тоже бюджет
+  const sumsOf = t0 => { const t = noPlus(t0), o = []; for (const m of t.matchAll(/(\d{1,3}(?:[\s\u00a0]\d{3})+|\d{2,7})\s*(к(?![а-яё])|тыс|минг|миң)?/gi)) { let v = +m[1].replace(/\D/g, ''); if (m[2] && v < 1000) v *= 1000; if (v >= 15000 && v <= 2000000) o.push(v); } return o; };
+  const capB0 = (() => { for (let i = userMsgs.length - 1; i >= 0; i--) { const o = sumsOf(userMsgs[i]), b = budgetOf(userMsgs[i]); if (b && !o.includes(b)) o.push(b); if (o.length) return Math.max(...o); } return 0; })(); // «до 120» — тоже бюджет
+  // «чуть добавить денег», «готов доплатить» — потолок поднимаем (было 25.12: после этих слов клавиатура и мышь заменялись на дешёвые под старый бюджет)
+  const moreB = !askB && capB0 && !sumsOf(lastU).length && MOREW.test(lastU) && !/не\s+(буду|хочу|могу|готов[а-яё]*|надо|нужно)?\s*(добав|доплат|доплач)/i.test(lastU)
+    ? (() => { const m = lastU.match(/(?:добав|доплат|доплач|накин)[а-яё]*\s+(?:[а-яё]+\s+){0,2}(\d{1,2})\s*(?:к(?![а-яё])|тыс|000)/i); return m ? capB0 + +m[1] * 1000 : Math.round(capB0 * 1.2 / 1000) * 1000; })() : 0;
+  const capB = moreB || capB0;
   const gpuCap = (() => { for (const t of [...userMsgs].reverse()) { const m = t.match(/(?:видео\s?карт|видюх|карт)[а-яё]*\s+(?:[а-яё]+\s+)?(?:за|до|около|примерно|в районе)\s*(\d{1,3}(?:[\s\u00a0]\d{3})+|\d{2,6})\s*(к(?![а-яё])|тыс)?/i); if (m) { let v = +m[1].replace(/\D/g, ''); if (v < 1000 && m[2]) v *= 1000; if (v >= 5000) return v; } } return 0; })();
   const kyrgyz = /[өүң]/i.test(userMsgs[userMsgs.length - 1] || '') || ((userMsgs[userMsgs.length - 1] || '').match(/(^|[^а-яё])(керек|канча|барбы|болобу|жакшы|оюн|учун|кандай|минге|сатып|алайын|болот|бар бекен|рахмат)(?![а-яё])/gi) || []).length >= 2;
   if (kyrgyz) hist[hist.length - 1].parts[0].text += '\n[Клиент пишет по-киргизски — весь ответ (reply) пиши по-киргизски]';
@@ -534,7 +544,7 @@ async function consult1(env, cat, messages, build) {
     return last && !clausesP(last).some(c => PERIPH[k].test(c) && negP(c)) && userMsgs.some(t => PERIPH[k].test(t) && /(^|[^а-яёa-z])(пк|pc|компьютер|комп|системник|сборк|сетап|комплект|бюджет)|\d\s*(к|тыс|сом)/i.test(t)); });
   const addPeriph = (res, total, budget) => {
     if (!periphKeep.length || !cat.ex) return [];
-    const have = (res.items || []).map(x => x.k), lim = askB || prevB || budget, added = [];
+    const have = (res.items || []).map(x => x.k), lim = moreB || askB || prevB || budget, added = [];
     for (const kind of periphKeep) {
       if (have.some(k => { const x = cat.ex.byK.get(k); return x && KIND[kind].test(x.c); }) || have.length + added.length >= 3) continue;
       const spent = total + have.reduce((s2, k) => s2 + ((cat.ex.byK.get(k) || {}).p || 0), 0) + added.reduce((s2, x) => s2 + x.p, 0);
@@ -555,15 +565,30 @@ async function consult1(env, cat, messages, build) {
     if (ch) log.push(`товары заменены под бюджет: вместе ${money(total + sum())}`); return ch;
   };
   const periphCost = Math.ceil(periphKinds.reduce((s, k) => s + typicalPrice(cat.ex, k), 0) / 500) * 500;
+  if (moreB) hist[hist.length - 1].parts[0].text += `\n[Клиент готов добавить денег: теперь ориентир — всё вместе до ${money(moreB)} (было ${money(capB0)}). Улучши то, о чём он просит, и назови новую сумму]`;
   const monHz = (() => { for (const t of userMsgs.slice().reverse()) { const m = t.match(/(\d{2,3})(?:\s*[-–—]\s*\d{2,3})?\s?(гц|hz|герц)/i); /* «200-300 герц» — нижняя граница */ if (m && +m[1] >= 60 && +m[1] <= 540) return +m[1]; } return 0; })();
   const monInch = (() => { for (const t of userMsgs.slice().reverse()) { const m = t.match(/\b(2[1-9]|3[0-4])(?:[.,]\d)?\s?("|”|″|дюйм|inch)/i); if (m) return +m[1]; } return 0; })();
   // задача, которую клиент назвал раньше (3D, монтаж, офис): «компьютер, бюджет 70 000» без слов о задаче её не меняет
   const PURP = [['render3d', /(^|[^а-яёa-z0-9])3\s?[dд](?![а-яёa-z])|дизайн|рендер|blender|3ds|архикад|archicad|autocad|автокад|cinema 4d|визуализ/i], ['work', /монтаж|premiere|davinci|after effects/i], ['game', /(?=.*стрим)(?=.*(игр|cs2|cs ?go|valorant|dota|pubg|gta|cyberpunk|warzone|fortnite))/i], ['work', /стрим/i], ['office', /офис|учёб|учеб|1с|1c|бухгалт|документ/i], ['game', /игр|cs2|cs ?go|valorant|dota|pubg|gta|cyberpunk|warzone|fortnite|фпс|fps|кадр/i]];
   const allU = userMsgs.join(' \n '), streamGame = /стрим/i.test(allU) && /игр|cs2|cs ?go|valorant|dota|pubg|gta|cyberpunk|warzone|fortnite/i.test(allU) && !/монтаж|premiere|davinci|after effects|(^|[^а-яёa-z0-9])3\s?[dд](?![а-яёa-z])|рендер|blender/i.test(allU); // «7800х3д» — процессор, а не 3D (было 25.12)
-  const purposeOf = t => { for (const [k, re] of PURP) if (re.test(t)) return k; return ''; };
+  // «для игр и учёбы», «монитор офисный, мне нужен геймерский» — это игры, а не офис (было 25.12: после этого игровой подбор стал офисным)
+  const GAMEW = /игр|г[еэ]йм|cs2|cs ?go|valorant|dota|дот[ауы]|pubg|gta|cyberpunk|warzone|fortnite/i, NOGAME = /(не\s+для|без)\s+игр|игр[а-яё]*\s+не\s/i;
+  const purposeOf = t => { for (const [k, re] of PURP) if (re.test(t)) return k === 'office' && GAMEW.test(t) && !NOGAME.test(t) ? 'game' : k; return GAMEW.test(t) && !NOGAME.test(t) ? 'game' : ''; };
+  // игровой монитор — от 144 Гц
+  const gameMon = userMsgs.some(t => /(игров|г[еэ]йм)[а-яё]*\s+(монитор|экран|моник)|(монитор|экран|моник)[^.!?\n]{0,50}(игровой|игровый|г[еэ]ймерск)(?!\s+(пк|комп|системн))/i.test(t));
   const prevPurpose = purposeOf(lastU) ? '' : (() => { for (let i = userMsgs.length - 2; i >= 0; i--) { const k = purposeOf(userMsgs[i]); if (k) return k; } return ''; })();
   const call = (env.AI_PROVIDER || 'gemini') === 'openai' ? callOpenAI : callGemini;
-  const log = []; let tokens = 0, cached = 0, last = null;
+  const log = []; let tokens = 0, cached = 0, last = null, onlySearch = 0;
+  // модели клавиатур и мышей, которые модель хотела поставить, а программа заменила: в тексте их быть не должно
+  // (было 25.12: в тексте Bloody B318 и P91S, а в карточках другие клавиатура и мышь)
+  const offered = new Map(), toksOf = n => (String(n).match(/[a-z]+-?\d+[a-z\d]*|\d+[a-z]+\d+[a-z\d]*/gi) || []).map(x => x.toLowerCase()).filter(x => x.length >= 3 && !/^(usb|bt|dpi|rgb|rj)/.test(x));
+  const alienItems = res => { const own = new Set((res.items || []).flatMap(x => toksOf(x.n))), said = new Set(toksOf(res.reply)), out = [];
+    for (const [k, n] of offered) if (!(res.items || []).some(x => x.k === k)) for (const t of toksOf(n)) if (said.has(t) && !own.has(t)) out.push(t.toUpperCase());
+    return [...new Set(out)]; };
+  const tidyItems = res => { const al = alienItems(res); if (!al.length) return res;
+    const keep = String(res.reply).split(/(?<=[.!?])\s+/).filter(q => { const s2 = new Set(toksOf(q)); return !al.some(a => s2.has(a.toLowerCase())); });
+    log.push('из текста убраны чужие товары: ' + al.join(', '));
+    return { ...res, reply: (keep.join(' ') + ((res.items || []).length ? ` Вместе со сборкой: ${res.items.map(x => `${x.n.slice(0, 60).trim()} — ${money(x.p)}`).join('; ')}. Всё вместе ${money((res.total || 0) + res.items.reduce((s2, x) => s2 + x.p, 0))}.` : '')).trim() }; };
   for (let turn = 0; turn < MAX_TURNS; turn++) {
     const { parts, usage } = await call(env, system, hist);
     tokens += usage?.totalTokenCount || usage?.total_tokens || 0; cached += usage?.cachedContentTokenCount || 0;
@@ -615,7 +640,9 @@ async function consult1(env, cat, messages, build) {
       }
       else if (name === 'auto_build') {
         // бюджет из запроса клиента: модель не должна сама урезать его (кроме «подешевле» и запаса на периферию до 15%)
-        if (!askB && prevB && periphKeep.length && periphCost && periphCost < prevB * 0.3 && (+args.budget || 0) <= prevB * 1.02 && (!(+args.budget) || +args.budget > prevB - periphCost)) { // бюджет назван раньше — деньги на мышь и клавиатуру всё равно оставляем
+        if (moreB && (+args.budget || 0) > moreB - (periphKeep.length ? periphCost : 0)) { // клиент добавил денег: клавиатура и мышь тоже входят в новую сумму
+          const pcB = moreB - (periphKeep.length ? periphCost : 0); log.push(`бюджет ${money(+args.budget)} → ${money(pcB)} (клиент добавил денег)`); args.budget = pcB;
+        } else if (!askB && prevB && periphKeep.length && periphCost && periphCost < prevB * 0.3 && (+args.budget || 0) <= prevB * 1.02 && (!(+args.budget) || +args.budget > prevB - periphCost)) { // бюджет назван раньше — деньги на мышь и клавиатуру всё равно оставляем
           log.push(`бюджет ${money(+args.budget || 0)} → ${money(prevB - periphCost)} (+ ${money(periphCost)} на периферию)`); args.budget = prevB - periphCost;
         } else if (askB && periphCost && periphCost < askB * 0.3) { // клиент просит ещё периферию — на неё ровно столько, сколько она стоит
           const pcB = askB - periphCost; if (+args.budget !== pcB) log.push(`бюджет ${money(+args.budget || 0)} → ${money(pcB)} (+ ${money(periphCost)} на периферию)`); args.budget = pcB;
@@ -623,7 +650,9 @@ async function consult1(env, cat, messages, build) {
         else if (!askB && !(+args.budget > 0) && prevB && !(PRICEQ.test(lastU) && (args.cpu_key || args.gpu_key))) { log.push(`бюджет 0 → ${money(prevB)} (назван раньше)`); args.budget = prevB; }
         // клиент новый бюджет не называл, а модель сама подняла его намного выше названного раньше (было 25.12: «бюджет 40 000» → «все новинки на высоких» → сборка за 129 550)
         else if (!askB && prevB && +args.budget > prevB * 1.1 && !args.gpu_key && !args.cpu_key && !/дорож|больше|мощн|сильн|увелич|добав|подним|не\s+важ|не\s+огранич|любой|без\s+(огранич|бюджет)|сколько\s+(стоит|будет|нужно|надо)/i.test(lastU)) { log.push(`бюджет ${money(+args.budget)} → ${money(prevB)} (назван раньше)`); args.budget = prevB; }
-        if (skipU.includes('gpu')) { delete args.gpu_key; if (args.profile === 'office') args.profile = 'gaming'; }
+        if (skipU.includes('gpu')) { delete args.gpu_key; if (args.profile === 'office') args.profile = 'gaming';
+          // своя видеокарта, а бюджет не назван — разумная сумма под её уровень, а не отказ за отказом
+          if (!(+args.budget > 0)) { const t = ownGpu ? ownGpu.tier : 5; args.budget = t >= 7 ? 65000 : t >= 5 ? 50000 : 40000; log.push(`бюджет не назван, своя видеокарта → ${money(args.budget)}`); } }
         if (!(+args.budget > 0) && args.cpu_key && !args.gpu_key && args.profile !== 'office') { // без бюджета программа поставила бы самую дорогую видеокарту
           text = 'Бюджет не назван, а видеокарта не закреплена — программа поставила бы самую дорогую. Передай gpu_key: видеокарту, которую назвал клиент, а если её нет в каталоге — ближайшую по уровню из search_parts (и скажи клиенту о замене). Либо спроси бюджет.'; log.push('подбор без бюджета и видеокарты — отклонён');
           results.push({ result: { name, id: p.call.id, text } }); continue;
@@ -660,6 +689,7 @@ async function consult1(env, cat, messages, build) {
         if (modernU && !args.cpu_key) log.push('процессор современный (просил клиент)');
         if (skipU.length) log.push('без: ' + skipU.join(', ') + ' (просил клиент)');
         const ao = { ...args, cpu_modern: modernU, skip: skipU, own_gpu: ownGpu, mb_key: args.mb_key && String(args.mb_key).trim(), gpu_new: wantNew, gpu_used: !wantNew, res: args.res && args.res !== 'fhd' ? args.res : resU || 'fhd', used_ok: allowUsed && !!args.used_ok, monitor: wantMon ? (resU === 'qhd' || resU === '4k' || (args.res && args.res !== 'fhd') ? 'qhd' : args.monitor === 'none' || !args.monitor ? (monHz > 144 ? 'fhd144' : /^(work|render3d)$/.test(args.profile || '') && +args.budget >= 150000 ? 'qhd' : 'fhd') : args.monitor) : 'none', /* игры в 2K/4K — монитор 2K (было 25.12: CS2 в 2K, полный комплект — монитор Full HD) */ monitor_hz: monHz, monitor_inch: monInch };
+        if (gameMon && ao.monitor === 'fhd') ao.monitor = 'fhd144';
         const aoKey = JSON.stringify(ao); // тот же подбор ещё раз ничего не изменит — просим показать результат (было: шесть одинаковых подборов подряд)
         if (aoKey === lastAuto && auto) { log.push('повтор подбора'); repeats++; results.push({ result: { name, id: p.call.id, text: `Это тот же подбор, результат не изменится: бюджет задаёт программа. Сейчас же вызови propose_build с этими ключами:\n${buildLines(auto.v.b)}\nИтого ${money(auto.r.total)}, ram_qty: ${auto.r.build.ram_qty}${auto.r.build.fan ? ', fan_qty: ' + auto.r.build.fan_qty : ''}.` } }); continue; }
         lastAuto = aoKey;
@@ -787,6 +817,7 @@ async function consult1(env, cat, messages, build) {
           const ek = (Array.isArray(args.extra_keys) ? args.extra_keys : []).map(k => String(k).trim()).filter(k => cat.ex && cat.ex.byK.has(k)).slice(0, 3);
           if (ek.length) { res.items = ek.map(k => { const x = cat.ex.byK.get(k); return { k, n: x.n, p: x.p, st: x.st, u: x.u, spec: x.g }; }); log.push('к сборке товары: ' + ek.length); }
           // клиент просил с компьютером клавиатуру/мышь/наушники…, а модель их не передала — программа сама ставит по одному товару каждого вида
+          for (const x of res.items || []) offered.set(x.k, x.n);
           const added = addPeriph(res, v.total, +args.budget || 0), swapped = fitExtras(res, v.total); if (swapped) added.splice(0, added.length, ...res.items);
           if (added.length && !periphNoted && !(caseSwap && !caseNoted)) {
             periphNoted = true; if (!fallback) fallback = res;
@@ -802,7 +833,7 @@ async function consult1(env, cat, messages, build) {
               results.push({ result: { name, id: p.call.id, text: `Клиент просил ${miss.join('; ')}. В каталоге есть подходящее: ${fix.join('; ')}. Вызови propose_build ещё раз с этой заменой и исправленным reply; если не помещается в бюджет — оставь как было и прямо скажи клиенту об отличии.` } }); continue; }
           }
           if (miss.length && !miss.every(m => m.match(/\d+/g).every(n => res.reply.includes(n)))) res.reply = tellMiss(res.reply, miss);
-          const rIssue = replyIssues(res.reply, { total: v.total, extra: (res.items || []).reduce((s2, x) => s2 + x.p, 0), b: v.b, budgets: [askB, prevB, +args.budget || 0, capB, gpuCap], cap: kyrgyz ? 0 : capB, gpuCap, cat, seen: seen + '\n' + userMsgs.join('\n'), client: userMsgs.join('\n'), gpuKnown: cat.gpuKnown || (cat.gpuKnown = new Set((cat.bySlot.gpu || []).flatMap(x => [...gpuModels(x.n)]))) });
+          const alien = alienItems(res), rIssue = alien.length ? `в тексте названы товары, которых клиент рядом не видит (${alien.join(', ')}). Рядом со сборкой: ${(res.items || []).map(x => `«${x.n.slice(0, 60)}» — ${money(x.p)}`).join('; ') || 'товаров нет'}; передай extra_keys=${JSON.stringify((res.items || []).map(x => x.k))} и называй только эти модели` : replyIssues(res.reply, { total: v.total, extra: (res.items || []).reduce((s2, x) => s2 + x.p, 0), b: v.b, budgets: [askB, prevB, +args.budget || 0, capB, gpuCap], cap: kyrgyz ? 0 : capB, gpuCap, cat, seen: seen + '\n' + userMsgs.join('\n'), client: userMsgs.join('\n'), gpuKnown: cat.gpuKnown || (cat.gpuKnown = new Set((cat.bySlot.gpu || []).flatMap(x => [...gpuModels(x.n)]))) });
           // корпус заменила программа — текст модели мог описывать старый корпус: один раз просим переписать ответ
           if (caseSwap && !caseNoted) {
             caseNoted = true; log.push('просим переписать текст под новый корпус'); if (!fallback) fallback = { ...res, reply: res.reply + ` Корпус взяли «${caseSwap.n.slice(0, 40)}» — он подходит этой видеокарте по размеру и обдуву.` };
@@ -814,7 +845,7 @@ async function consult1(env, cat, messages, build) {
           }
           if (rIssue && /больше бюджета клиента/.test(rIssue)) { const all = v.total + (res.items || []).reduce((s2, x) => s2 + x.p, 0); res.reply += ` Обратите внимание: ${res.items ? 'всё вместе' : 'сборка'} стоит ${money(all)} — это на ${money(all - capB)} больше вашего бюджета.`; }
           if (v.b.gpu && v.b.gpu.f.oldGpu) res.reply = res.reply.replace(/(^|[^а-яё])нов(?:ая|ую|ой|ые|ых)\s+(?=(?:видеокарт[а-яё]*\s+)?(?:nvidia\s+)?(?:geforce|rtx|gtx|radeon|rx)\b)/gi, '$1');
-          if (!v.warns.length || warned) return res;
+          if (!v.warns.length || warned) return tidyItems(res);
           warned = true; fallback = res; // один раз даём модели шанс убрать предупреждения
           text = 'Сборка совместима и в бюджете, но есть предупреждения:\n- ' + v.warns.join('\n- ') + '\nЕсли можешь устранить их в рамках бюджета — предложи исправленную сборку через propose_build. Если нет — вызови propose_build с той же сборкой ещё раз (в reply можно упомянуть предупреждение).';
           // блок питания впритык: сразу называем подходящий из каталога — иначе модель советует клиенту «рассмотреть БП 750 Вт» вместо того, чтобы поставить его
@@ -834,10 +865,13 @@ async function consult1(env, cat, messages, build) {
       results.push({ result: { name, id: p.call.id, text } });
     }
     for (const r of results) seen += '\n' + (r.result.text || '');
+    // долго ищет и ничего не показывает — подталкиваем к ответу (было 25.12: 12 поисков клавиатур подряд → «не получилось подобрать»)
+    onlySearch = calls.every(p => /^search_/.test(p.call.name)) ? onlySearch + 1 : 0;
+    if (results.length && (onlySearch >= 3 || (onlySearch && turn >= MAX_TURNS - 3))) { log.push('хватит искать'); results[results.length - 1].result.text += '\n[Служебное] Поиска достаточно. Сейчас же покажи клиенту лучшее из уже найденного: propose_build (ключи текущей сборки с нужными заменами + extra_keys) или show_items. Больше не ищи.'; }
     if (repeats >= 2) break; // ходит по кругу — показываем подобранное, не заставляем клиента ждать
     hist.push({ role: 'user', parts: results });
   }
-  if (fallback) return { ...fallback, tokens, cached, log };
+  if (fallback) return { ...tidyItems(fallback), tokens, cached, log };
   if (auto) { // модель запуталась в заменах — показываем сборку, которую подобрала программа
     try {
       const h2 = hist.slice(0, nClient).map(m => ({ role: m.role, parts: m.parts.map(p => ({ text: p.text })) }));
@@ -847,7 +881,7 @@ async function consult1(env, cat, messages, build) {
       const { parts } = await call(env, system, h2, true);
       const out = { ...auto.r.build }, reply = parts.map(p => p.text || '').join('').replace(/\*\*/g, '').trim();
       log.push('показан вариант auto_build');
-      const g = auto.v.b.gpu ? auto.v.b.gpu.x.n.replace(/^(видеокарта|vga( card)?)\s*/i, '').slice(0, 40) : 'встроенная графика';
+      const g = auto.v.b.gpu ? auto.v.b.gpu.x.n.replace(/^(видеокарта|vga( card)?)\s*/i, '').slice(0, 40) : skipU.includes('gpu') ? `под вашу видеокарту${ownGpu ? ' ' + ownGpu.n : ''} (она в сумму не входит)` : 'встроенная графика';
       const canned = `Подобрал сборку за ${money(auto.r.total)}: ${auto.v.b.cpu.x.n.replace(/^(процессор|cpu)\s*/i, '').slice(0, 40)}, ${g}.${auto.v.b.gpu ? ` Ориентировочно в ${RESL[auto.r.res] || 'Full HD'}: CS2 — в среднем около ${auto.r.fps.esports} fps (в напряжённые моменты ниже), тяжёлые игры — около ${auto.r.fps.aaa} fps на высоких.` : ''}`;
       const res = { reply: tellMiss(reply && reply.length > 40 && !/^[{\[]/.test(reply) ? reply : canned, specMiss(spec, auto.v.b)), build: out, total: auto.r.total, warns: auto.v.warns, tokens, cached, log };
       if (pres.items) res.items = pres.items;
@@ -857,5 +891,6 @@ async function consult1(env, cat, messages, build) {
     } catch (e) {}
   }
   if (near) return { ...near, tokens, cached, log };
+  if (exKeys.length) return { reply: 'Вот что есть в каталоге из подходящего. Скажите, какой вариант ближе, — пересоберу компьютер вместе с ним и назову общую сумму.', build: null, items: exKeys.slice(0, 3).map(k => { const x = cat.ex.byK.get(k); return { k, n: x.n, p: x.p, st: x.st, u: x.u, spec: x.g }; }), tokens, cached, log };
   return { reply: 'Не получилось быстро подобрать сборку под эти условия. Попробуйте уточнить задачу или бюджет — или напишите нам в WhatsApp, подберём вручную.', build: null, tokens, cached, log, last: last && last.v.errs };
 }
