@@ -35,13 +35,15 @@ export function cpuGame(f, name) {
 let KE = 1, KA = 1;
 const fpsE = (c, g) => Math.min(c * 55, g * KE * 75);  // CS2 / Valorant на низких-средних
 const fpsA = (c, g) => Math.min(c * 20, g * KA * 14);  // тяжёлые игры на высоких
+// монтажу видеокарта важна до известного предела — сначала процессор и 64 ГБ памяти, топовая карта только в самых дорогих сборках
+const workCap = B => B >= 300000 ? 9 : B >= 200000 ? 7.5 : 7;
 const PROFILES = {
   // выше ~360 fps в CS2 разница почти не ощущается; немного учитываем и другие игры — лишние деньги идут в видеокарту (было 25.12: 200 000 → б/у RTX 3080, 38 000 не потрачены)
   esports: { name: 'киберспорт (CS2, Valorant, Dota 2)', score: (c, g) => { const e = fpsE(c, g); return Math.min(e, 360) + Math.max(0, e - 360) * 0.15 + fpsA(c, g) * 0.3; } },
   aaa: { name: 'тяжёлые игры', score: (c, g) => fpsA(c, g) * 4 + fpsE(c, g) * 0.3 }, // + запас процессора: ровнее кадры и задел под апгрейд видеокарты
   // выше ~300 fps в CS2 прибавка почти не ощущается — не меняем на неё видеокарту (было: i9 + RTX 3070 вместо RTX 3080 за те же деньги)
   gaming: { name: 'игры вообще', score: (c, g) => { const e = fpsE(c, g); return Math.min(e, 300) / 2 + Math.max(0, e - 300) * 0.1 + fpsA(c, g) * 2; } },
-  work: { name: 'монтаж, стримы, работа', score: (c, g, t, B, cw) => (0.6 * cw + 0.4 * Math.min(g, B >= 200000 ? 8.5 : 7)) * 40 },
+  work: { name: 'монтаж, стримы, работа', score: (c, g, t, B, cw) => (0.6 * cw + 0.4 * Math.min(g, workCap(B))) * 40 },
   render3d: { name: '3D-моделирование и рендер', score: (c, g, t, B, cw) => (0.35 * cw + 0.65 * g) * 40 }, // Blender, 3ds Max: рендер и вьюпорт на видеокарте
   office: { name: 'офис, учёба', igpu: true, score: (c, g, t, B) => Math.min(c, 6) * 40 - 120 * t / B },
 };
@@ -202,17 +204,19 @@ export function autoBuild(cat, o) {
       // при разнице в производительности меньше 3% берём дешевле
       // бюджет не назван, но видеокарта задана клиентом — самая дешёвая сбалансированная сборка вокруг неё, а не самая дорогая
       const mk = () => ({ score, total, fpsE: Math.round(fpsE(cpuG, gT)), fpsA: Math.round(fpsA(cpuG, gT)), parts: { cpu, mb: plat.mb, ram: plat.ram.x, gpu, ssd: plat.ssd, cooler: cool, psu, case: cset.case }, cset, ramQ: plat.ram.q });
-      if (B && gpu && (pro || o.profile === 'esports')) cands.push({ ...mk(), pow: pro ? gS : fpsA(cpuG, gT) });
-      if (B === 0 && o.gpu_key ? (!best || total < best.total) : (!best || score > best.score * 1.03 || (score >= best.score * 0.97 && total < best.total)))
-        best = { ...mk(), pow: pro ? gS : fpsA(cpuG, gT) };
+      if (!(B === 0 && o.gpu_key)) { cands.push({ ...mk(), cw: cpuW, pow: prof === PROFILES.work ? Math.min(gS, workCap(left)) : pro ? gS : fpsA(cpuG, gT) }); continue; }
+      if (!best || total < best.total) best = mk();
     }
   }
+  // самая сильная сборка, а из почти равных ей (в пределах 3%) — самая дешёвая. Раньше сравнивали по очереди, и ответ зависел от порядка деталей в каталоге
+  if (cands.length) { const mx = Math.max(...cands.map(x => x.score)); for (const x of cands) if (x.score >= mx * 0.97 && (!best || x.total < best.total)) best = x; }
   if (!best) return { ok: false, min: isFinite(cheapestTotal) ? cheapestTotal + (mon ? mon.p : 0) : 0 };
   // киберспорт: заметная часть бюджета осталась — среди сборок почти того же уровня в CS2 берём ту, что сильнее в остальных играх,
   // а при близкой силе — с новой видеокартой (было 25.12: CS2 за 200 000 → 161 980 с б/у RTX 3080 при новых RTX 5070 в каталоге)
-  if (cands.length && left - best.total > Math.max(5000, left * 0.06)) {
+  const pro0 = prof === PROFILES.work || prof === PROFILES.render3d;
+  if (B && best.parts.gpu && !prof.igpu && left - best.total > Math.max(5000, left * 0.06)) {
     const usedG = x => !!(x.parts.gpu.f.used || x.parts.gpu.f.oldGpu);
-    const pool = cands.filter(x => x.total <= left && x.score >= best.score * 0.95);
+    const pool = cands.filter(x => x.parts.gpu && x.total <= left && x.score >= best.score * 0.95 && (!pro0 || x.cw >= best.cw * 0.97)); // монтаж и 3D — не за счёт процессора
     let top = pool.reduce((a, x) => !a || x.pow > a.pow || (x.pow === a.pow && x.score > a.score) ? x : a, null);
     if (top && usedG(top) && left >= 100000) { const nw = pool.filter(x => !usedG(x) && x.pow >= top.pow * 0.92).sort((a, b) => b.pow - a.pow || b.score - a.score)[0]; if (nw) top = nw; }
     if (top && (top.pow > best.pow * 1.05 || (left >= 100000 && best.parts.gpu && usedG(best) && !usedG(top) && top.pow >= best.pow * 0.97))) best = top; // заметно сильнее, а не +1 fps за лишние тысячи
