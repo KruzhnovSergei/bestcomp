@@ -433,6 +433,10 @@ async function consult0(env, cat, messages, build) {
 const MONRE = /монитор|monitor|экран|дисплей/i;
 const clauses = t => String(t).split(/[,.;!?\n]+|\s(?:но|а)\s/i);
 const NEG = /(^|[^а-яё])(без|кроме|убер|убра|не\s*нуж|не\s*над)/i;
+// «без монитора, клавиатуры и мыши» — одно перечисление, запятая его не рвёт
+const clausesP = t => clauses(String(t).replace(/(без\s+[а-яё]+),\s*(?=(клавиатуры|клавы|мыши|мышки|наушников|колонок|коврика)(?![а-яё]))/gi, '$1 '));
+// «без монитора с клавиатурой и мышкой» — отказ только от монитора, а «без монитора и клавиатуры» — от всего
+const negP = c => NEG.test(c.replace(/((без|кроме)\s+монитор[а-яё]*|монитор[а-яё]*\s+не\s*(нуж|над)[а-яё]*|не\s*(нуж|над)[а-яё]*\s+монитор[а-яё]*)(?!\s*(и|или|ни)\s+(?!с\s)|\s+(клав|мыш|наушник|колонк|перифер)|[а-яё])/gi, ' '));
 // последнее упоминание решает: «без монитора», «монитор не нужен», «монитор есть» — значит, не нужен
 export const monWish = t => { let w = null; for (const c of clauses(t)) if (MONRE.test(c)) w = !(NEG.test(c) || /(монитор|экран|дисплей)[а-яё]*\s+(у\s+меня\s+)?(уже\s+)?(есть|име[её]тся|свой)|(есть|свой)\s+(уже\s+)?(монитор|экран|дисплей)/i.test(c) && !/\?/.test(t)); return w; };
 const FULLSET = /(?:полн[а-яё]*|толук)\s+(комплек|сетап|набор)|(комплек|сетап)[а-яё]*\s+полн|вс[её]\s+в\s+комплек/i;
@@ -509,14 +513,16 @@ async function consult1(env, cat, messages, build) {
   const gpuCap = (() => { for (const t of [...userMsgs].reverse()) { const m = t.match(/(?:видео\s?карт|видюх|карт)[а-яё]*\s+(?:[а-яё]+\s+)?(?:за|до|около|примерно|в районе)\s*(\d{1,3}(?:[\s\u00a0]\d{3})+|\d{2,6})\s*(к(?![а-яё])|тыс)?/i); if (m) { let v = +m[1].replace(/\D/g, ''); if (v < 1000 && m[2]) v *= 1000; if (v >= 5000) return v; } } return 0; })();
   const kyrgyz = /[өүң]/i.test(userMsgs[userMsgs.length - 1] || '') || ((userMsgs[userMsgs.length - 1] || '').match(/(^|[^а-яё])(керек|канча|барбы|болобу|жакшы|оюн|учун|кандай|минге|сатып|алайын|болот|бар бекен|рахмат)(?![а-яё])/gi) || []).length >= 2;
   if (kyrgyz) hist[hist.length - 1].parts[0].text += '\n[Клиент пишет по-киргизски — весь ответ (reply) пиши по-киргизски]';
-  const wantPeriph = userMsgs.some(t => /клавиатур|мыш|наушник|гарнитур|колонк|коврик|периферi?/i.test(t));
   // какую периферию просил клиент и сколько на неё оставить из бюджета (по ценам каталога)
   const PERIPH = { keyboard: /клавиатур|(^|[^а-яё])клав(а|у|ой|е|ы|ишк[а-яё]*)?([^а-яё]|$)/i, mouse: /мыш/i, headset: /наушник|гарнитур/i, speakers: /колонк|акустик/i, pad: /коврик/i };
-  const periphKinds = Object.keys(PERIPH).filter(k => userMsgs.some(t => PERIPH[k].test(t)));
+  // «без клавиатуры», «мышь не нужна» в последнем упоминании — деньги на это из бюджета не откладываем
+  const periphOff = re => { let last = ''; for (const t of userMsgs) if (re.test(t)) last = t; const c = last ? clausesP(last).filter(x => re.test(x)) : []; return c.length > 0 && c.every(negP); };
+  const periphKinds = Object.keys(PERIPH).filter(k => userMsgs.some(t => PERIPH[k].test(t)) && !periphOff(PERIPH[k]));
+  const wantPeriph = periphKinds.length > 0 || (userMsgs.some(t => /перифер/i.test(t)) && !periphOff(/перифер/i));
   // периферия, которую клиент просил вместе с компьютером (а не отдельно) и потом не отменил — программа не даёт ей потеряться на следующих шагах
   // (было: «сетап за 60к с монитором, мышкой и клавой» → на следующем шаге «можешь б/у взять» мышь и клавиатура пропали, а текст называл выдуманные модели)
   const periphKeep = Object.keys(PERIPH).filter(k => { let last = ''; for (const t of userMsgs) if (PERIPH[k].test(t)) last = t;
-    return last && !clauses(last).some(c => PERIPH[k].test(c) && NEG.test(c)) && userMsgs.some(t => PERIPH[k].test(t) && /(^|[^а-яёa-z])(пк|pc|компьютер|комп|системник|сборк|сетап|комплект|бюджет)|\d\s*(к|тыс|сом)/i.test(t)); });
+    return last && !clausesP(last).some(c => PERIPH[k].test(c) && negP(c)) && userMsgs.some(t => PERIPH[k].test(t) && /(^|[^а-яёa-z])(пк|pc|компьютер|комп|системник|сборк|сетап|комплект|бюджет)|\d\s*(к|тыс|сом)/i.test(t)); });
   const addPeriph = (res, total, budget) => {
     if (!periphKeep.length || !cat.ex) return [];
     const have = (res.items || []).map(x => x.k), lim = askB || prevB || budget, added = [];
