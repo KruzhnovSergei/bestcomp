@@ -228,6 +228,8 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 36px;justify-content:space-bet
 .build .st1{animation-name:a1}.build .st2{animation-name:a2}.build .st3{animation-name:a3}.build .st4{animation-name:a4}.build .st5{animation-name:a5}
 .build .st6{animation-name:a6}.build .st7{animation-name:a7}.build .st8{animation-name:a8}.build .st9{animation-name:a9}.build .st10{animation-name:a10}
 .anim~.plate{bottom:-16px}
+.shot.d3>svg{display:none}@media (max-width:640px){.shot.d3{aspect-ratio:1/1.14}}
+.pc3d-cap{position:absolute;left:14px;top:14px;z-index:2;padding:7px 12px;border-radius:var(--r);background:color-mix(in srgb,var(--bg) 78%,transparent);color:var(--text);font:600 14px 'Exo 2',sans-serif;pointer-events:none}.pc3d-cap i{font:700 12px 'JetBrains Mono',monospace;color:var(--a2);margin-right:8px}.pc3d-cap.in{animation:capin .35s ease-out}@keyframes capin{from{opacity:.2;transform:translateY(6px)}}
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes a6{0%,2%{opacity:0;transform:translateY(50px)}8%,92%{opacity:1;transform:none}100%{opacity:0}}
 @keyframes a1{0%,8%{opacity:0;transform:translateX(-70px)}15%,92%{opacity:1;transform:none}100%{opacity:0}}
@@ -303,6 +305,7 @@ header.top:not(.open) nav.nav a:nth-child(n+4){display:none}
     <button class="tb bgb" type="button" data-bg="space">Космос</button>
     <button class="tb bgb" type="button" data-bg="tanks">Танки</button>
     <div class="sp-h">Анимация</div>
+    <button class="tb anb" type="button" data-an="5">3D-сборка</button>
     <button class="tb anb" type="button" data-an="1">Корпус</button>
     <button class="tb anb" type="button" data-an="2">Аквариум</button>
     <button class="tb anb" type="button" data-an="3">Белый мини</button>
@@ -506,13 +509,16 @@ header.top:not(.open) nav.nav a:nth-child(n+4){display:none}
   const markBg=g=>document.querySelectorAll('.bgb').forEach(b=>b.setAttribute('aria-pressed',b.dataset.bg===g));
   document.querySelectorAll('.bgb').forEach(b=>b.onclick=()=>{const g=b.dataset.bg;document.documentElement.dataset.bg=g;try{localStorage.setItem('bc_bg',g)}catch(e){}markBg(g)});
   markBg(document.documentElement.dataset.bg||'circuit');
-  // вариант анимации сборки: 1 — встроенный, 2–4 — подгружаются из hero/anim-N.svg
-  const shotEl=document.getElementById('shot'),anim1=shotEl&&shotEl.innerHTML,ANIM={};
+  // вариант анимации сборки: 1 — встроенный, 2–4 — подгружаются из hero/anim-N.svg, 5 — 3D (hero/pc3d.js, исходник build/hero3d)
+  const shotEl=document.getElementById('shot'),anim1=shotEl&&shotEl.innerHTML,ANIM={};let an3=null,anN='1';
   const setAnim=n=>{n=String(n||'1');document.querySelectorAll('.anb').forEach(b=>b.setAttribute('aria-pressed',b.dataset.an===n));if(!shotEl)return;
+    anN=n;if(an3){an3.stop();an3=null;shotEl.innerHTML=anim1}
+    if(n==='5'){const back=()=>{an3=null;shotEl.classList.remove('d3');if(anN==='5')shotEl.innerHTML=anim1};import('/hero/pc3d.js?v=1').then(m=>{if(anN!=='5'||an3)return;an3=m.mount(shotEl,{fail:back});shotEl.classList.add('d3')}).catch(e=>{console.warn('3D',e);shotEl.querySelectorAll('.pc3d,.pc3d-cap').forEach(x=>x.remove());back()});return}
+    shotEl.classList.remove('d3');
     if(n==='1'){shotEl.innerHTML=anim1;return}
-    (ANIM[n]||(ANIM[n]=fetch('hero/anim-'+n+'.svg?v=1').then(r=>r.ok?r.text():Promise.reject()))).then(t=>{const keep=[...shotEl.children].filter(e=>e.tagName.toLowerCase()!=='svg');shotEl.innerHTML=t;keep.forEach(e=>shotEl.appendChild(e))}).catch(()=>{shotEl.innerHTML=anim1})};
+    (ANIM[n]||(ANIM[n]=fetch('hero/anim-'+n+'.svg?v=1').then(r=>r.ok?r.text():Promise.reject()))).then(t=>{if(anN!==n)return;const keep=[...shotEl.children].filter(e=>e.tagName.toLowerCase()!=='svg');shotEl.innerHTML=t;keep.forEach(e=>shotEl.appendChild(e))}).catch(()=>{shotEl.innerHTML=anim1})};
   document.querySelectorAll('.anb').forEach(b=>b.onclick=()=>{try{localStorage.setItem('bc_an',b.dataset.an)}catch(e){}setAnim(b.dataset.an)});
-  {let a0='1';try{a0=localStorage.getItem('bc_an')||'1'}catch(e){}setAnim(a0)}
+  {let a0='1';try{a0=(location.search.match(/[?&]an=([1-5])/)||[])[1]||localStorage.getItem('bc_an')||'1'}catch(e){}if(a0==='5'&&document.readyState!=='complete')addEventListener('load',()=>setTimeout(()=>{if(!an3&&anN==='1')setAnim('5')},300));else setAnim(a0);if(a0==='5')document.querySelectorAll('.anb').forEach(b=>b.setAttribute('aria-pressed',b.dataset.an==='5'))}
   const sp=document.querySelector('.sidepick'),spT=sp.querySelector('.sp-tab');
   spT.onclick=e=>{e.stopPropagation();spT.setAttribute('aria-expanded',sp.classList.toggle('open'))};
   document.addEventListener('click',e=>{if(!sp.contains(e.target)){sp.classList.remove('open');spT.setAttribute('aria-expanded','false')}});
