@@ -384,7 +384,8 @@
     const cpu = b.cpu ? b.cpu.f.w : 120, gpu = b.gpu ? b.gpu.f.w : 0;
     const load = cpu + gpu + 60 + (b.hdd ? 10 : 0); // плата, память, диски, вентиляторы
     const rec = Math.ceil(load * 1.35 / 50) * 50; // запас ~35%, округление до 50 Вт
-    return { load, rec: Math.max(rec, 400) };
+    // RTX 3080 и мощнее (от 320 Вт) — не меньше 750 Вт, как советует Nvidia: у таких карт бывают резкие скачки (решение владельца 25.12.2026)
+    return { load, rec: Math.max(rec, gpu >= 320 ? 750 : 400) };
   }
 
   // проверка всей сборки: список {lvl:'err'|'warn'|'info', t:'текст'}
