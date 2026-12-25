@@ -448,7 +448,7 @@ export function skipWish(texts) {
     const wins = [...t.matchAll(new RegExp(`без\\s+(${W}(?:\\s+${W})?(?:\\s*(?:,|и)\\s*(?:без\\s+)?${W}(?:\\s+${W})?){0,4})`, 'g'))].map(m => m[1]);
     for (const [id, re] of SKIPW) {
       const R = re.source, hit = wins.some(w => re.test(w) && !(id === 'ssd' && /жёстк|жестк|hdd/.test(w) && !/ssd|ссд|накопит|дисков/.test(w)) && !(id === 'cooler' && /в\s+комплект|бокс|box/.test(t)) && !(id === 'case' && /бел|чёрн|черн|цвет|стекл|rgb|подсвет|дорог|дешёв|дешев/.test(w)));
-      if (hit || new RegExp(`(${R})[а-яё]*\\s+(у\\s+меня\\s+)?(уже\\s+)?(есть|имеется|сво[йяиёе]|мой|моя|мои)(?![а-яё])`).test(t) || new RegExp(`(сво[йяиёе][а-яё]*|мой|моя|мои)\\s+(${R})`).test(t)) out.add(id);
+      if (hit || (!/\?/.test(t) && new RegExp(`(${R})[а-яё]*(?:\\s*(?:,|и)\\s*[а-яёa-z]+(?:\\s+[а-яё]+)?){0,3}\\s+(у\\s+меня\\s+)?(уже\\s+)?(есть|имеется|сво[йяиёе]|мой|моя|мои)(?![а-яё])(?!\\s+(в\\s+)?наличи)`).test(t)) || new RegExp(`(сво[йяиёе][а-яё]*|мой|моя|мои)\\s+(${R})`).test(t)) out.add(id);
     }
   }
   return [...out];
