@@ -406,9 +406,17 @@ export function noPromises(reply, names = '') {
   const rest = keep.join(' '), add = [test && !/провер(яем|яют|яются|яется)/i.test(rest) ? 'Б/у видеокарты мы проверяем перед продажей.' : '',
     war && !/гаранти/i.test(rest) ? `Гарантия на новые видеокарты — 1 год, на б/у — от 1 месяца. По остальным деталям срок подскажет менеджер ${WA}.` : ''].filter(x => x);
   return keep.concat(add).join(' ').trim(); }
+// клавиатура, мышь и т.п., показанные вместе с последней сборкой: сайт присылает их ключи (ex), сумма всегда называется вместе с ними
+// (было 26.12: комплект 88 190 сом, а на вопрос о рассрочке — «итого 85 430», без клавиатуры и мыши)
+export function shownKit(cat, messages, build) {
+  if (!build || !cat.ex) return null; const m = [...messages].reverse().find(x => x.role === 'assistant' && Array.isArray(x.ex)); if (!m) return null;
+  const items = m.ex.slice(0, 3).map(k => cat.ex.byK.get(String(k))).filter(Boolean); if (!items.length) return null;
+  const total = validate(cat, { ...build, budget: 0 }).total; return total ? { items, total, all: total + items.reduce((s, x) => s + x.p, 0) } : null; }
 export async function consult(env, cat, messages, build) {
   const out = await consult0(env, cat, messages, build);
   if (out && out.reply) { const nm = Object.values(out.build || {}).map(k => (cat.byK.get(k) || {}).n || '').join(' ') + (out.items || []).map(x => x.n).join(' '), r = noPromises(out.reply, nm); if (r !== out.reply) { out.reply = r; (out.log = out.log || []).push('убраны обещания про проверку или гарантию'); } }
+  { const kit = out && out.reply && !out.build && !out.items && !out.laptops && shownKit(cat, messages, build), nums = kit ? String(out.reply).replace(/(\d)[\s\u00a0\u202f](?=\d{3}(?!\d))/g, '$1') : '';
+    if (kit && nums.includes(String(kit.total)) && !nums.includes(String(kit.all))) { out.reply = `${String(out.reply).trim()} Вместе с показанными товарами (${kit.items.map(x => x.n.slice(0, 40).trim()).join('; ')}) — ${money(kit.all)}.`; (out.log = out.log || []).push('дописана сумма вместе с товарами'); } }
   // клиент покупает не всё — в ответе прямо сказано, чего в сборке нет
   { const sk = skipWish(userWishes(messages)).filter(id => out && out.build && !out.build[id] && !(id === 'gpu' && /видеокарт[^.]{0,60}(не\s+вход|не\s+включ|у\s+вас)|(ваш|сво)[а-яё]*\s+(видеокарт|rtx|gtx|rx)/i.test(out.reply || '')));
     const SKN = { ssd: 'SSD', psu: 'блок питания', ram: 'оперативная память', case: 'корпус', cooler: 'кулер', gpu: 'видеокарта' };
@@ -518,6 +526,7 @@ async function consult1(env, cat, messages, build) {
   const system = systemText(cat); // без меняющихся данных — так Google кэширует его, и запросы дешевле
   const hist = messages.slice(-14).map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: String(m.text || '').replace(/\*\*/g, '').slice(0, 1500) }] }));
   hist[hist.length - 1].parts[0].text += `\n\n[Сейчас в конфигураторе у клиента: ${cur ? '\n' + cur : 'пусто'}]`;
+  { const kit = shownKit(cat, messages, build); if (kit) hist[hist.length - 1].parts[0].text += `\n[Вместе со сборкой клиенту показаны: ${kit.items.map(x => `${x.n.slice(0, 60)} [${x.k}] — ${money(x.p)}`).join('; ')}. Всё вместе ${money(kit.all)} — когда говоришь об общей сумме, называй её]`; }
   // «без б/у» раньше само включало б/у (в нём есть «бу») — теперь решает последнее сказанное клиентом про б/у или новизну
   const { allowUsed, wantNew } = usedWish(messages.filter(m => m.role !== 'assistant').map(m => String(m.text || '')));
   let warned = false, fallback = null, near = null, auto = null, searches = 0, nudged = false, nbKeys = [], exKeys = [], pcNudged = false, replyFixed = 0, overNoted = false, turnBudget = 0, seen = ''; let caseSwap = null, caseNoted = false, periphNoted = false;

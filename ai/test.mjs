@@ -34,6 +34,6 @@ for (const d of DIALOGS) {
       for (const [id, k] of Object.entries(out.build)) if (!/_qty$/.test(id)) { const x = cat.byK.get(k); console.log(`  ${id}: ${x.n.slice(0, 80)} — ${NF.format(x.p)}${out.build[id + '_qty'] > 1 ? ' ×' + out.build[id + '_qty'] : ''}${x.st ? '' : ' (под заказ)'}`); }
       console.log('  ИТОГО:', NF.format(out.total), 'сом', out.warns.length ? '| ' + out.warns.join(' / ') : '');
     }
-    msgs.push({ role: 'assistant', text: out.reply });
+    msgs.push({ role: 'assistant', text: out.reply, ...(out.build ? { ex: (out.items || []).map(x => x.k) } : {}) });
   }
 }
