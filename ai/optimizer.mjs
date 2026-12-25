@@ -79,6 +79,7 @@ export function caseSet(cat, o) {
 }
 
 export function autoBuild(cat, o) {
+  const SK0 = new Set(o.skip || []);
   const prof = PROFILES[o.profile] || PROFILES.gaming;
   // разрешение: в 2K и 4K та же видеокарта даёт меньше кадров — упор смещается в неё, подбор берёт видеокарту сильнее
   const hiRes = o.res === 'qhd' || o.res === '4k';
@@ -96,6 +97,8 @@ export function autoBuild(cat, o) {
     // разрешение и частота — из характеристик, а если их нет — из названия («27" 2K 300hz»)
     const qhdOf = x => /2560|1440|2k|qhd/i.test(x.f.res || '') || (!x.f.res && /2560|1440|(^|[^\d])2k([^a-z]|$)|qhd/i.test(x.n)), hzOf = x => x.f.hz || +((x.n.match(/(\d{2,3})\s*hz/i) || [])[1] || 0);
     mon = cheapest(S('mon'), x => x.f.inch >= inch - 0.5 && (m === 'qhd' ? qhdOf(x) && !/3840|4k|uhd/i.test(x.f.res || x.n) : (/1920|fhd/i.test(x.f.res || '') || !x.f.res) && !qhdOf(x)) && (m === 'fhd144' ? hzOf(x) >= 144 : m === 'qhd' ? hzOf(x) >= 120 : true) && (!hz || hzOf(x) >= hz))
+      // нужной частоты в Full HD нет — Full HD с самой высокой частотой, а не 2K (было 25.12: «монитор 200–300 Гц» для CS2 → 2K 300 Гц при оценке FPS в Full HD)
+      || (hz && m !== 'qhd' ? (() => { const L = S('mon').filter(x => x.f.inch >= inch - 0.5 && !qhdOf(x) && !/3840|4k|uhd/i.test(x.f.res || x.n)); const top = Math.max(0, ...L.map(hzOf)); return top >= 144 ? cheapest(L, x => hzOf(x) === top) : null; })() : null)
       || (hz ? cheapest(S('mon'), x => x.f.inch >= inch - 0.5 && hzOf(x) >= hz) : null);
     // 2K-монитора нет в каталоге — хотя бы игровой Full HD, а не сборка без монитора
     if (!mon && m === 'qhd') mon = cheapest(S('mon'), x => x.f.inch >= inch - 0.5 && hzOf(x) >= 144) || cheapest(S('mon'), x => x.f.inch >= inch - 0.5);
@@ -135,9 +138,9 @@ export function autoBuild(cat, o) {
   const uniq = (list, key) => { const m = new Map(); for (const x of list) { const k = key(x), c = m.get(k); if (!c || val(x) < val(c)) m.set(k, x); } return [...m.values()]; };
   let cpus = uniq(S('cpu'), x => x.f.md ? `${x.f.md.line}${x.f.md.num}${x.f.md.sfx}|${x.f.needCooler}` : x.n);
   if (o.cpu_brand === 'intel' || o.cpu_brand === 'amd') cpus = cpus.filter(x => (x.f.md && x.f.md.brand) === o.cpu_brand || (!x.f.md && o.cpu_brand === 'intel' && /intel|xeon/i.test(x.n)));
-  if (prof.igpu) cpus = cpus.filter(x => x.f.igpu === true);
+  if (prof.igpu && !SK0.has('gpu')) cpus = cpus.filter(x => x.f.igpu === true);
   // клиент просит новую видеокарту — без старых поколений (у поставщиков это почти всегда б/у без пометки)
-  let gpus = prof.igpu || o.gpu === 'none' ? [] : uniq(S('gpu').filter(x => !(o.gpu_new && x.f.oldGpu)), x => x.f.chip + '|' + ((C.low(x.n).match(/(\d{1,2})\s?gb/) || [])[1] || ''));
+  let gpus = prof.igpu || o.gpu === 'none' || SK0.has('gpu') ? [] : uniq(S('gpu').filter(x => !(o.gpu_new && x.f.oldGpu)), x => x.f.chip + '|' + ((C.low(x.n).match(/(\d{1,2})\s?gb/) || [])[1] || ''));
   // клиент назвал конкретные детали — подбираем остальное вокруг них
   if (o.cpu_key) { const c = S('cpu').filter(x => x.k === o.cpu_key); if (c.length) cpus = c; }
   let gpuFixed = false; // видеокарту назвал клиент: без неё (на встроенной графике) не собираем — иначе «RTX 3070 за 85 000» молча превращалась в ПК без видеокарты
@@ -171,10 +174,10 @@ export function autoBuild(cat, o) {
       cool = cheapest(coolers, x => !C.blocks('cooler', x.f, { cpu: { f: cf } }) && (x.f.tdp ? x.f.tdp >= cf.w * 0.75 : cf.w <= 90));
       if (!cool) continue;
     }
-    const opts = gpus.slice(); if (cf.igpu === true && !gpuFixed) opts.push(null);
+    const opts = gpus.slice(); if ((cf.igpu === true || SK.has('gpu')) && !gpuFixed) opts.push(null);
     for (const gpu of opts) {
       const b = { cpu: { f: cf }, gpu: gpu ? { f: gpu.f } : null };
-      const need = C.powerNeed(b), psu = SK.has('psu') ? null : psuFor(need.rec, gpu && gpu.f.w >= 150); if (!psu && !SK.has('psu')) continue;
+      const need = C.powerNeed(SK.has('gpu') ? { ...b, gpu: { f: { w: 220 } } } : b), psu = SK.has('psu') ? null : psuFor(Math.max(need.rec, SK.has('gpu') ? 550 : 0), gpu && gpu.f.w >= 150); // своя видеокарта клиента — БП с запасом под неё if (!psu && !SK.has('psu')) continue;
       const base0 = cpu.p + plat.mb.p + (plat.ram.x ? plat.ram.x.p * plat.ram.q : 0) + (plat.ssd ? plat.ssd.p : 0) + (cool ? cool.p : 0) + (gpu ? gpu.p : 0) + (psu ? psu.p : 0);
       let cset = SK.has('case') ? NOSET : setFor(plat.mb.f.ff, gpu, cool); // не хватает немного — вентиляторов поменьше, но хотя бы один (решение владельца 25.12.2026), чем терять видеокарту классом выше
       if (!SK.has('case') && gpu && B && (!cset || base0 + cset.p > left)) cset = setFor(plat.mb.f.ff, gpu, cool, 0, argbOf(gpu) ? 2 : 1) || cset;
@@ -215,10 +218,12 @@ export function autoBuild(cat, o) {
     if (P.cooler && slack >= 1500) swap('cooler', cheapest(coolers, x => !C.blocks('cooler', x.f, { cpu: { f: cf } }) && x.f.tdp >= Math.max(150, cf.w * 1.1) && (!P.case || fits(P.case.f, null, x.f)) && x.p - P.cooler.p <= slack * 0.3 && x.p > P.cooler.p));
     // дорогая игровая сборка, а 16 ГБ памяти и остаток бюджета — добираем до 32 ГБ (двумя планками), если хватает остатка
     // (было: Cyberpunk в 2K за 150 000 — сборка 129 590 с 16 ГБ, 20 000 не потрачены)
-    if (P.ram && left >= 100000 && /^(gaming|aaa|render3d|esports)$/.test(o.profile || 'gaming') && !(+o.ram_gb) && (P.ram.f.gb || 0) * best.ramQ < 32) {
+    // монтаж и 3D от 150 000 — 64 ГБ, если остаются деньги (было 25.12: 3D за 160 000 — 134 840, 25 000 не потрачены)
+    const ramT = /^(work|render3d)$/.test(o.profile || '') && left >= 150000 ? 64 : 32;
+    if (P.ram && left >= 100000 && /^(gaming|aaa|render3d|esports|work)$/.test(o.profile || 'gaming') && !(+o.ram_gb) && (P.ram.f.gb || 0) * best.ramQ < ramT) {
       const pl = /^AM/i.test(P.mb.f.socket || '') ? 'amd' : 'intel'; let r32 = null;
       for (const x of S('ram')) { const f = x.f; if (f.ddr !== P.mb.f.ddr || (+o.ram_mhz && f.mhz < +o.ram_mhz) || (f.only && f.only !== pl) || (o.ram_ddr && f.ddr !== o.ram_ddr)) continue;
-        const q = f.sticks >= 2 && f.gb >= 32 ? 1 : f.sticks === 1 && f.gb * 2 >= 32 ? 2 : 0; if (!q || (P.mb.f.ramSlots && f.sticks * q > P.mb.f.ramSlots)) continue;
+        const q = f.sticks >= 2 && f.gb >= ramT ? 1 : f.sticks === 1 && f.gb * 2 >= ramT ? 2 : 0; if (!q || (P.mb.f.ramSlots && f.sticks * q > P.mb.f.ramSlots)) continue;
         const cost = x.p * q; if (!r32 || cost < r32.cost) r32 = { x, q, cost }; }
       const d = r32 ? r32.cost - P.ram.p * best.ramQ : Infinity;
       if (d > 0 && d <= slack) { slack -= d; best.total += d; P.ram = r32.x; best.ramQ = r32.q; }

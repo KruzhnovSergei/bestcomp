@@ -137,7 +137,7 @@ export function validate(cat, a, opt = {}) {
   const errs = [...bad], warns = [];
   if (!opt.allowUsed) for (const id of SLOT_IDS) if (b[id] && b[id].f.used && !(id === 'gpu' && opt.gpuUsed)) errs.push(`${SLOT_NAME[id]}: «${b[id].x.n}» — б/у, а клиент не просил б/у. Возьми новую.`);
   if (opt.wantNew && b.gpu && b.gpu.f.oldGpu) errs.push(`Видеокарта «${b.gpu.x.n.slice(0, 60)}» — старое поколение: новые такие давно не выпускаются, у поставщиков это почти всегда б/у без пометки. Клиент просит новую — возьми видеокарту актуального поколения (вызови auto_build заново: программа уже не поставит старые).`);
-  for (const c of C.check(b)) (c.lvl === 'err' ? errs : c.lvl === 'warn' ? warns : []).push(c.t);
+  for (const c of C.check(b)) if (!((opt.skip || []).includes('gpu') && /встроенн[а-яё]* график|видеокарт/i.test(c.t))) (c.lvl === 'err' ? errs : c.lvl === 'warn' ? warns : []).push(c.t); // своя видеокарта клиента
   for (const id of C.required(b)) if (!b[id] && !(opt.skip || []).includes(id)) errs.push(`Не выбрано: ${SLOT_NAME[id]}`);
   // карта или кулер не входят в корпус по размеру — такую сборку не показываем, сразу называем подходящий корпус
   if (b.case && ((b.gpu && b.case.f.vga && b.gpu.f.len > b.case.f.vga) || (b.cooler && !fits(b.case.f, null, b.cooler.f)))) { const n = caseSet(cat, { ff: b.mb && b.mb.f.ff, gpu: b.gpu && b.gpu.f, cool: b.cooler && b.cooler.f });
@@ -390,7 +390,7 @@ export async function consult(env, cat, messages, build) {
   const out = await consult0(env, cat, messages, build);
   // клиент покупает не всё — в ответе прямо сказано, чего в сборке нет
   { const sk = skipWish(userWishes(messages)).filter(id => out && out.build && !out.build[id]);
-    const SKN = { ssd: 'SSD', psu: 'блок питания', ram: 'оперативная память', case: 'корпус', cooler: 'кулер' };
+    const SKN = { ssd: 'SSD', psu: 'блок питания', ram: 'оперативная память', case: 'корпус', cooler: 'кулер', gpu: 'видеокарта' };
     if (sk.length && !/не\s+вход|без\s+(ssd|бп|блок|оператив|озу|памят|корпус|кулер|диск)|у\s+вас\s+сво/i.test(out.reply || '')) {
       out.reply = `${String(out.reply || '').trim()} В сборку не входят: ${sk.map(id => SKN[id]).join(', ')} — как вы просили; сумма только за показанные детали.`; (out.log = out.log || []).push('дописано: без ' + sk.join(', ')); } }
   const g = out && out.build && out.build.gpu && cat.byK.get(out.build.gpu);
@@ -439,7 +439,7 @@ const FULLSET = /(?:полн[а-яё]*|толук)\s+(комплек|сетап|
 // клиент покупает не всё: «без дисков, без БП, без ОЗУ», «блок питания у меня есть» — эти детали не подбираем
 // (было 25.12: «i5-12400F и RTX 2060 Super без дисков без ссд без БП и без ОЗУ» → полная сборка со всем этим)
 const SKIPW = [['ssd', /ssd|ссд|накопител|диск(ов|а|и)?(?![а-яё])/], ['psu', /бп(?![а-яё])|блок[а-яё]*\s+питани|питальник/], ['ram', /озу|оперативк|оперативн[а-яё]*(\s+памят[а-яё]*)?|опер(ы|ы?)(?![а-яё])|памят[а-яё]*|ram(?![a-z])/], ['case', /корпус/], ['cooler', /кулер[а-яё]*(\s+(для|на)\s+проц[а-яё]*)?|охлажден/]];
-export function skipWish(texts) {
+function skipWish0(texts) {
   const out = new Set();
   for (const t0 of texts) { const t = String(t0).toLowerCase();
     if (/(полн[а-яё]*|целик[а-яё]*|вс[её]|весь|со\s+всем)\s+(\S+\s+)?(сборк|комплект|компьютер|пк|системник)|под\s+ключ/.test(t) && !/без\s/.test(t)) { out.clear(); continue; }
@@ -453,6 +453,9 @@ export function skipWish(texts) {
   }
   return [...out];
 }
+// своя видеокарта: «видеокарта у меня своя», «без видеокарты, у меня есть» — не путать с офисным «без видеокарты» (там нужна встроенная графика)
+const GPUOWN = /(видео\s?карт|видюх|gpu)[а-яё]*(\s+[а-яё]+){0,2}\s+(у\s+меня\s+)?(уже\s+)?(есть|сво[яюе]|имеется)(?![а-яё])(?!\s+(в\s+)?наличи)|(сво[яюей]|мо[яюей])\s+(видео\s?карт|видюх)/i;
+export function skipWish(texts) { const s = skipWish0(texts); if (texts.some(t => GPUOWN.test(String(t)) && !/\?/.test(String(t)))) s.push('gpu'); return s; }
 export function userWishes(messages) {
   const out = []; let prevA = '';
   for (const m of messages) {
@@ -534,7 +537,7 @@ async function consult1(env, cat, messages, build) {
     if (ch) log.push(`товары заменены под бюджет: вместе ${money(total + sum())}`); return ch;
   };
   const periphCost = Math.ceil(periphKinds.reduce((s, k) => s + typicalPrice(cat.ex, k), 0) / 500) * 500;
-  const monHz = (() => { for (const t of userMsgs.slice().reverse()) { const m = t.match(/(\d{2,3})\s?(гц|hz|герц)/i); if (m && +m[1] >= 60 && +m[1] <= 540) return +m[1]; } return 0; })();
+  const monHz = (() => { for (const t of userMsgs.slice().reverse()) { const m = t.match(/(\d{2,3})(?:\s*[-–—]\s*\d{2,3})?\s?(гц|hz|герц)/i); /* «200-300 герц» — нижняя граница */ if (m && +m[1] >= 60 && +m[1] <= 540) return +m[1]; } return 0; })();
   const monInch = (() => { for (const t of userMsgs.slice().reverse()) { const m = t.match(/\b(2[1-9]|3[0-4])(?:[.,]\d)?\s?("|”|″|дюйм|inch)/i); if (m) return +m[1]; } return 0; })();
   // задача, которую клиент назвал раньше (3D, монтаж, офис): «компьютер, бюджет 70 000» без слов о задаче её не меняет
   const PURP = [['render3d', /(^|[^а-яёa-z])3d|3д|дизайн|рендер|blender|3ds|архикад|archicad|autocad|автокад|cinema 4d|визуализ/i], ['work', /монтаж|premiere|davinci|after effects/i], ['game', /(?=.*стрим)(?=.*(игр|cs2|cs ?go|valorant|dota|pubg|gta|cyberpunk|warzone|fortnite))/i], ['work', /стрим/i], ['office', /офис|учёб|учеб|1с|1c|бухгалт|документ/i], ['game', /игр|cs2|cs ?go|valorant|dota|pubg|gta|cyberpunk|warzone|fortnite|фпс|fps|кадр/i]];
@@ -664,6 +667,9 @@ async function consult1(env, cat, messages, build) {
             if (up) {
               text += `\nДо бюджета клиента остаётся ${money(B0 - r.total)}: заметно мощнее в эти деньги не собрать${cg ? ` (следующая по силе видеокарта после ${cg.f.chip || 'текущей'} в каталоге дороже)` : ''}. Следующий шаг — сборка с ${ug.f.chip || ug.n} за ${money(up.total)} (тяжёлые игры ~${up.fps.aaa} fps вместо ~${r.fps.aaa}, CS2 ~${up.fps.esports} вместо ~${r.fps.esports}). Скажи клиенту об этом одной фразой: что сэкономили и сколько стоит следующий шаг.`;
               log.push(`остаток ${money(B0 - r.total)}, следующий шаг ${money(up.total)}`);
+            } else if (/^(work|render3d)$/.test(args.profile || '')) {
+              text += `\nДо бюджета клиента остаётся ${money(B0 - r.total)}: заметно мощнее в эти деньги не собрать — следующая по силе видеокарта или процессор стоят дороже. Скажи клиенту об этом одной фразой с суммой остатка (можно предложить потратить его на второй диск или монитор).`;
+              log.push(`остаток ${money(B0 - r.total)}, мощнее не собрать`);
             }
           }
           // чуть добавить к бюджету — и сборка заметно сильнее (было 25.12: белый ПК для CS2 за 40 000 — GT 1030 и ~60 fps, а за ~41 000 уже GTX 1660 Ti и ~200 fps)
