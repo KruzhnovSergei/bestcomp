@@ -1,0 +1,11 @@
+// каталог товаров DeepCool: список страниц с названиями (research/dc/list.json)
+import fs from 'node:fs'; import path from 'node:path'; import { ROOT } from './lib.mjs'; const R = path.join(ROOT, 'research', 'dc'); fs.mkdirSync(R, { recursive: true });
+const H = { 'User-Agent': 'Mozilla/5.0 (X11; Linux x86_64; compatible; BestcompBot/1.0; +https://bestcomp.kg)', 'Accept-Language': 'en' }, T0 = Date.now(); const re = new RegExp(process.argv[2] || 'cool|fan|thermal|notebook|accessor', 'i');
+const get = async u => { for (let i = 0; i < 2; i++) try { const r = await fetch(u, { headers: H, signal: AbortSignal.timeout(20000) }); return r.ok ? await r.text() : ''; } catch (e) {} return ''; };
+const P = new Map(), seen = new Set(), Q = []; const push = u => { u = u.split('#')[0]; if (!seen.has(u)) { seen.add(u); Q.push(u); } };
+for (const h of ['www', 'global', 'uk']) { push(`https://${h}.deepcool.com/`); push(`https://${h}.deepcool.com/products/index.shtml`); for (const c of ['Cooling', 'cooling', 'CPUAirCoolers', 'CPULiquidCoolers', 'Fans', 'Accessories']) push(`https://${h}.deepcool.com/products/${c}/index.shtml`); }
+let n = 0, act = 0; const log = []; await Promise.all([...Array(8)].map(async () => { while ((n < Q.length || act) && Date.now() - T0 < 240000) { if (n >= Q.length) { await new Promise(r => setTimeout(r, 200)); continue; } const u = Q[n++]; act++; const h = await get(u); act--; if (!h) continue; let c = 0;
+  for (const m of h.matchAll(/<a[^>]+href="([^"]+)"[^>]*>([\s\S]{0,700}?)<\/a>/gi)) { let x; try { x = new URL(m[1], u).href; } catch (e) { continue; } if (!/deepcool\.com\//.test(x)) continue; const t = m[2].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    if (/\/20\d\d\/\d+\.shtml/.test(x) && /products/i.test(x)) { if (!P.has(x)) { P.set(x, t.slice(0, 90)); c++; } else if (t && !P.get(x)) P.set(x, t.slice(0, 90)); } else if (/\/products\//i.test(x) && re.test(x) && /(\/|index(_\d+)?\.shtml)$/.test(x) && seen.size < 260) push(x); }
+  log.push(u + ' ' + c); } }));
+fs.writeFileSync(path.join(R, 'list.json'), JSON.stringify([...P], null, 0)); fs.writeFileSync(path.join(R, 'log.txt'), log.join('\n')); console.log('страниц', n, 'товаров', P.size);
