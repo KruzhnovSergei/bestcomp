@@ -150,7 +150,7 @@ export function autoBuild(cat, o) {
     // платформа: плата + память + SSD + кулер
     let plat = null;
     // горячие i7/i9 K-серии (до 250 Вт) не ставим на H-чипсеты и самые дешёвые платы — у них слабое питание процессора
-    const hot = /\bi[79][\s-]*1[2-4]\d{3}K/i.test(cpu.n);
+    const hot = /\bi[79][\s-]*1[2-4]\d{3}K|ultra\s*[79][\s-]*2\d{2}K/i.test(cpu.n); // и Core Ultra 7/9 K (было 25.12: Ultra 9 285K на H810M)
     for (const mb of mbs) {
       if (C.blocks('mb', mb.f, { cpu: { f: cf } })) continue;
       if (hot && (/^h/i.test(mb.f.chipset || '') || mb.p < 9000)) continue;
