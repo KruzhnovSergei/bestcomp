@@ -79,7 +79,7 @@ export function caseSet(cat, o) {
 }
 
 export function autoBuild(cat, o) {
-  const SK0 = new Set(o.skip || []);
+  const SK0 = new Set(o.skip || []), Q = new Set(o.quality || []); // quality — клиент просит «нормальные» БП / память / кулер
   const prof = PROFILES[o.profile] || PROFILES.gaming;
   // разрешение: в 2K и 4K та же видеокарта даёт меньше кадров — упор смещается в неё, подбор берёт видеокарту сильнее
   const hiRes = o.res === 'qhd' || o.res === '4k';
@@ -111,6 +111,7 @@ export function autoBuild(cat, o) {
   for (const x of S('ram')) {
     const f = x.f, opts = [];
     if (+o.ram_mhz && f.mhz < +o.ram_mhz) continue; // клиент назвал частоту памяти
+    if (Q.has('ram') && f.mhz && f.mhz < (f.ddr === 'DDR5' ? 6000 : 3200)) continue; // «нормальную оперативку» — быстрая память
     if (o.ram_ddr && f.ddr !== o.ram_ddr) continue; // клиент просил конкретный тип памяти (DDR5) — платы под другой тип отпадут сами (для них не будет памяти)
     if (f.sticks >= 2 && f.gb >= ramGb) opts.push(1);
     if (f.sticks === 1 && f.gb * 2 >= ramGb) opts.push(2);
@@ -132,7 +133,8 @@ export function autoBuild(cat, o) {
     if (!memo.has(k)) memo.set(k, caseSet(cat, { cases: S('case'), ff, gpu: gpu && gpu.f, cool: cool && cool.f, white, argb, min: good || air ? 2400 : 0, air, low })); return memo.get(k); };
   // блоки питания по мощности
   const psus = S('psu').filter(x => (!good || x.f.cert) && !(+o.psu_w && x.f.w < +o.psu_w)); // psu_w — мощность, которую назвал клиент
-  const psuFor = (w, cert) => cheapest(psus, x => x.f.w >= w && (!cert || x.f.cert));
+  // «нормальный БП» — Gold и с запасом: к видеокарте от 200 Вт — от 750 Вт (было 25.12: просьба про БП, корпус и память — остался Zumax 650 Вт)
+  const psuFor = (w, cert, gw) => (Q.has('psu') && cheapest(psus, x => x.f.w >= Math.max(w, (gw || 0) >= 200 ? 750 : 650) && /gold|plat|titan/i.test((x.f.cert || '') + ' ' + x.n))) || cheapest(psus, x => x.f.w >= w && (!cert || x.f.cert));
 
   // процессоры и видеокарты — по одной (самой выгодной) позиции каждой модели
   const uniq = (list, key) => { const m = new Map(); for (const x of list) { const k = key(x), c = m.get(k); if (!c || val(x) < val(c)) m.set(k, x); } return [...m.values()]; };
@@ -171,13 +173,13 @@ export function autoBuild(cat, o) {
     if (!plat) continue;
     let cool = null;
     if (cf.needCooler && !SK.has('cooler')) {
-      cool = cheapest(coolers, x => !C.blocks('cooler', x.f, { cpu: { f: cf } }) && (x.f.tdp ? x.f.tdp >= cf.w * 0.75 : cf.w <= 90));
+      cool = (Q.has('cooler') && cheapest(coolers, x => !C.blocks('cooler', x.f, { cpu: { f: cf } }) && x.f.tdp >= 200 && !x.f.aio)) || cheapest(coolers, x => !C.blocks('cooler', x.f, { cpu: { f: cf } }) && (x.f.tdp ? x.f.tdp >= cf.w * 0.75 : cf.w <= 90));
       if (!cool) continue;
     }
     const opts = gpus.slice(); if ((cf.igpu === true || SK.has('gpu')) && !gpuFixed) opts.push(null);
     for (const gpu of opts) {
       const b = { cpu: { f: cf }, gpu: gpu ? { f: gpu.f } : null };
-      const need = C.powerNeed(SK.has('gpu') ? { ...b, gpu: { f: { w: 220 } } } : b), psu = SK.has('psu') ? null : psuFor(Math.max(need.rec, SK.has('gpu') ? 550 : 0), gpu && gpu.f.w >= 150); // своя видеокарта клиента — БП с запасом под неё if (!psu && !SK.has('psu')) continue;
+      const need = C.powerNeed(SK.has('gpu') ? { ...b, gpu: { f: { w: 220 } } } : b), psu = SK.has('psu') ? null : psuFor(Math.max(need.rec, SK.has('gpu') ? 550 : 0), gpu && gpu.f.w >= 150, gpu ? gpu.f.w : SK.has('gpu') ? 220 : 0); // своя видеокарта клиента — БП с запасом под неё if (!psu && !SK.has('psu')) continue;
       const base0 = cpu.p + plat.mb.p + (plat.ram.x ? plat.ram.x.p * plat.ram.q : 0) + (plat.ssd ? plat.ssd.p : 0) + (cool ? cool.p : 0) + (gpu ? gpu.p : 0) + (psu ? psu.p : 0);
       let cset = SK.has('case') ? NOSET : setFor(plat.mb.f.ff, gpu, cool); // не хватает немного — вентиляторов поменьше, но хотя бы один (решение владельца 25.12.2026), чем терять видеокарту классом выше
       if (!SK.has('case') && gpu && B && (!cset || base0 + cset.p > left)) cset = setFor(plat.mb.f.ff, gpu, cool, 0, argbOf(gpu) ? 2 : 1) || cset;
