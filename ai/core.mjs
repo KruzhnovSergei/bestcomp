@@ -671,6 +671,7 @@ async function consult1(env, cat, messages, build) {
             let u3 = autoBuild(cat, { ...bo, budget: Math.round(B0 * m / 500) * 500 }); if (!better(u3)) continue;
             // самая дешёвая из заметно более сильных — клиенту нужна честная нижняя цена
             // (ниже 50 000 программа берёт корпус и SSD проще, поэтому проверяем и заметно меньшие суммы, а не останавливаемся на первой неудаче)
+            if (u3.total > 50000 && Math.max(B0, cur.total) < 49999) { const u4 = autoBuild(cat, { ...bo, budget: 49999 }); if (better(u4)) u3 = u4; }
             for (let b = u3.total - 100, i = 0; i < 7 && b > Math.max(B0, cur.total); i++, b -= 1500) { const u4 = autoBuild(cat, { ...bo, budget: b }); if (better(u4) && u4.total < u3.total) { u3 = u4; b = Math.min(b, u3.total + 1400); } }
             const g3 = u3.build.gpu && cat.byK.get(u3.build.gpu), gn = g3 ? `, видеокарта ${g3.f.chip || g3.n.slice(0, 40)}${g3.f.used || g3.f.oldGpu ? ' б/у' : ''}` : '', c3 = cat.byK.get(u3.build.cpu);
             const fp = `CS2 ~${u3.fps.esports} fps вместо ~${cur.fps.esports}, тяжёлые игры ~${u3.fps.aaa} вместо ~${cur.fps.aaa}`;
