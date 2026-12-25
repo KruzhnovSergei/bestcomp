@@ -333,6 +333,7 @@ header.top:not(.open) nav.nav a:nth-child(n+4){display:none}
       <div style="display:flex;flex-direction:column;gap:10px">
         <div class="chips" id="chG"><span>ИГРЫ</span></div>
         <div class="chips" id="chR"><span>РАЗРЕШЕНИЕ</span></div>
+        <div class="chips" id="chK"><span>КОМПЛЕКТ</span></div>
         <div class="chips" id="chW"><span>ЗАДАЧИ</span></div>
       </div>
       <form class="card ask" id="askF">
@@ -529,11 +530,15 @@ header.top:not(.open) nav.nav a:nth-child(n+4){display:none}
   const gq=g=>'игровой компьютер для '+g+' '+RES[res][1];
   $('chG').insertAdjacentHTML('beforeend',GAMES.map(g=>chip(g,gq(g))).join(''));
   $('chR').insertAdjacentHTML('beforeend',RES.map((r,i)=>`<button class="chip r" type="button" aria-pressed="${i===0}" data-r="${i}">${r[0]}</button>`).join(''));
+  // что входит в бюджет: только системный блок, с монитором или полный комплект (монитор + клавиатура + мышь)
+  const PK=[['Системный блок',''],['+ монитор',', с монитором'],['Полный комплект',', полный комплект: компьютер, монитор, клавиатура и мышь']];let pk=0;
+  $('chK').insertAdjacentHTML('beforeend',PK.map((k,i)=>`<button class="chip k" type="button" aria-pressed="${i===0}" data-k="${i}">${k[0]}</button>`).join(''));
+  document.querySelectorAll('.chip.k').forEach(b=>b.onclick=()=>{pk=+b.dataset.k;document.querySelectorAll('.chip.k').forEach(x=>x.setAttribute('aria-pressed',x===b))});
   $('chW').insertAdjacentHTML('beforeend',WORKS.map(w=>chip(w[0],w[1],1)).join(''));
   document.querySelectorAll('.chip.r').forEach(b=>b.onclick=()=>{res=+b.dataset.r;document.querySelectorAll('.chip.r').forEach(x=>x.setAttribute('aria-pressed',x===b));
     if(task&&task.g){task.q=gq(task.n);$('plT').textContent=task.n+' · '+RES[res][2]}});
-  document.querySelectorAll('.chip:not(.r)').forEach(b=>b.onclick=()=>{const on=b.getAttribute('aria-pressed')!=='true';
-    document.querySelectorAll('.chip:not(.r)').forEach(x=>x.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed',on);
+  document.querySelectorAll('.chip:not(.r):not(.k)').forEach(b=>b.onclick=()=>{const on=b.getAttribute('aria-pressed')!=='true';
+    document.querySelectorAll('.chip:not(.r):not(.k)').forEach(x=>x.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed',on);
     const g=!b.classList.contains('w');task=on?{n:b.textContent,q:g?gq(b.textContent):b.dataset.q,g}:null;$('plT').textContent=task?task.n+(g?' · '+RES[res][2]:''):'Выберите игру или задачу';
     $('plB').textContent=task?'Укажите бюджет':'ИИ-подбор';$('askQ').focus()});
 
@@ -597,8 +602,9 @@ header.top:not(.open) nav.nav a:nth-child(n+4){display:none}
   $('askF').onsubmit=e=>{e.preventDefault();let v=$('askQ').value.trim();
     if(!task&&!v){$('askQ').focus();return}
     const num=/^\d[\d\s.,]*(к|тыс|т)?$/i.test(v)?v.replace(/[^\d]/g,'')*(/к|тыс|т/i.test(v)?1000:1):0;
-    const text=task?task.q+(v?', '+(num?'бюджет '+NF.format(num)+' сом':v):''):(num?'компьютер, бюджет '+NF.format(num)+' сом':v);
-    $('askQ').value='';if(task){hist=[];last=null;lastB=null;document.querySelectorAll('.chip').forEach(x=>x.setAttribute('aria-pressed','false'));task=null}ask(text)};
+    let text=task?task.q+(v?', '+(num?'бюджет '+NF.format(num)+' сом':v):''):(num?'компьютер, бюджет '+NF.format(num)+' сом':v);
+    if(PK[pk][1]&&(task||num)&&!/ноутбук/i.test(text))text+=PK[pk][1];
+    $('askQ').value='';if(task){hist=[];last=null;lastB=null;document.querySelectorAll('.chip:not(.r):not(.k)').forEach(x=>x.setAttribute('aria-pressed','false'));task=null}ask(text)};
   $('folF').onsubmit=e=>{e.preventDefault();const v=$('folQ').value.trim();$('folQ').value='';ask(v)};
 
   // ---- данные магазина ----
