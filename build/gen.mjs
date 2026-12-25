@@ -83,7 +83,7 @@ const data = await loadData();
 // уценка (полурабочие товары одного поставщика) на сайт не попадает: ни в каталог, ни в конфигуратор, ни ИИ-консультанту
 const DISC = /уценк/i;
 // товары, скрытые вручную (hide.js — тот же список читают каталог и конфигуратор)
-const HIDE = (() => { const ctx = { window: {} }; vm.createContext(ctx); vm.runInContext(fs.readFileSync(path.join(ROOT, 'hide.js'), 'utf8'), ctx); return ctx.window.BC_HIDDEN; })();
+let HIDEW; const HIDE = (() => { const ctx = { window: {} }; vm.createContext(ctx); vm.runInContext(fs.readFileSync(path.join(ROOT, 'hide.js'), 'utf8'), ctx); HIDEW = ctx.window; return ctx.window.BC_HIDDEN; })();
 if (data.rows) { const n0 = data.rows.length; data.rows = data.rows.filter(r => !(r && (DISC.test(String(r.n)) || HIDE(r.n)))); console.log('Скрыто с сайта (уценка и hide.js):', n0 - data.rows.length); }
 const CATS = data.meta?.cats || [];
 // категории сайта после сортировки ботом (build/classify.mjs): дерево build/taxonomy.json + разметка data/classes.json
@@ -179,7 +179,7 @@ write('data/cls.json', JSON.stringify({ d: DIMS, c: Object.fromEntries(CODES), o
     const code = x.code || guess(x);
     if (!code || !EX.test(code)) continue;
     const [c, sub] = CODES.get(code) || [x.cat, x.sub];
-    ex.push({ k: photoKey(x.raw), n: x.n, p: x.p, st: x.st ? 1 : 0, u: pUrl(x), c: code, g: sub || c });
+    ex.push({ k: photoKey(x.raw), n: x.n + (HIDEW.BC_PM(x.raw, x.p) ? ' (цена за 1 метр)' : ''), p: x.p, st: x.st ? 1 : 0, u: pUrl(x), c: code, g: sub || c });
   }
   write('data/extras.json', JSON.stringify({ at: data.meta?.at || '', items: ex }));
   console.log('Прочих товаров для ИИ-консультанта:', ex.length);
@@ -237,8 +237,10 @@ const groups = new Map();
 for (const x of items) { const k = x.c + '|' + x.sub; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(x); }
 for (const g of groups.values()) g.sort((a, b) => a.p - b.p);
 
-const waBuy = x => `https://wa.me/${WA}?text=` + encodeURIComponent(`Здравствуйте! Хочу заказать с сайта: ${x.n} — ${money(x.p)}. Есть в наличии?`);
-const rowHtml = x => `<a class="g-item${x.img ? ' has-th' : ''}" href="${pUrl(x)}">${x.img ? `<img class="g-th" src="${x.img}" alt="" loading="lazy" width="56" height="56">` : ''}<span class="g-n">${esc(x.n)}${x.st ? ' ' + STOCK : ''}</span><b class="g-p">${money(x.p)}</b></a>`;
+// кабель в бухтах: цена за метр (правило BC_PM в hide.js)
+const PM = x => HIDEW.BC_PM(x.raw, x.p), price = x => money(x.p) + (PM(x) ? ' за метр' : '');
+const waBuy = x => `https://wa.me/${WA}?text=` + encodeURIComponent(`Здравствуйте! Хочу заказать с сайта: ${x.n} — ${price(x)}. Есть в наличии?`);
+const rowHtml = x => `<a class="g-item${x.img ? ' has-th' : ''}" href="${pUrl(x)}">${x.img ? `<img class="g-th" src="${x.img}" alt="" loading="lazy" width="56" height="56">` : ''}<span class="g-n">${esc(x.n)}${x.st ? ' ' + STOCK : ''}</span><b class="g-p">${money(x.p)}${PM(x) ? '<small style="font:500 12.5px var(--f-body);opacity:.75"> за метр</small>' : ''}</b></a>`;
 
 const SM_CORE = new Set(['Процессоры', 'Материнские платы', 'Оперативная память', 'Видеокарты', 'Накопители', 'Блоки питания', 'Охлаждение', 'Корпуса', 'Мониторы', 'Ноутбуки', 'Компьютеры и моноблоки']);
 // ---------- характеристики и совместимость на страницах товаров (разбор названия, как в конфигураторе) ----------
@@ -308,15 +310,15 @@ for (const x of items) {
   const sim = g.filter(y => y !== x && !(x.twins || []).includes(y)).sort((a, b) => Math.abs(a.p - x.p) - Math.abs(b.p - x.p)).slice(0, 8).sort((a, b) => a.p - b.p);
   const C = [['Главная', ''], ['Каталог', 'catalog.html'], [x.cat, catUrl(x.c)], ...(x.sub ? [[x.sub, subUrl(x.c, x.sub)]] : []), [short(x.n, 60), pUrl(x)]];
   const SPEC = specRows(x), CMP = compat(x), spS = SPEC.slice(0, 3).map(([n, v]) => n + ': ' + v).join(', ');
-  const title = `${shortName(x)} — купить в Бишкеке, цена ${money(x.p)}`;
-  const desc = `${short(x.n, 110)}.${spS ? ' ' + spS + '.' : ''} Цена ${money(x.p)}. ${x.st ? 'В наличии в магазине' : 'Привезём в магазин за 3–4 часа'} — Bestcomp, Бишкек, ул. Сыдыкова 178.`;
+  const title = `${shortName(x)} — купить в Бишкеке, цена ${price(x)}`;
+  const desc = `${short(x.n, 110)}.${spS ? ' ' + spS + '.' : ''} Цена ${price(x)}. ${x.st ? 'В наличии в магазине' : 'Привезём в магазин за 3–4 часа'} — Bestcomp, Бишкек, ул. Сыдыкова 178.`;
   const br = brandOf(x.raw);
   const prod = { '@type': 'Product', name: x.n, sku: 'BC-' + x.s.slice(-6).toUpperCase(), category: x.cat + (x.sub ? ' / ' + x.sub : ''),
     description: `${x.n}. Раздел: ${x.cat}${x.sub ? ' / ' + x.sub : ''}. ${x.st ? 'В наличии в магазине' : 'Под заказ: привезём в магазин за 3–4 часа'}. Bestcomp, Бишкек, ул. Сыдыкова 178.`,
     ...(br ? { brand: { '@type': 'Brand', name: br } } : {}),
     ...(SPEC.length ? { additionalProperty: SPEC.map(([n, v]) => ({ '@type': 'PropertyValue', name: n, value: v })) } : {}),
     ...(x.img ? { image: SITE + '/' + x.img } : {}),
-    offers: { '@type': 'Offer', url: SITE + '/' + pUrl(x), priceCurrency: 'KGS', price: x.p, availability: 'https://schema.org/' + (x.st ? 'InStock' : 'BackOrder'),
+    offers: { '@type': 'Offer', url: SITE + '/' + pUrl(x), priceCurrency: 'KGS', price: x.p, ...(PM(x) ? { priceSpecification: { '@type': 'UnitPriceSpecification', price: x.p, priceCurrency: 'KGS', unitCode: 'MTR', unitText: 'метр' } } : {}), availability: 'https://schema.org/' + (x.st ? 'InStock' : 'BackOrder'),
       itemCondition: 'https://schema.org/' + (used(x.raw) ? 'UsedCondition' : 'NewCondition'), seller: STORE } };
   const body = `<main class="wrap g-main">
   ${crumbs(C)}
@@ -325,7 +327,7 @@ for (const x of items) {
     <div class="g-info">
       <div class="row" style="gap:8px">${x.st ? STOCK : '<span class="g-order">Под заказ · привезём за 3–4 часа</span>'}${used(x.raw) ? '<span class="g-used">Б/у или уценка</span>' : ''}</div>
       <h1>${esc(x.n)}</h1>
-      <div class="pcd-price">${money(x.p)}</div>
+      <div class="pcd-price"${PM(x) ? ' data-pm' : ''}>${money(x.p)}${PM(x) ? ' <small style="font:600 16px var(--f-body)">за метр</small>' : ''}</div>
       <div class="row" id="buyRow"><a class="btn btn-accent btn-lg" target="_blank" rel="noopener" data-order="${esc(JSON.stringify({ items: [{ n: x.raw, p: x.p, q: 1, st: x.st ? 1 : 0 }], total: x.p }))}" href="${waBuy(x)}">Заказать в WhatsApp</a><button class="btn btn-dark btn-lg" id="toCart" data-n="${esc(x.raw)}" data-p="${x.p}">В корзину</button><a class="btn btn-line btn-lg" href="tel:+996707198806">Позвонить</a></div>
       <ul class="g-facts">
         <li>${x.st ? 'Есть у нас на складе — можно забрать сегодня.' : 'Привезём в магазин в течение 3–4 часов после оформления заказа.'}</li>

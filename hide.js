@@ -7,3 +7,11 @@ window.BC_HIDE = [
 ];
 // слово ищется целиком: «gs32q» не скроет «gs32qc»
 window.BC_HIDDEN = function (n) { var l = ' ' + String(n || '').toLowerCase().replace(/[^a-zа-яё0-9]+/g, ' ') + ' '; return window.BC_HIDE.some(function (q) { return q.toLowerCase().split(/\s+/).every(function (w) { return l.indexOf(' ' + w + ' ') >= 0; }); }); };
+
+/* Кабель в бухтах продаётся метрами: цена в прайсе — за 1 метр (решение владельца 25.12.2026).
+   Готовые шнуры и патч-корды сюда не попадают; бухта целиком стоит тысячи сомов — её отсекает цена. */
+window.BC_PM = function (n, p) {
+  var l = String(n || '').toLowerCase();
+  if (!(+p > 0 && +p <= 150) || !/кабель|cable|кспв/.test(l) || /patch|патч|раздвижн|хлястик|для принтер|usb|hdmi|vga|\d\s?метр|(^|[^\dх×x*.,\/])\d{1,2}([.,]\d+)?\s?(м|m)(?![a-zа-яё²2\/])/.test(l)) return false;
+  return /бухт|(^|\D)(100|200|250|300|305|500|1000)\s?(м|m)(?![a-zа-яё])|^rj-\s?45 cable|^сетевой кабель|кспв/.test(l);
+};
