@@ -93,8 +93,12 @@ export function autoBuild(cat, o) {
   if (o.monitor && o.monitor !== 'none') {
     const m = o.monitor;
     const hz = +o.monitor_hz || 0, inch = +o.monitor_inch || 23;
-    mon = cheapest(S('mon'), x => x.f.inch >= inch - 0.5 && (m === 'qhd' ? /2560/.test(x.f.res) : /1920/.test(x.f.res) || !x.f.res) && (m === 'fhd144' ? x.f.hz >= 144 : m === 'qhd' ? x.f.hz >= 120 : true) && (!hz || x.f.hz >= hz))
-      || (hz ? cheapest(S('mon'), x => x.f.inch >= inch - 0.5 && x.f.hz >= hz) : null);
+    // разрешение и частота — из характеристик, а если их нет — из названия («27" 2K 300hz»)
+    const qhdOf = x => /2560|1440|2k|qhd/i.test(x.f.res || '') || (!x.f.res && /2560|1440|(^|[^\d])2k([^a-z]|$)|qhd/i.test(x.n)), hzOf = x => x.f.hz || +((x.n.match(/(\d{2,3})\s*hz/i) || [])[1] || 0);
+    mon = cheapest(S('mon'), x => x.f.inch >= inch - 0.5 && (m === 'qhd' ? qhdOf(x) && !/3840|4k|uhd/i.test(x.f.res || x.n) : (/1920|fhd/i.test(x.f.res || '') || !x.f.res) && !qhdOf(x)) && (m === 'fhd144' ? hzOf(x) >= 144 : m === 'qhd' ? hzOf(x) >= 120 : true) && (!hz || hzOf(x) >= hz))
+      || (hz ? cheapest(S('mon'), x => x.f.inch >= inch - 0.5 && hzOf(x) >= hz) : null);
+    // 2K-монитора нет в каталоге — хотя бы игровой Full HD, а не сборка без монитора
+    if (!mon && m === 'qhd') mon = cheapest(S('mon'), x => x.f.inch >= inch - 0.5 && hzOf(x) >= 144) || cheapest(S('mon'), x => x.f.inch >= inch - 0.5);
   }
   const left = B - (mon ? mon.p : 0);
 
@@ -150,7 +154,7 @@ export function autoBuild(cat, o) {
     // платформа: плата + память + SSD + кулер
     let plat = null;
     // горячие i7/i9 K-серии (до 250 Вт) не ставим на H-чипсеты и самые дешёвые платы — у них слабое питание процессора
-    const hot = /\bi[79][\s-]*1[2-4]\d{3}K/i.test(cpu.n);
+    const hot = /\bi[79][\s-]*1[2-4]\d{3}K|ultra\s*[79][\s-]*2\d{2}K/i.test(cpu.n); // и Core Ultra 7/9 K (было 25.12: Ultra 9 285K на H810M)
     for (const mb of mbs) {
       if (C.blocks('mb', mb.f, { cpu: { f: cf } })) continue;
       if (hot && (/^h/i.test(mb.f.chipset || '') || mb.p < 9000)) continue;
