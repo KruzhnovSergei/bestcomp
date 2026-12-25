@@ -1,0 +1,7 @@
+// поиск на сайте поставщика Delta: research/psu/<имя>.json [[ключ,запрос]] → список найденных товаров
+import fs from 'node:fs'; import path from 'node:path'; import { ROOT } from './lib.mjs';
+const N = process.argv[2] || 'srch', R = path.join(ROOT, 'research', 'psu'), Q = JSON.parse(fs.readFileSync(path.join(R, N + '.json'), 'utf8')), out = {}, T0 = Date.now();
+const H = { 'User-Agent': 'Mozilla/5.0 (compatible; BestcompBot/1.0; +https://bestcomp.kg)' }; let n = 0;
+await Promise.all([...Array(4)].map(async () => { while (n < Q.length && Date.now() - T0 < 480000) { const [k, q] = Q[n++], u = 'https://www.delta.kg/?subcats=Y&pcode_from_q=Y&pshort=Y&pfull=Y&pname=Y&pkeywords=Y&search_performed=Y&dispatch=products.search&q=' + encodeURIComponent(q);
+  try { const r = await fetch(u, { headers: H, signal: AbortSignal.timeout(50000) }), h = await r.text(); const S = new Map(); for (const m of h.matchAll(/<a\b([^>]*class="[^"]*product-title[^"]*"[^>]*)>([\s\S]*?)<\/a>/g)) { const x = (m[1].match(/href="([^"]+)"/) || [])[1]; if (x) S.set(x.replace(/&amp;/g, '&'), m[2].replace(/<[^>]+>/g, '').trim()); } out[k] = { q, st: r.status, url: r.url.slice(0, 200), t: (h.match(/<h1[^>]*>([\s\S]*?)<\/h1>/) || [])[1]?.replace(/<[^>]+>/g, ' ').trim().slice(0, 120), L: [...S].slice(0, 12) }; } catch (e) { out[k] = { q, st: String(e.message).slice(0, 40) }; } } }));
+fs.writeFileSync(path.join(R, N + '_out.json'), JSON.stringify(out, null, 1)); console.log('запросов', Object.keys(out).length);
