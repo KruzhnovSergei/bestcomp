@@ -1,0 +1,9 @@
+// кандидаты фото: research/psu/<имя>.json {ключ:[[название,адрес фото|карточка Delta],..]} → <имя>/<ключ>_i.jpg
+import fs from 'node:fs'; import path from 'node:path'; import { ROOT } from './lib.mjs'; const sharp = (await import('sharp')).default;
+const N = process.argv[2], R = path.join(ROOT, 'research', 'psu'), O = path.join(R, N); fs.mkdirSync(O, { recursive: true }); const Q = JSON.parse(fs.readFileSync(path.join(R, N + '.json'), 'utf8')), out = {}, L = []; for (const k in Q) Q[k].forEach((x, i) => L.push([k, i, x]));
+const H = { 'User-Agent': 'Mozilla/5.0 (compatible; BestcompBot/1.0; +https://bestcomp.kg)' }, T0 = Date.now(); let n = 0, ok = 0;
+await Promise.all([...Array(10)].map(async () => { while (n < L.length && Date.now() - T0 < 520000) { const [k, i, [t, u0]] = L[n++]; let u = u0, pg = ''; try {
+  if (/delta\.kg\/(?!images)/.test(u)) { pg = u; const h = await (await fetch(u, { headers: H, signal: AbortSignal.timeout(45000) })).text(); u = (h.match(/(https?:\/\/www\.delta\.kg\/images\/detailed\/[^"'\s)]+\.(?:jpe?g|png|webp))/i) || h.match(/property="og:image"\s+content="([^"]+)"/) || [])[1]; if (!u) continue; u = u.replace('http:', 'https:'); }
+  else if (/cdn\.shopify|\/cdn\/shop/.test(u)) u += (u.includes('?') ? '&' : '?') + 'width=1200';
+  const r = await fetch(u, { headers: H, signal: AbortSignal.timeout(40000) }); if (!r.ok) continue; const b = Buffer.from(await r.arrayBuffer()), m = await sharp(b).metadata(), f = `${k}_${i}.jpg`; await sharp(b).rotate().flatten({ background: '#fff' }).resize(1000, 1000, { fit: 'inside', withoutEnlargement: true }).jpeg({ quality: 90 }).toFile(path.join(O, f)); out[f] = [t, u, pg, m.width, m.height]; ok++; } catch (e) {} } }));
+fs.writeFileSync(path.join(O, 'out.json'), JSON.stringify(out, null, 0)); console.log('фото', ok, 'из', L.length);
