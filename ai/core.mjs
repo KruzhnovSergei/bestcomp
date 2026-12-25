@@ -490,7 +490,7 @@ async function consult1(env, cat, messages, build) {
   // бюджет, частота и диагональ монитора — прямо из слов клиента (модель иногда урезает бюджет сама)
   const userMsgs = userWishes(messages), skipU = skipWish(userMsgs);
   // «а с новым процессором?», «какой нафиг зеон» — до конца разговора старые платформы не предлагаем
-  const modernU = userMsgs.some(t => /(нов[а-яё]*|свеж[а-яё]*|современн[а-яё]*|поновее|посвежее)\s+(\S+\s+)?(проц|цпу|cpu|камень|камн|платформ)|(проц[а-яё]*|платформ[а-яё]*)\s+(\S+\s+){0,2}(поновее|посвежее|нов(ый|ее|ого|ым|ую)|современн|свеж)|(без|не\s+надо|не\s+хочу|нафиг|зачем|какой|убер[а-яё]*|замен[а-яё]*)\s+(\S+\s+){0,2}(зеон|ксеон|xeon)/i.test(t));
+  const modernU = userMsgs.some(t => /(нов[а-яё]*|свеж[а-яё]*|современн[а-яё]*|поновее|посвежее)\s+(\S+\s+)?(проц|цпу|cpu|камень|камн|платформ)|(проц[а-яё]*|платформ[а-яё]*)\s+(\S+\s+){0,2}(поновее|посвежее|нов(ый|ее|ого|ым|ую)|современн|свеж)|(без|не\s+надо|не\s+хочу|нафиг|зачем|какой|убер[а-яё]*|замен[а-яё]*)\s+(\S+\s+){0,2}(зеон|ксеон|xeon)/i.test(t) && !/или\s+б\s?\/?\s?у|проц[а-яё]*\s+нов(ый|ые|ая)\s*\?/i.test(t)); // «процессор новый или б/у?» — вопрос о состоянии
   const lastU0 = userMsgs[userMsgs.length - 1] || '', qualU = /(нормальн|хорош|получше|лучше|качествен|здрав|надёжн|надежн|брендов|топов|норм(?![а-яё]))/i.test(lastU0) ? [['psu', /бп(?![а-яё])|блок[а-яё]*\s*питани/i], ['ram', /оператив|озу|памят/i], ['cooler', /охлажд|кулер/i]].filter(([, re]) => re.test(lastU0)).map(([k]) => k) : [];
   const wantMon = [...userMsgs].reverse().map(monWish).find(x => x !== null) === true;
   const fullSet = userMsgs.some(t => /\n\([^)]*мышь\)$/.test(t)), spec = specWish(userMsgs); let specNoted = false, lastAuto = '', repeats = 0;
@@ -665,12 +665,13 @@ async function consult1(env, cat, messages, build) {
         const stepUp = (cur, B0) => {
           if (!B0 || (args.gpu_key && gpuNamed) || !/^(gaming|aaa|esports)$/.test(args.profile || '')) return '';
           const bo = { ...ao }; delete bo.gpu_key;
-          const better = u => u.ok && u.total > Math.max(B0, cur.total) && (u.fps.esports >= cur.fps.esports * 1.5 || u.fps.aaa >= cur.fps.aaa * 1.5);
-          const weak = cur.fps.esports < 100;
+          const weak = cur.fps.esports < 100; // «нормальная» — от GTX 1660 Ti: сборка с GT 1030 вместо встроенной графики не считается
+          const better = u => u.ok && u.total > Math.max(B0, cur.total) && (weak ? u.fps.esports >= 150 : u.fps.esports >= cur.fps.esports * 1.5 || u.fps.aaa >= cur.fps.aaa * 1.5);
           for (const m of weak ? [1.05, 1.1, 1.15, 1.25, 1.36, 1.6, 2.1] : [1.05, 1.1, 1.15]) {
             let u3 = autoBuild(cat, { ...bo, budget: Math.round(B0 * m / 500) * 500 }); if (!better(u3)) continue;
             // самая дешёвая из заметно более сильных — клиенту нужна честная нижняя цена
-            for (let i = 0; i < 6; i++) { const u4 = autoBuild(cat, { ...bo, budget: u3.total - 100 }); if (!better(u4) || u4.total >= u3.total) break; u3 = u4; }
+            // (ниже 50 000 программа берёт корпус и SSD проще, поэтому проверяем и заметно меньшие суммы, а не останавливаемся на первой неудаче)
+            for (let b = u3.total - 100, i = 0; i < 7 && b > Math.max(B0, cur.total); i++, b -= 1500) { const u4 = autoBuild(cat, { ...bo, budget: b }); if (better(u4) && u4.total < u3.total) { u3 = u4; b = Math.min(b, u3.total + 1400); } }
             const g3 = u3.build.gpu && cat.byK.get(u3.build.gpu), gn = g3 ? `, видеокарта ${g3.f.chip || g3.n.slice(0, 40)}${g3.f.used || g3.f.oldGpu ? ' б/у' : ''}` : '', c3 = cat.byK.get(u3.build.cpu);
             const fp = `CS2 ~${u3.fps.esports} fps вместо ~${cur.fps.esports}, тяжёлые игры ~${u3.fps.aaa} вместо ~${cur.fps.aaa}`;
             log.push(`${m > 1.15 ? 'дороже, но' : 'чуть дороже —'} заметно сильнее: ${money(u3.total)}`);
