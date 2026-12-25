@@ -1,0 +1,44 @@
+kit_kmv9xrado B150M-V3 + Е3-1230V6
+kit_kmxye5xlj M/B X99-XD4 + 1650
+kit_kmvs9a050 M/B X99 XD4 + 1660
+kit_kmwfyb4bi Видеокарта Gigabyte GTX 1660 TI 6GB
+M3d4arHyv6YRahEm3xMk Видеокарта Asus RTX2060 6G EVO
+P9llx0LX1BWBs9k3pjUK Видеокарта palit geforce rtx 3050
+EQV5j9dlEwp1K9NHZh7r SSD 128GB HooDisk
+HtZLAGnkWFyaUAx3urow SSD 240GB Crucial BX500 Sata 3,0 б/у
+aybKWYJhBRoqydvpC5fC SSD 240GB KingBank KP330
+IYwgi5Eg3MXlxrtbzUro SSD 240GB Patriot Burst Elite Sata 3,0 б/у
+l38uavIWepbba5glFMG8 SSD 256GB Foresse
+mV6DiEWnxw3jUs9qXEz3 SSD 250GB Samsung 850 EVO
+QyWJxT4wc9GCx9N6N7jL Жёсткий диск 1TB Seagate Ref
+451ZL5h5yB5gv60ETmZG Твердотельный накопитель SSD Onda M2N 256GB
+CJYqLGrQCLYzXy3oFbB5 Материнская плата LGA1151 ASUS EX-B150M-V3
+qKWnT03JmsEvsrpE0AYN Материнская плата LGA1700 Aigo B760 Max
+BCt4b58UWiepK0RbCQeU Монитор Lanlipu 24" FHD 144hz
+1qcM6kZGek8Z33UdWekD Монитор Lanlipu 25" FHD 200hz
+SxcMulsx9aH0qvFBc4Bf Монитор Lanlipu 27" FHD 200hz
+nzyXBNOTMt4otG5eocKO Проводная мышь T-WOLF Lewolf G580
+fTdguv0T8whLxqZaXvb7 T-WOLF Thunder Wolf G550
+bYt5KtWhX9UY6h5k8CzT T-WOLF X8 белая
+xXEcwUmoLXFXbCwpHxyC T-WOLF X8 черная
+7xU8yxo6tmbHWrmRWT2Z Игровая беспроводная мышь Smail Wolf M6 Black
+lzh19bZ1ZTryVhZdZgG8 Игровая беспроводная мышь Smail Wolf M6 White
+1bPVq7bPypkiPpzmZZoz Игровые наушники HP H120G
+hhtBBm8u2dnX3HhrfMpV Оперативная память DDR4 8GB ECC 2133Mhz
+DbCWZDuA0RjJJehTsonl Оперативная память SK hynix 8GB DDR4 2133Mhz ECC
+1Yat47qQVmgYNdknC0pf Процессор Intel Xeon Е3-1230V6
+dFtBxcp2mQIvOi488No0 Процессор Intel Core i5-7400
+GgSaMYMJASCENsmX8RTQ Процессор Intel Core i5-8400
+FAtZ8WxRergw6Nb7Yxul Процессор AMD AM4 Ryzen 5 3600
+022AsglkQD2pn2EcPznl Процессор Intel Core i3-12100F
+WvYHL9nNKczmpW9FiraE Кулер Jiuweihu LED Color 120mm Black молекс реверсивные
+ko1E1BdJrygYoD2l8KCs Кулер Jiuweihu 8Pro MAX ARGB 120mm Black обычные
+P8oFzfumLHE4brGqPkvJ Кулер Jiuweihu 8Pro MAX ARGB 120mm White обычные
+GxXmiSugFsuofdnZTSYZ Кулер Jiuweihu 8Pro MAX ARGB 120mm White реверсивные
+tQE2yffbdKDfME1laMDf Кулер 14Pro 14cm ARGB+PWM Black обычные
+r52gNQ4qqcZAipMMziDM Кулер 14Pro 14cm ARGB+PWM Black реверсивный
+FwOO2aJbih98uCMz2WCe Liquid Cooler Snowman KS-240 White
+DfFqjXBOZvjSAxjnbM8L Liquid Cooler Lovingcool DP-240-01
+VNFRvlUCl2nKnrivJbQ3 Liquid Cooler Lovingcool SC60-Firefly-240
+UnqPOpeu0sqXUsQYoztb Liquid Cooler Thermalright Frozen Warframe
+sMayulflG89gG8awifZQ Контролер Metalfish H9
