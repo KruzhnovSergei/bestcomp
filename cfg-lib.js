@@ -206,7 +206,7 @@
     [/rx\s?5[67]00/, 'RX 5600/5700', 180, 3.8], [/rx\s?5[5]00/, 'RX 5500', 130, 2.8], [/rx\s?5[89]0/, 'RX 580/590', 185, 2.6], [/rx\s?5[67]0/, 'RX 560/570', 120, 1.8], [/rx\s?550/, 'RX 550', 50, 0.9],
     [/arc\s?b580/, 'Arc B580', 190, 5.5], [/arc\s?b570/, 'Arc B570', 150, 4.8], [/arc\s?a770/, 'Arc A770', 225, 5], [/arc\s?a750/, 'Arc A750', 225, 4.6], [/arc\s?a380/, 'Arc A380', 75, 1.8], [/arc\s?a310/, 'Arc A310', 75, 1.2],
   ];
-  function gpuInfo(l) { for (const [re, name, w, tier] of GPU) if (re.test(l)) return { chip: name, w, tier: name === 'RTX 3050' && /6\s?gb/.test(l) ? 3.0 : name === 'GTX 1660' && /ti|super/.test(l) ? 3.5 : tier }; return null; }
+  function gpuInfo(l) { for (const [re, name, w, tier] of GPU) if (re.test(l)) return { chip: name === 'GTX 1660' ? (/1660\s?ti(?![a-z])/.test(l) ? 'GTX 1660 Ti' : /1660\s?s(uper)?(?![a-z])/.test(l) ? 'GTX 1660 Super' : name) : name, w, tier: name === 'RTX 3050' && /6\s?gb/.test(l) ? 3.0 : name === 'GTX 1660' && /ti|super/.test(l) ? 3.5 : tier }; return null; }
 
   // ---------- накопители ----------
   function diskInfo(l) {
@@ -298,7 +298,8 @@
     const air = /кулер|cooler|tower|башн/.test(l) && /процессор|cpu|tower|башн|тепл\S*\s?труб|heat\s?pipe|tdp|lga|am[45]|\bak\d{3}|gammax|\bag\d{3}|ice\s?(edge|blade)|hyper\s?212|freezer|assassin|peerless|phantom|frozn|se-\d{3}|pccooler|id-?cooling|deepcool|thermalright|arctic|noctua|be quiet|zalman|cooler master/.test(l);
     if (!aio && !air) return null;
     const tdp = +((l.match(/tdp[^0-9]{0,6}(\d{2,3})/) || l.match(/(\d{3})\s?w\b/) || [])[1] || 0);
-    const rad = +((l.match(/(120|240|280|360|420)\s?mm/) || [])[1] || 0);
+    const nx = l.match(/([23])\s?[xх*]\s?(120|140)(?!\d)/); // «2x120mm» — радиатор 240 мм, а не 120
+    const rad = nx ? nx[1] * nx[2] : +((l.match(/(120|240|280|360|420)\s?mm/) || [])[1] || 0);
     const socks = [];
     if (/1851/.test(l)) socks.push('LGA1851'); if (/1700/.test(l)) socks.push('LGA1700'); if (/1200|115[01x]/.test(l)) socks.push('LGA1200', 'LGA1151', 'LGA1150');
     if (/am5/.test(l)) socks.push('AM5'); if (/am4/.test(l)) socks.push('AM4');

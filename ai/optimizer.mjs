@@ -41,8 +41,8 @@ const PROFILES = {
   aaa: { name: 'тяжёлые игры', score: (c, g) => fpsA(c, g) * 4 + fpsE(c, g) * 0.3 }, // + запас процессора: ровнее кадры и задел под апгрейд видеокарты
   // выше ~300 fps в CS2 прибавка почти не ощущается — не меняем на неё видеокарту (было: i9 + RTX 3070 вместо RTX 3080 за те же деньги)
   gaming: { name: 'игры вообще', score: (c, g) => { const e = fpsE(c, g); return Math.min(e, 300) / 2 + Math.max(0, e - 300) * 0.1 + fpsA(c, g) * 2; } },
-  work: { name: 'монтаж, стримы, работа', score: (c, g, t, B, cw) => (0.6 * cw + 0.4 * Math.min(g, 7)) * 40 },
-  render3d: { name: '3D-моделирование и рендер', score: (c, g, t, B, cw) => (0.35 * cw + 0.65 * Math.min(g, 8)) * 40 }, // Blender, 3ds Max: рендер и вьюпорт на видеокарте
+  work: { name: 'монтаж, стримы, работа', score: (c, g, t, B, cw) => (0.6 * cw + 0.4 * Math.min(g, B >= 200000 ? 8.5 : 7)) * 40 },
+  render3d: { name: '3D-моделирование и рендер', score: (c, g, t, B, cw) => (0.35 * cw + 0.65 * g) * 40 }, // Blender, 3ds Max: рендер и вьюпорт на видеокарте
   office: { name: 'офис, учёба', igpu: true, score: (c, g, t, B) => Math.min(c, 6) * 40 - 120 * t / B },
 };
 const val = x => x.p * (x.st ? 1 : 1.06); // при близкой цене — то, что в наличии
@@ -173,7 +173,8 @@ export function autoBuild(cat, o) {
     if (!plat) continue;
     let cool = null;
     if (cf.needCooler && !SK.has('cooler')) {
-      cool = (Q.has('cooler') && cheapest(coolers, x => !C.blocks('cooler', x.f, { cpu: { f: cf } }) && x.f.tdp >= 200 && !x.f.aio)) || cheapest(coolers, x => !C.blocks('cooler', x.f, { cpu: { f: cf } }) && (x.f.tdp ? x.f.tdp >= cf.w * 0.75 : cf.w <= 90));
+      // i7/i9 K-серии (до 250 Вт) — охлаждение не слабее самого процессора (было 25.12: i9-14900KF с кулером за 1 600 сом)
+      cool = (cf.w >= 240 && cheapest(coolers, x => !C.blocks('cooler', x.f, { cpu: { f: cf } }) && x.f.tdp >= cf.w)) || (Q.has('cooler') && cheapest(coolers, x => !C.blocks('cooler', x.f, { cpu: { f: cf } }) && x.f.tdp >= 200 && !x.f.aio)) || cheapest(coolers, x => !C.blocks('cooler', x.f, { cpu: { f: cf } }) && (x.f.tdp ? x.f.tdp >= cf.w * 0.75 : cf.w <= 90));
       if (!cool) continue;
     }
     const opts = gpus.slice(); if ((cf.igpu === true || SK.has('gpu')) && !gpuFixed) opts.push(null);
@@ -194,13 +195,16 @@ export function autoBuild(cat, o) {
       if (B && total > left) continue;
       // игровой профиль, а видеокарта в бюджет не влезла: все варианты упираются во встроенную графику —
       // без этой поправки побеждал самый слабый процессор (Pentium), хотя за те же деньги есть 6-ядерный i5
-      const score = prof.score(cpuG, gT, total, left || total, cpuW) + (!gpu && !prof.igpu && prof !== PROFILES.work && prof !== PROFILES.render3d ? cpuG * 2 : 0);
+      // 3D и монтаж: V-Ray GPU, Octane, Redshift, OptiX в Blender работают на GeForce — Radeon и Arc для этих задач слабее, чем в играх
+      // (было 25.12: 3D за 300 000 и 350 000 — RX 9070 XT, 53 000 и 103 000 сом не потрачены)
+      const pro = prof === PROFILES.work || prof === PROFILES.render3d, gS = pro && gpu && !/^(RTX|GTX|GT)/i.test(gpu.f.chip || '') ? gT - 1.5 : gT;
+      const score = prof.score(cpuG, gS, total, left || total, cpuW) + (!gpu && !prof.igpu && prof !== PROFILES.work && prof !== PROFILES.render3d ? cpuG * 2 : 0);
       // при разнице в производительности меньше 3% берём дешевле
       // бюджет не назван, но видеокарта задана клиентом — самая дешёвая сбалансированная сборка вокруг неё, а не самая дорогая
       const mk = () => ({ score, total, fpsE: Math.round(fpsE(cpuG, gT)), fpsA: Math.round(fpsA(cpuG, gT)), parts: { cpu, mb: plat.mb, ram: plat.ram.x, gpu, ssd: plat.ssd, cooler: cool, psu, case: cset.case }, cset, ramQ: plat.ram.q });
-      if (B && gpu && o.profile === 'esports') cands.push(mk());
+      if (B && gpu && (pro || o.profile === 'esports')) cands.push({ ...mk(), pow: pro ? gS : fpsA(cpuG, gT) });
       if (B === 0 && o.gpu_key ? (!best || total < best.total) : (!best || score > best.score * 1.03 || (score >= best.score * 0.97 && total < best.total)))
-        best = mk();
+        best = { ...mk(), pow: pro ? gS : fpsA(cpuG, gT) };
     }
   }
   if (!best) return { ok: false, min: isFinite(cheapestTotal) ? cheapestTotal + (mon ? mon.p : 0) : 0 };
@@ -209,9 +213,9 @@ export function autoBuild(cat, o) {
   if (cands.length && left - best.total > Math.max(5000, left * 0.06)) {
     const usedG = x => !!(x.parts.gpu.f.used || x.parts.gpu.f.oldGpu);
     const pool = cands.filter(x => x.total <= left && x.score >= best.score * 0.95);
-    let top = pool.reduce((a, x) => !a || x.fpsA > a.fpsA || (x.fpsA === a.fpsA && x.score > a.score) ? x : a, null);
-    if (top && usedG(top) && left >= 100000) { const nw = pool.filter(x => !usedG(x) && x.fpsA >= top.fpsA * 0.92).sort((a, b) => b.fpsA - a.fpsA || b.score - a.score)[0]; if (nw) top = nw; }
-    if (top && top.fpsA > best.fpsA * 1.05) best = top; // заметно сильнее, а не +1 fps за лишние тысячи
+    let top = pool.reduce((a, x) => !a || x.pow > a.pow || (x.pow === a.pow && x.score > a.score) ? x : a, null);
+    if (top && usedG(top) && left >= 100000) { const nw = pool.filter(x => !usedG(x) && x.pow >= top.pow * 0.92).sort((a, b) => b.pow - a.pow || b.score - a.score)[0]; if (nw) top = nw; }
+    if (top && (top.pow > best.pow * 1.05 || (left >= 100000 && best.parts.gpu && usedG(best) && !usedG(top) && top.pow >= best.pow * 0.97))) best = top; // заметно сильнее, а не +1 fps за лишние тысячи
   }
   if (B) {
     const P = best.parts; let slack = left - best.total;
