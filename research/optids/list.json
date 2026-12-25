@@ -1,0 +1,418 @@
+{
+ "st": [
+  {
+   "k": "rbzohd",
+   "n": "Процессор AMD AM4 Ryzen 5 3600 3,6GHz-4,2GHz, 32MB Cache L3, 6 Cores+12 Threads (НЕТ ВСТРОЕННОГО ВИДЕОЯДРА)"
+  },
+  {
+   "k": "e9zajx",
+   "n": "Процессор Intel Core i3-12100F, LGA1700, 3.3-4.3GHz, 12MB Cache L3, EMT64,4 Cores + 8 Threads"
+  },
+  {
+   "k": "mcy3bb",
+   "n": "Процессор Intel Core i5-7400 3/3,5Ghz 4 Cores LGA1151"
+  },
+  {
+   "k": "wnfgco",
+   "n": "Процессор Intel Core i5-8400, LGA1151 V2, 2.8-4.0GHz, 9MB Cache L3, EMT64,6 Cores 6 Threads, Intel UHD Graphics 630"
+  },
+  {
+   "k": "nw6e3c",
+   "n": "Процессор Intel Xeon Е3-1230V6 LGA1151 4/8 CPU/Threads 3,5(3,9)GHz"
+  },
+  {
+   "k": "dodh6r",
+   "n": "Процессор Intel Xeon E5-1650 v3 LGA2011V3 6/12 CPU/Threads 3,5(3,8)Ghz разгон"
+  },
+  {
+   "k": "0c5avo",
+   "n": "Процессор Intel Xeon E5-1660 v3 LGA2011V3 8/16 CPU/Threads 3,0(3,5)Ghz разгон"
+  },
+  {
+   "k": "jnc9h8",
+   "n": "Видеокарта Asus RTX2060 6G EVO б/у"
+  },
+  {
+   "k": "ahbb50",
+   "n": "Видеокарта Gigabyte GTX 1660 TI 6GB б/у"
+  },
+  {
+   "k": "mmkel1",
+   "n": "Видеокарта palit geforce rtx 3050 stormx 8gb б/у"
+  },
+  {
+   "k": "wsvakc",
+   "n": "Материнская плата Aigo B450M Ultra ARGB AM4 сокет, 2 DDR4 (1-5 поколения)"
+  },
+  {
+   "k": "0e0px5",
+   "n": "Материнская плата LGA1151 ASUS EX-B150M-V3 2DDR4"
+  },
+  {
+   "k": "0i2h6a",
+   "n": "Материнская плата LGA1200 Biostar B460GTQ 4DDR4 mATX (10 поколение)"
+  },
+  {
+   "k": "bbclcd",
+   "n": "Материнская плата LGA1700 Aigo B760 Max 2DDR4"
+  },
+  {
+   "k": "uu5cpo",
+   "n": "Материнская плата Machinist X99 RS9 LGA2011-3 DDR4 M-ATX NVME3.0*2"
+  },
+  {
+   "k": "qomxrh",
+   "n": "Материнская плата X99-XD4 LGA2011-3 4DDR4 M-ATX NVME3.0*2 TPM"
+  },
+  {
+   "k": "ont4ua",
+   "n": "Оперативная память DDR4 8GB ECC 2133Mhz"
+  },
+  {
+   "k": "3fjnyq",
+   "n": "Оперативная память SK hynix 8GB DDR4 2133Mhz ECC"
+  },
+  {
+   "k": "6fqm2j",
+   "n": "Жёсткий диск 1TB Seagate Ref"
+  },
+  {
+   "k": "xlgrqc",
+   "n": "Твердотельный накопитель SSD Onda M2N 256GB m.2 2280 nvme PCIE 3.0 (2100MB/s - 1600MB/s)"
+  },
+  {
+   "k": "w0eelw",
+   "n": "SSD 128GB HooDisk Sata 3,0 б/у"
+  },
+  {
+   "k": "69op9h",
+   "n": "SSD 240GB Crucial BX500 Sata 3,0 б/у"
+  },
+  {
+   "k": "ffxz6d",
+   "n": "SSD 240GB KingBank KP330 Sata 3.0"
+  },
+  {
+   "k": "wvrcpw",
+   "n": "SSD 240GB Patriot Burst Elite Sata 3,0 б/у"
+  },
+  {
+   "k": "qtwkr9",
+   "n": "SSD 250GB Samsung 850 EVO Sata 3,0 б/у"
+  },
+  {
+   "k": "1xdpt8",
+   "n": "SSD 256GB Foresse S426S256G Sata 3,0 б/у"
+  },
+  {
+   "k": "lcgket",
+   "n": "Блок питания Jiuweihu 650K 650W 80 Bronze Белый new (24pin x1, 4+4pin x2, 6+2pin x2, Sata x4, Molex x2)"
+  },
+  {
+   "k": "xmfrnc",
+   "n": "Блок питания Jiuweihu 750K 750W 80 Bronze Чёрный new (24pin x1, 4+4pin x2, 6+2pin x2, Sata x4, Molex x2)"
+  },
+  {
+   "k": "zpj6u0",
+   "n": "Блок питания Jiuweihu 850K 850W 80 Bronze Чёрный new (24pin x1, 4+4pin x2, 6+2pin x2, Sata x4, Molex x2)"
+  },
+  {
+   "k": "v7jolb",
+   "n": "Блок питания Zumax 550W 80 Bronze Чёрный new"
+  },
+  {
+   "k": "tskeh7",
+   "n": "Блок питания Zumax 650W 80 Bronze Чёрный new"
+  },
+  {
+   "k": "0g1yyf",
+   "n": "Блок питания Zumax 850W 80 Gold Модульный Чёрный new"
+  },
+  {
+   "k": "0zsajd",
+   "n": "Корпус Аквариум Jiuweihu Nine-Tailed Fox T13 White ITX, MicroATX, 325*280*285 mm, Tempered Glass, Без Б/П"
+  },
+  {
+   "k": "x3hgyo",
+   "n": "Корпус Аквариум Jiuweihu Xingyao 360PRO Black ITX, MicroATX, ATX, 440*285*463 mm, Tempered Glass, Без Б/П"
+  },
+  {
+   "k": "mj5sw4",
+   "n": "Корпус Аквариум Jiuweihu Xingyao 360PRO White ITX, MicroATX, ATX, 440*285*463 mm, Tempered Glass, Без Б/П"
+  },
+  {
+   "k": "alyuxx",
+   "n": "Корпус Аквариум Nine-Tailed Fox T6 Black ITX, MicroATX, 335*275*325 mm, Tempered Glass, Без Б/П"
+  },
+  {
+   "k": "okv7ap",
+   "n": "Корпус Аквариум Nine-Tailed Fox T6 White ITX, MicroATX, 335*275*325 mm, Tempered Glass, Без Б/П"
+  },
+  {
+   "k": "b3n2vq",
+   "n": "Корпус AOC CB003B Black ITX, MicroATX 248*168*338 mm, metal, Без Б/П"
+  },
+  {
+   "k": "o6p5sc",
+   "n": "Корпус AY-CASE A1 Black ITX , MicroATX 310*170*353 mm, Plastic Glass, Без Б/П"
+  },
+  {
+   "k": "t1sasw",
+   "n": "Корпус Jiuweihu Nine-Tailed Fox M15 Black ITX, MATX, ATX, EATX 465*230*480 mm, Tempered Glass, Без Б/П"
+  },
+  {
+   "k": "qm3qyy",
+   "n": "Корпус LC-Wantian Plus Black ATX, ITX , MicroATX, Temperature Display, Tempered Glass, Без Б/П"
+  },
+  {
+   "k": "a8k9zy",
+   "n": "Корпус LC-Wantian Plus White ATX, ITX , MicroATX, Temperature Display, Tempered Glass, Без Б/П"
+  },
+  {
+   "k": "oimiev",
+   "n": "Корпус Nine-Tailed Fox T10 Black ITX, MicroATX, ATX 365*200*455mm, Tempered Glass, Без Б/П"
+  },
+  {
+   "k": "0rvl49",
+   "n": "Корпус Nine-Tailed Fox T12 Black ATX, ITX , MicroATX, ATX 365*200*455mm, Tempered Glass, Без Б/П"
+  },
+  {
+   "k": "rqcgdc",
+   "n": "Башенный кулер Lovingcool UK500 ARGB 5трубок 120mm White AMD/Intel"
+  },
+  {
+   "k": "mraaua",
+   "n": "Башенный кулер Mohuankonglian G400 LED 4трубки 120mm Black AMD/Intel"
+  },
+  {
+   "k": "twotia",
+   "n": "Башенный кулер Mohuankonglian X400 LED 4трубки 120mm Black AMD/Intel (LGA115X,1200,1700,1851,AM4,AM5) 55CFM"
+  },
+  {
+   "k": "qh9gbk",
+   "n": "Башенный кулер TC60D ARGB 6 трубок 120mm Black AMD/Intel (LGA115X, 1366,1200,1700,1851,AM4,AM5) 60CFM"
+  },
+  {
+   "k": "t39vde",
+   "n": "Башенный кулер Thermalright AS120 ARGB Vision Black/White + LCD display"
+  },
+  {
+   "k": "yyblm9",
+   "n": "Башенный кулер Thermalright Peerless Assassin 120 Digital BLACK/White + Dig display"
+  },
+  {
+   "k": "tzlqqy",
+   "n": "Контролер Metalfish H9 ARGB+PWM 5v + пульт"
+  },
+  {
+   "k": "nzsurb",
+   "n": "Кулер 14Pro 14cm ARGB+PWM Black обычные"
+  },
+  {
+   "k": "thbase",
+   "n": "Кулер 14Pro 14cm ARGB+PWM Black реверсивный"
+  },
+  {
+   "k": "xyv4oi",
+   "n": "Кулер Jiuweihu 8Pro MAX ARGB 120mm Black обычные"
+  },
+  {
+   "k": "gp7fle",
+   "n": "Кулер Jiuweihu 8Pro MAX ARGB 120mm White обычные"
+  },
+  {
+   "k": "hoe0vv",
+   "n": "Кулер Jiuweihu 8Pro MAX ARGB 120mm White реверсивные"
+  },
+  {
+   "k": "kjbqcc",
+   "n": "Кулер Jiuweihu LED Color 120mm Black молекс обычные"
+  },
+  {
+   "k": "u9kqqw",
+   "n": "Кулер Jiuweihu LED Color 120mm Black молекс реверсивные"
+  },
+  {
+   "k": "61isqo",
+   "n": "Liquid Cooler Lovingcool DP-240-01 Black ARGB 2x120mm + display 4.0inch (MP4,GIF,JPG) полноэкранный режим TDP 255W"
+  },
+  {
+   "k": "7xjhdk",
+   "n": "Liquid Cooler Lovingcool LC-120-HK-1 ARGB 1x120mm Black"
+  },
+  {
+   "k": "lnaon0",
+   "n": "Liquid Cooler Lovingcool LC-120-HK-2 ARGB 1x120mm + temperature display Black"
+  },
+  {
+   "k": "0tkdnm",
+   "n": "Liquid Cooler Lovingcool SC60-Firefly-240 Black ARGB 2x120mm + display 4.0inch (MP4,GIF,JPG) полноэкранный режим TDP 255W"
+  },
+  {
+   "k": "r4afq8",
+   "n": "Liquid Cooler Snowman KS-120 White ARGB 1x120mm TDP 200W"
+  },
+  {
+   "k": "eimnec",
+   "n": "Liquid Cooler Snowman KS-240 White ARGB 2x120mm TDP 250W"
+  },
+  {
+   "k": "cplulk",
+   "n": "Liquid Cooler TechColquet TC-VK240 Black ARGB 2x120mm + display 4.0inch (MP4,GIF,JPG) полноэкранный режим(480x480) TDP 300W"
+  },
+  {
+   "k": "cw12jd",
+   "n": "Liquid Cooler TechColquet TC-VK360 Black ARGB 3x120mm + display 4.0inch (MP4,GIF,JPG) полноэкранный режим(480x480) TDP 320W"
+  },
+  {
+   "k": "ngpswx",
+   "n": "Liquid Cooler TechColquet TK-VK240 White ARGB 3x120mm + display 4.0inch (MP4,GIF,JPG) полноэкранный режим(480x480) TDP 300W"
+  },
+  {
+   "k": "dz74ea",
+   "n": "Liquid Cooler TechColquet TK-VK360 White ARGB 3x120mm + display 4.0inch (MP4,GIF,JPG) полноэкранный режим(480x480) TDP 320W"
+  },
+  {
+   "k": "h1kisz",
+   "n": "Liquid Cooler TechColquet TS-S240 Black ARGB 2x120mm TDP 260W"
+  },
+  {
+   "k": "gyihmb",
+   "n": "Liquid Cooler Thermalright Frozen Warframe Black ARGB 2x120mm + temp display TDP 250W"
+  },
+  {
+   "k": "7brvlf",
+   "n": "Монитор Lanlipu 24\" FHD 144hz VGA+HDMI Черные"
+  },
+  {
+   "k": "5jnhfa",
+   "n": "Монитор Lanlipu 25\" FHD 200hz DP+HDMI Черные"
+  },
+  {
+   "k": "vaeqhw",
+   "n": "Монитор Lanlipu 27\" 2K 300hz DP+HDMI Чёрный"
+  },
+  {
+   "k": "as7gbv",
+   "n": "Монитор Lanlipu 27\" FHD 200hz DP+HDMI Белый"
+  },
+  {
+   "k": "lcl27q",
+   "n": "Монитор Minghang Gaming 24\" FHD 240hz FastIps 1ms DP 1.4+HDMI 2.0 Черные"
+  },
+  {
+   "k": "fcpmty",
+   "n": "Гигабитная беспроводная сетевая карта SSU AC1200M wi-fi5 + bluetooth 4.2V 2-х антенная PCI-E 1X (win7/10/11)"
+  },
+  {
+   "k": "jpdlzt",
+   "n": "Беспроводная Bluetooth-мышь T-WOLF Thunder Wolf X8 с двумя режимами работы, зарядкой, для бизнеса и офиса, с противо скользящей наклейкой, PAW3212, нейтральная расцветка, белая"
+  },
+  {
+   "k": "1ersba",
+   "n": "Беспроводная Bluetooth-мышь T-WOLF Thunder Wolf X8 с двумя режимами работы, зарядкой, для бизнеса и офиса, с противо скользящей наклейкой, PAW3212, нейтральная расцветка, черная"
+  },
+  {
+   "k": "toeblf",
+   "n": "Игровая беспроводная клавиатура FreeWolf M96 Wireless Dual mode 2,4G/Bluetooth, 96 клавиш, 2000mAh, PBT keycaps, Digital displey, русская раскладка"
+  },
+  {
+   "k": "ebnspv",
+   "n": "Игровая беспроводная мышь Smail Wolf M6 Black 800-12000DPI, Type-c/BT/2.4G, PAW3311, 300IPS, 35G, 1000hz, док-станция, дисплей"
+  },
+  {
+   "k": "zevqo4",
+   "n": "Игровая беспроводная мышь Smail Wolf M6 White 800-12000DPI, Type-c/BT/2.4G, PAW3311, 300IPS, 35G, 1000hz, док-станция, дисплей"
+  },
+  {
+   "k": "6jd5hz",
+   "n": "Игровая клавиатура Y-FRUITFUL K401 61 клавиша, русская раскладка, проводная, чёрная, RGB"
+  },
+  {
+   "k": "lgjeio",
+   "n": "Игровая механическая клавиатура Ziyoulang K3 русская раскладка, проводная, чёрная, RBG, 98% allocation"
+  },
+  {
+   "k": "ye0gfr",
+   "n": "Игровой набор T-WOLF TF810: клавиатура, мышь, гарнитура, коврик (4 предмета), 4 в 1."
+  },
+  {
+   "k": "wkep0t",
+   "n": "Игровые наушники AOC GH120 7.1 USB интерфейс, RGB led"
+  },
+  {
+   "k": "fljxa6",
+   "n": "Игровые наушники Aula S602 USB + 3.5 jack интерфейс, RGB led"
+  },
+  {
+   "k": "n0udqm",
+   "n": "Игровые наушники HP H120G 7.1 USB интерфейс, RGB led"
+  },
+  {
+   "k": "jpfu8v",
+   "n": "Комплект клавиатура+мышь XUNFOX K820 (USB, 94 кл., мембр. с мех. ходом, RGB, рус./англ., регулятор громкости, мышь 1200 DPI) чёрный"
+  },
+  {
+   "k": "zeqpy7",
+   "n": "Наушники игровые XUNFOX TM10 (беспроводные 2.4G + Bluetooth + провод 3.5 мм, 53 мм, микрофон, аккумулятор) чёрные"
+  },
+  {
+   "k": "juyt3c",
+   "n": "Проводная мышь T-WOLF Lewolf G580, персонализированная наклейка Dog Fart King, противо скользящая мышь, белая"
+  },
+  {
+   "k": "lzvce3",
+   "n": "T-WOLF Thunder Wolf G550 игровая мышь, противо скользящая наклейка, наклейка против пота, проводная механическая наклейка для кибер спорта."
+  },
+  {
+   "k": "6zkdgw",
+   "n": "Контролер ARGB, Молекс + пульт"
+  }
+ ],
+ "got": {
+  "kit_kmv9xrado": 2,
+  "kit_kmxye5xlj": 1,
+  "kit_kmvs9a050": 1,
+  "kit_kmwfyb4bi": 1,
+  "M3d4arHyv6YRahEm3xMk": 1,
+  "P9llx0LX1BWBs9k3pjUK": 1,
+  "EQV5j9dlEwp1K9NHZh7r": 1,
+  "HtZLAGnkWFyaUAx3urow": 1,
+  "aybKWYJhBRoqydvpC5fC": 1,
+  "IYwgi5Eg3MXlxrtbzUro": 1,
+  "l38uavIWepbba5glFMG8": 1,
+  "mV6DiEWnxw3jUs9qXEz3": 1,
+  "QyWJxT4wc9GCx9N6N7jL": 1,
+  "451ZL5h5yB5gv60ETmZG": 1,
+  "CJYqLGrQCLYzXy3oFbB5": 1,
+  "qKWnT03JmsEvsrpE0AYN": 2,
+  "BCt4b58UWiepK0RbCQeU": 1,
+  "1qcM6kZGek8Z33UdWekD": 1,
+  "SxcMulsx9aH0qvFBc4Bf": 2,
+  "nzyXBNOTMt4otG5eocKO": 1,
+  "fTdguv0T8whLxqZaXvb7": 1,
+  "bYt5KtWhX9UY6h5k8CzT": 1,
+  "xXEcwUmoLXFXbCwpHxyC": 1,
+  "7xU8yxo6tmbHWrmRWT2Z": 1,
+  "lzh19bZ1ZTryVhZdZgG8": 1,
+  "1bPVq7bPypkiPpzmZZoz": 1,
+  "hhtBBm8u2dnX3HhrfMpV": 1,
+  "DbCWZDuA0RjJJehTsonl": 1,
+  "1Yat47qQVmgYNdknC0pf": 1,
+  "dFtBxcp2mQIvOi488No0": 1,
+  "GgSaMYMJASCENsmX8RTQ": 1,
+  "FAtZ8WxRergw6Nb7Yxul": 1,
+  "022AsglkQD2pn2EcPznl": 1,
+  "WvYHL9nNKczmpW9FiraE": 1,
+  "ko1E1BdJrygYoD2l8KCs": 1,
+  "P8oFzfumLHE4brGqPkvJ": 1,
+  "GxXmiSugFsuofdnZTSYZ": 1,
+  "tQE2yffbdKDfME1laMDf": 1,
+  "r52gNQ4qqcZAipMMziDM": 1,
+  "FwOO2aJbih98uCMz2WCe": 2,
+  "DfFqjXBOZvjSAxjnbM8L": 1,
+  "VNFRvlUCl2nKnrivJbQ3": 1,
+  "UnqPOpeu0sqXUsQYoztb": 1,
+  "sMayulflG89gG8awifZQ": 1
+ }
+}
