@@ -640,7 +640,9 @@ async function consult1(env, cat, messages, build) {
       }
       else if (name === 'auto_build') {
         // бюджет из запроса клиента: модель не должна сама урезать его (кроме «подешевле» и запаса на периферию до 15%)
-        if (!askB && prevB && periphKeep.length && periphCost && periphCost < prevB * 0.3 && (+args.budget || 0) <= prevB * 1.02 && (!(+args.budget) || +args.budget > prevB - periphCost)) { // бюджет назван раньше — деньги на мышь и клавиатуру всё равно оставляем
+        if (moreB && (+args.budget || 0) > moreB - (periphKeep.length ? periphCost : 0)) { // клиент добавил денег: клавиатура и мышь тоже входят в новую сумму
+          const pcB = moreB - (periphKeep.length ? periphCost : 0); log.push(`бюджет ${money(+args.budget)} → ${money(pcB)} (клиент добавил денег)`); args.budget = pcB;
+        } else if (!askB && prevB && periphKeep.length && periphCost && periphCost < prevB * 0.3 && (+args.budget || 0) <= prevB * 1.02 && (!(+args.budget) || +args.budget > prevB - periphCost)) { // бюджет назван раньше — деньги на мышь и клавиатуру всё равно оставляем
           log.push(`бюджет ${money(+args.budget || 0)} → ${money(prevB - periphCost)} (+ ${money(periphCost)} на периферию)`); args.budget = prevB - periphCost;
         } else if (askB && periphCost && periphCost < askB * 0.3) { // клиент просит ещё периферию — на неё ровно столько, сколько она стоит
           const pcB = askB - periphCost; if (+args.budget !== pcB) log.push(`бюджет ${money(+args.budget || 0)} → ${money(pcB)} (+ ${money(periphCost)} на периферию)`); args.budget = pcB;
