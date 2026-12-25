@@ -36,7 +36,8 @@ let KE = 1, KA = 1;
 const fpsE = (c, g) => Math.min(c * 55, g * KE * 75);  // CS2 / Valorant на низких-средних
 const fpsA = (c, g) => Math.min(c * 20, g * KA * 14);  // тяжёлые игры на высоких
 const PROFILES = {
-  esports: { name: 'киберспорт (CS2, Valorant, Dota 2)', score: (c, g) => fpsE(c, g) },
+  // выше ~360 fps в CS2 разница почти не ощущается; немного учитываем и другие игры — лишние деньги идут в видеокарту (было 25.12: 200 000 → б/у RTX 3080, 38 000 не потрачены)
+  esports: { name: 'киберспорт (CS2, Valorant, Dota 2)', score: (c, g) => { const e = fpsE(c, g); return Math.min(e, 360) + Math.max(0, e - 360) * 0.15 + fpsA(c, g) * 0.3; } },
   aaa: { name: 'тяжёлые игры', score: (c, g) => fpsA(c, g) * 4 + fpsE(c, g) * 0.3 }, // + запас процессора: ровнее кадры и задел под апгрейд видеокарты
   // выше ~300 fps в CS2 прибавка почти не ощущается — не меняем на неё видеокарту (было: i9 + RTX 3070 вместо RTX 3080 за те же деньги)
   gaming: { name: 'игры вообще', score: (c, g) => { const e = fpsE(c, g); return Math.min(e, 300) / 2 + Math.max(0, e - 300) * 0.1 + fpsA(c, g) * 2; } },
@@ -117,7 +118,9 @@ export function autoBuild(cat, o) {
   // корпуса: по формату платы; цвет; в дорогой сборке — не самый дешёвый
   const good = left >= 100000;
   const white = o.case_color === 'white', memo = new Map();
-  const argbOf = gpu => !!gpu && (B ? left > CHEAP_MAX : (gpu.f.w || 0) >= 150);
+  // белый корпус, а белых молекс-вентиляторов нет — белые ARGB с контроллером (решение владельца 25.12.2026: чёрные вентиляторы в белом корпусе не ставим)
+  const whiteMolex = (cat.bySlot.fan || []).some(x => x.f.molex && !x.f.argb && !x.f.used && WHITEN.test(x.n));
+  const argbOf = gpu => !!gpu && (B ? left > CHEAP_MAX || (white && !whiteMolex) : (gpu.f.w || 0) >= 150);
   const setFor = (ff, gpu, cool, air, low) => { const argb = argbOf(gpu), k = [ff, gpu ? gpu.f.len + '/' + fanWant(gpu.f) : '-', cool ? (cool.f.aio ? 'a' + (cool.f.rad || '') : cool.f.h || 0) : '-', air || 0, low ?? '', argb].join('|');
     if (!memo.has(k)) memo.set(k, caseSet(cat, { cases: S('case'), ff, gpu: gpu && gpu.f, cool: cool && cool.f, white, argb, min: good || air ? 2400 : 0, air, low })); return memo.get(k); };
   // блоки питания по мощности
@@ -137,7 +140,7 @@ export function autoBuild(cat, o) {
   if (o.gpu_key) { const g = S('gpu').filter(x => x.k === o.gpu_key); if (g.length) { gpus = g; gpuFixed = true; } }
   const mbs = S('mb'), coolers = S('cooler');
 
-  let best = null, cheapestTotal = Infinity;
+  let best = null, cheapestTotal = Infinity; const cands = [];
   for (const cpu of cpus) {
     const cf = cpu.f, cpuG = cpuGame(cf, cpu.n), cpuW = cf.md ? C.cpuTier(cf) : cpuG;
     if (o.profile === 'office' && cpuG < 3 && cpus.some(x => cpuGame(x.f, x.n) >= 3)) continue;
@@ -180,11 +183,22 @@ export function autoBuild(cat, o) {
       const score = prof.score(cpuG, gT, total, left || total, cpuW) + (!gpu && !prof.igpu && prof !== PROFILES.work && prof !== PROFILES.render3d ? cpuG * 2 : 0);
       // при разнице в производительности меньше 3% берём дешевле
       // бюджет не назван, но видеокарта задана клиентом — самая дешёвая сбалансированная сборка вокруг неё, а не самая дорогая
+      const mk = () => ({ score, total, fpsE: Math.round(fpsE(cpuG, gT)), fpsA: Math.round(fpsA(cpuG, gT)), parts: { cpu, mb: plat.mb, ram: plat.ram.x, gpu, ssd: plat.ssd, cooler: cool, psu, case: cset.case }, cset, ramQ: plat.ram.q });
+      if (B && gpu && o.profile === 'esports') cands.push(mk());
       if (B === 0 && o.gpu_key ? (!best || total < best.total) : (!best || score > best.score * 1.03 || (score >= best.score * 0.97 && total < best.total)))
-        best = { score, total, fpsE: Math.round(fpsE(cpuG, gT)), fpsA: Math.round(fpsA(cpuG, gT)), parts: { cpu, mb: plat.mb, ram: plat.ram.x, gpu, ssd: plat.ssd, cooler: cool, psu, case: cset.case }, cset, ramQ: plat.ram.q };
+        best = mk();
     }
   }
   if (!best) return { ok: false, min: isFinite(cheapestTotal) ? cheapestTotal + (mon ? mon.p : 0) : 0 };
+  // киберспорт: заметная часть бюджета осталась — среди сборок почти того же уровня в CS2 берём ту, что сильнее в остальных играх,
+  // а при близкой силе — с новой видеокартой (было 25.12: CS2 за 200 000 → 161 980 с б/у RTX 3080 при новых RTX 5070 в каталоге)
+  if (cands.length && left - best.total > Math.max(5000, left * 0.06)) {
+    const usedG = x => !!(x.parts.gpu.f.used || x.parts.gpu.f.oldGpu);
+    const pool = cands.filter(x => x.total <= left && x.score >= best.score * 0.95);
+    let top = pool.reduce((a, x) => !a || x.fpsA > a.fpsA || (x.fpsA === a.fpsA && x.score > a.score) ? x : a, null);
+    if (top && usedG(top)) { const nw = pool.filter(x => !usedG(x) && x.fpsA >= top.fpsA * 0.95).sort((a, b) => b.fpsA - a.fpsA || a.total - b.total)[0]; if (nw) top = nw; }
+    if (top && top.fpsA > best.fpsA) best = top;
+  }
   if (B) {
     const P = best.parts; let slack = left - best.total;
     const swap = (id, x) => { if (!x || x === P[id]) return; slack -= x.p - P[id].p; best.total += x.p - P[id].p; P[id] = x; };
@@ -192,7 +206,7 @@ export function autoBuild(cat, o) {
     if (P.cooler && slack >= 1500) swap('cooler', cheapest(coolers, x => !C.blocks('cooler', x.f, { cpu: { f: cf } }) && x.f.tdp >= Math.max(150, cf.w * 1.1) && fits(P.case.f, null, x.f) && x.p - P.cooler.p <= slack * 0.3 && x.p > P.cooler.p));
     // дорогая игровая сборка, а 16 ГБ памяти и остаток бюджета — добираем до 32 ГБ (двумя планками), если хватает остатка
     // (было: Cyberpunk в 2K за 150 000 — сборка 129 590 с 16 ГБ, 20 000 не потрачены)
-    if (P.ram && left >= 100000 && /^(gaming|aaa|render3d)$/.test(o.profile || 'gaming') && !(+o.ram_gb) && (P.ram.f.gb || 0) * best.ramQ < 32) {
+    if (P.ram && left >= 100000 && /^(gaming|aaa|render3d|esports)$/.test(o.profile || 'gaming') && !(+o.ram_gb) && (P.ram.f.gb || 0) * best.ramQ < 32) {
       const pl = /^AM/i.test(P.mb.f.socket || '') ? 'amd' : 'intel'; let r32 = null;
       for (const x of S('ram')) { const f = x.f; if (f.ddr !== P.mb.f.ddr || (+o.ram_mhz && f.mhz < +o.ram_mhz) || (f.only && f.only !== pl) || (o.ram_ddr && f.ddr !== o.ram_ddr)) continue;
         const q = f.sticks >= 2 && f.gb >= 32 ? 1 : f.sticks === 1 && f.gb * 2 >= 32 ? 2 : 0; if (!q || (P.mb.f.ramSlots && f.sticks * q > P.mb.f.ramSlots)) continue;
