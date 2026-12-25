@@ -650,7 +650,9 @@ async function consult1(env, cat, messages, build) {
         else if (!askB && !(+args.budget > 0) && prevB && !(PRICEQ.test(lastU) && (args.cpu_key || args.gpu_key))) { log.push(`бюджет 0 → ${money(prevB)} (назван раньше)`); args.budget = prevB; }
         // клиент новый бюджет не называл, а модель сама подняла его намного выше названного раньше (было 25.12: «бюджет 40 000» → «все новинки на высоких» → сборка за 129 550)
         else if (!askB && prevB && +args.budget > prevB * 1.1 && !args.gpu_key && !args.cpu_key && !/дорож|больше|мощн|сильн|увелич|добав|подним|не\s+важ|не\s+огранич|любой|без\s+(огранич|бюджет)|сколько\s+(стоит|будет|нужно|надо)/i.test(lastU)) { log.push(`бюджет ${money(+args.budget)} → ${money(prevB)} (назван раньше)`); args.budget = prevB; }
-        if (skipU.includes('gpu')) { delete args.gpu_key; if (args.profile === 'office') args.profile = 'gaming'; }
+        if (skipU.includes('gpu')) { delete args.gpu_key; if (args.profile === 'office') args.profile = 'gaming';
+          // своя видеокарта, а бюджет не назван — разумная сумма под её уровень, а не отказ за отказом
+          if (!(+args.budget > 0)) { const t = ownGpu ? ownGpu.tier : 5; args.budget = t >= 7 ? 65000 : t >= 5 ? 50000 : 40000; log.push(`бюджет не назван, своя видеокарта → ${money(args.budget)}`); } }
         if (!(+args.budget > 0) && args.cpu_key && !args.gpu_key && args.profile !== 'office') { // без бюджета программа поставила бы самую дорогую видеокарту
           text = 'Бюджет не назван, а видеокарта не закреплена — программа поставила бы самую дорогую. Передай gpu_key: видеокарту, которую назвал клиент, а если её нет в каталоге — ближайшую по уровню из search_parts (и скажи клиенту о замене). Либо спроси бюджет.'; log.push('подбор без бюджета и видеокарты — отклонён');
           results.push({ result: { name, id: p.call.id, text } }); continue;
@@ -879,7 +881,7 @@ async function consult1(env, cat, messages, build) {
       const { parts } = await call(env, system, h2, true);
       const out = { ...auto.r.build }, reply = parts.map(p => p.text || '').join('').replace(/\*\*/g, '').trim();
       log.push('показан вариант auto_build');
-      const g = auto.v.b.gpu ? auto.v.b.gpu.x.n.replace(/^(видеокарта|vga( card)?)\s*/i, '').slice(0, 40) : 'встроенная графика';
+      const g = auto.v.b.gpu ? auto.v.b.gpu.x.n.replace(/^(видеокарта|vga( card)?)\s*/i, '').slice(0, 40) : skipU.includes('gpu') ? `под вашу видеокарту${ownGpu ? ' ' + ownGpu.n : ''} (она в сумму не входит)` : 'встроенная графика';
       const canned = `Подобрал сборку за ${money(auto.r.total)}: ${auto.v.b.cpu.x.n.replace(/^(процессор|cpu)\s*/i, '').slice(0, 40)}, ${g}.${auto.v.b.gpu ? ` Ориентировочно в ${RESL[auto.r.res] || 'Full HD'}: CS2 — в среднем около ${auto.r.fps.esports} fps (в напряжённые моменты ниже), тяжёлые игры — около ${auto.r.fps.aaa} fps на высоких.` : ''}`;
       const res = { reply: tellMiss(reply && reply.length > 40 && !/^[{\[]/.test(reply) ? reply : canned, specMiss(spec, auto.v.b)), build: out, total: auto.r.total, warns: auto.v.warns, tokens, cached, log };
       if (pres.items) res.items = pres.items;
