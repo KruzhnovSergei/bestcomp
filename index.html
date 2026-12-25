@@ -610,6 +610,8 @@ header.top:not(.open) nav.nav a:nth-child(n+4){display:none}
     const num=/^\d[\d\s.,]*(к|тыс|т)?$/i.test(v)?v.replace(/[^\d]/g,'')*(/к|тыс|т/i.test(v)?1000:1):0;
     let text=task?task.q+(v?', '+(num?'бюджет '+NF.format(num)+' сом':v):''):(num?'компьютер, бюджет '+NF.format(num)+' сом':v);
     if(PK[pk][1]&&(task||num)&&!/ноутбук/i.test(text))text+=PK[pk][1];
+    // раньше в этом разговоре был комплект, а теперь выбран «Системный блок» — говорим об этом прямо, иначе монитор и периферия останутся
+    else if(!pk&&!task&&num&&hist.some(m=>m.role==='user'&&/полный комплект: компьютер|, с монитором/.test(m.text||'')))text+=', только системный блок, без монитора, без клавиатуры, без мыши';
     $('askQ').value='';if(task){hist=[];last=null;lastB=null;document.querySelectorAll('.chip:not(.r):not(.k)').forEach(x=>x.setAttribute('aria-pressed','false'));task=null}ask(text)};
   $('folF').onsubmit=e=>{e.preventDefault();const v=$('folQ').value.trim();$('folQ').value='';ask(v)};
 
