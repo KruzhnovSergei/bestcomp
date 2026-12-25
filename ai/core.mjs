@@ -321,7 +321,7 @@ function systemText(cat) {
 Подсказки:
 - Если клиент назвал цель по FPS, сравни её с оценкой; если не дотягивает — честно скажи и назови, какой бюджет нужен (вызови auto_build с бюджетом побольше, чтобы узнать). Если оценка близка к цели (например, цель 300, оценка 300–350) — скажи, что в среднем цель достигается, но в тяжёлые моменты будет ниже, а для более ровных кадров нужен процессор мощнее.
 - В auto_build передавай ВЕСЬ бюджет клиента (монитор входит в него, если клиент его просит). Не откладывай деньги «на потом» и не урезай бюджет сам; если клиент просит ещё клавиатуру/мышь/наушники/колонки — всё равно передай весь бюджет: программа сама оставит на них нужную сумму. Затем подбери их через search_catalog и передай ключи в propose_build (extra_keys).
-- Клиент назвал конкретный процессор или видеокарту — найди их через search_parts и вызови auto_build с cpu_key / gpu_key (бюджет 0, если клиент его не назвал): программа подберёт остальное под них. Клиент просит «нормальный/хороший/получше» блок питания, корпус, кулер или память — замени КАЖДУЮ названную деталь на более качественную из search_parts в пределах бюджета (БП — известный бренд и с запасом, к видеокарте от 200 Вт — от 750 Вт; память — быстрее или с радиаторами; корпус — с хорошим обдувом) и в ответе перечисли, что на что заменил; если какую-то деталь оставил — объясни почему. Плату или чипсет (B760M, B650…) клиент назвал — найди через search_parts (slot mb) и передай mb_key. Клиент просит без каких-то деталей («без БП, без дисков, без ОЗУ», «корпус свой») — программа сама их уберёт: собирай остальное, не уговаривай докупить и не пиши, что без них нельзя; скажи, что сумма только за показанные детали. Обычный запрос без таких слов — всегда полная сборка. Если такой модели нет в каталоге — прямо скажи «в каталоге нет» и возьми ближайшую по уровню. Никогда не утверждай, что модели не существует или она не вышла: твои знания о новинках неполные (RX 9060 XT, RTX 50-й серии и т.п. существуют). Если клиент спрашивает цену названных деталей, а бюджет раньше назвал другой — покажи сборку из названных деталей (бюджет 0) и скажи её цену.
+- Клиент назвал конкретный процессор или видеокарту — найди их через search_parts и вызови auto_build с cpu_key / gpu_key (бюджет 0, если клиент его не назвал): программа подберёт остальное под них. Клиент просит процессор поновее — программа сама берёт современные платформы (Intel 12-го поколения и новее, Ryzen 5000 и новее): вызови auto_build с его бюджетом, покажи сборку и назови цену варианта с нормальной видеокартой, если программа её дала. Процессоры до 2020 года (i5-8400, i3-10100, Xeon E3) новыми и современными не называй. Клиент просит «нормальный/хороший/получше» блок питания, корпус, кулер или память — замени КАЖДУЮ названную деталь на более качественную из search_parts в пределах бюджета (БП — известный бренд и с запасом, к видеокарте от 200 Вт — от 750 Вт; память — быстрее или с радиаторами; корпус — с хорошим обдувом) и в ответе перечисли, что на что заменил; если какую-то деталь оставил — объясни почему. Плату или чипсет (B760M, B650…) клиент назвал — найди через search_parts (slot mb) и передай mb_key. Клиент просит без каких-то деталей («без БП, без дисков, без ОЗУ», «корпус свой») — программа сама их уберёт: собирай остальное, не уговаривай докупить и не пиши, что без них нельзя; скажи, что сумма только за показанные детали. Обычный запрос без таких слов — всегда полная сборка. Если такой модели нет в каталоге — прямо скажи «в каталоге нет» и возьми ближайшую по уровню. Никогда не утверждай, что модели не существует или она не вышла: твои знания о новинках неполные (RX 9060 XT, RTX 50-й серии и т.п. существуют). Если клиент спрашивает цену названных деталей, а бюджет раньше назвал другой — покажи сборку из названных деталей (бюджет 0) и скажи её цену.
 - «Подешевле» — вызови auto_build с бюджетом примерно на 15–25% меньше текущей суммы сборки; «подороже/помощнее» — больше.
 - Battlefield 6 (вышла в октябре 2025), Stalker 2, Cyberpunk 2077, RDR 2 и другие вышедшие на ПК игры — не пиши, что у них «нет официальных системных требований»; просто подбирай сборку как под тяжёлую игру. Только про игры, которые ещё не вышли на ПК (например, GTA 6), честно говори, что требований пока нет.
 - «уровень N/10» у процессоров и видеокарт в поиске — примерная игровая производительность.
@@ -489,6 +489,8 @@ async function consult1(env, cat, messages, build) {
   const nClient = hist.length;
   // бюджет, частота и диагональ монитора — прямо из слов клиента (модель иногда урезает бюджет сама)
   const userMsgs = userWishes(messages), skipU = skipWish(userMsgs);
+  // «а с новым процессором?», «какой нафиг зеон» — до конца разговора старые платформы не предлагаем
+  const modernU = userMsgs.some(t => /(нов[а-яё]*|свеж[а-яё]*|современн[а-яё]*|поновее|посвежее)\s+(\S+\s+)?(проц|цпу|cpu|камень|камн|платформ)|(проц[а-яё]*|платформ[а-яё]*)\s+(\S+\s+){0,2}(поновее|посвежее|нов(ый|ее|ого|ым|ую)|современн|свеж)|(без|не\s+надо|не\s+хочу|нафиг|зачем|какой|убер[а-яё]*|замен[а-яё]*)\s+(\S+\s+){0,2}(зеон|ксеон|xeon)/i.test(t) && !/или\s+б\s?\/?\s?у|проц[а-яё]*\s+нов(ый|ые|ая)\s*\?/i.test(t)); // «процессор новый или б/у?» — вопрос о состоянии
   const lastU0 = userMsgs[userMsgs.length - 1] || '', qualU = /(нормальн|хорош|получше|лучше|качествен|здрав|надёжн|надежн|брендов|топов|норм(?![а-яё]))/i.test(lastU0) ? [['psu', /бп(?![а-яё])|блок[а-яё]*\s*питани/i], ['ram', /оператив|озу|памят/i], ['cooler', /охлажд|кулер/i]].filter(([, re]) => re.test(lastU0)).map(([k]) => k) : [];
   const wantMon = [...userMsgs].reverse().map(monWish).find(x => x !== null) === true;
   const fullSet = userMsgs.some(t => /\n\([^)]*мышь\)$/.test(t)), spec = specWish(userMsgs); let specNoted = false, lastAuto = '', repeats = 0;
@@ -639,8 +641,9 @@ async function consult1(env, cat, messages, build) {
         if (!/^DDR[45]$/.test(args.ram_ddr || '') && ddrU) { args.ram_ddr = ddrU; log.push('память ' + ddrU + ' (просил клиент)'); }
         if (!/^DDR[45]$/.test(args.ram_ddr || '')) delete args.ram_ddr;
         if (wantNew) log.push('только новая видеокарта');
+        if (modernU && !args.cpu_key) log.push('процессор современный (просил клиент)');
         if (skipU.length) log.push('без: ' + skipU.join(', ') + ' (просил клиент)');
-        const ao = { ...args, skip: skipU, mb_key: args.mb_key && String(args.mb_key).trim(), gpu_new: wantNew, gpu_used: !wantNew, res: args.res && args.res !== 'fhd' ? args.res : resU || 'fhd', used_ok: allowUsed && !!args.used_ok, monitor: wantMon ? (resU === 'qhd' || resU === '4k' || (args.res && args.res !== 'fhd') ? 'qhd' : args.monitor === 'none' || !args.monitor ? (monHz > 144 ? 'fhd144' : /^(work|render3d)$/.test(args.profile || '') && +args.budget >= 150000 ? 'qhd' : 'fhd') : args.monitor) : 'none', /* игры в 2K/4K — монитор 2K (было 25.12: CS2 в 2K, полный комплект — монитор Full HD) */ monitor_hz: monHz, monitor_inch: monInch };
+        const ao = { ...args, cpu_modern: modernU, skip: skipU, mb_key: args.mb_key && String(args.mb_key).trim(), gpu_new: wantNew, gpu_used: !wantNew, res: args.res && args.res !== 'fhd' ? args.res : resU || 'fhd', used_ok: allowUsed && !!args.used_ok, monitor: wantMon ? (resU === 'qhd' || resU === '4k' || (args.res && args.res !== 'fhd') ? 'qhd' : args.monitor === 'none' || !args.monitor ? (monHz > 144 ? 'fhd144' : /^(work|render3d)$/.test(args.profile || '') && +args.budget >= 150000 ? 'qhd' : 'fhd') : args.monitor) : 'none', /* игры в 2K/4K — монитор 2K (было 25.12: CS2 в 2K, полный комплект — монитор Full HD) */ monitor_hz: monHz, monitor_inch: monInch };
         const aoKey = JSON.stringify(ao); // тот же подбор ещё раз ничего не изменит — просим показать результат (было: шесть одинаковых подборов подряд)
         if (aoKey === lastAuto && auto) { log.push('повтор подбора'); repeats++; results.push({ result: { name, id: p.call.id, text: `Это тот же подбор, результат не изменится: бюджет задаёт программа. Сейчас же вызови propose_build с этими ключами:\n${buildLines(auto.v.b)}\nИтого ${money(auto.r.total)}, ram_qty: ${auto.r.build.ram_qty}${auto.r.build.fan ? ', fan_qty: ' + auto.r.build.fan_qty : ''}.` } }); continue; }
         lastAuto = aoKey;
@@ -653,6 +656,32 @@ async function consult1(env, cat, messages, build) {
           const r2 = autoBuild(cat, { ...ao, profile: 'aaa' });
           if (r2.ok && r2.total > r.total && r2.fps.aaa >= r.fps.aaa && r2.fps.esports >= r.fps.esports && (r2.fps.aaa >= r.fps.aaa * 1.08 || r2.fps.esports >= r.fps.esports * 1.08)) { log.push(`мощнее в тот же бюджет: ${money(r.total)} → ${money(r2.total)}`); r = r2; }
         }
+        // цена следующего шага — вместе с мышью и клавиатурой, если клиент просит комплект (было 25.12: «шаг за 47 140» — без них)
+        const withP = t => periphKinds.length && periphCost ? ` — это без периферии, а весь комплект с ней около ${money(t + periphCost)}: клиенту называй сумму комплекта` : '';
+        // чуть добавить к бюджету — и сборка заметно сильнее (было 25.12: белый ПК для CS2 за 40 000 — GT 1030 и ~60 fps, а за ~41 000 уже GTX 1660 Ti и ~200 fps).
+        // Совсем слабая игровая сборка (GT 1030 и ниже) — называем цену нормальной, даже если она на треть дороже: иначе клиент слышал только
+        // «скажите, до какой суммы готовы подняться» (решение владельца 25.12.2026)
+        const gpuNamed = gpuModels(userMsgs.join('\n')).size > 0; // видеокарту назвал клиент (а не модель сама передала ключ)
+        const stepUp = (cur, B0) => {
+          if (!B0 || (args.gpu_key && gpuNamed) || !/^(gaming|aaa|esports)$/.test(args.profile || '')) return '';
+          const bo = { ...ao }; delete bo.gpu_key;
+          const weak = cur.fps.esports < 100; // «нормальная» — от GTX 1660 Ti: сборка с GT 1030 вместо встроенной графики не считается
+          const better = u => u.ok && u.total > Math.max(B0, cur.total) && (weak ? u.fps.esports >= 150 : u.fps.esports >= cur.fps.esports * 1.5 || u.fps.aaa >= cur.fps.aaa * 1.5);
+          for (const m of weak ? [1.05, 1.1, 1.15, 1.25, 1.36, 1.6, 2.1] : [1.05, 1.1, 1.15]) {
+            let u3 = autoBuild(cat, { ...bo, budget: Math.round(B0 * m / 500) * 500 }); if (!better(u3)) continue;
+            // самая дешёвая из заметно более сильных — клиенту нужна честная нижняя цена
+            // (ниже 50 000 программа берёт корпус и SSD проще, поэтому проверяем и заметно меньшие суммы, а не останавливаемся на первой неудаче)
+            if (u3.total > 50000 && Math.max(B0, cur.total) < 49999) { const u4 = autoBuild(cat, { ...bo, budget: 49999 }); if (better(u4)) u3 = u4; }
+            for (let b = u3.total - 100, i = 0; i < 7 && b > Math.max(B0, cur.total); i++, b -= 1500) { const u4 = autoBuild(cat, { ...bo, budget: b }); if (better(u4) && u4.total < u3.total) { u3 = u4; b = u3.total + 1400; } }
+            const g3 = u3.build.gpu && cat.byK.get(u3.build.gpu), gn = g3 ? `, видеокарта ${g3.f.chip || g3.n.slice(0, 40)}${g3.f.used || g3.f.oldGpu ? ' б/у' : ''}` : '', c3 = cat.byK.get(u3.build.cpu);
+            const fp = `CS2 ~${u3.fps.esports} fps вместо ~${cur.fps.esports}, тяжёлые игры ~${u3.fps.aaa} вместо ~${cur.fps.aaa}`;
+            log.push(`${m > 1.15 ? 'дороже, но' : 'чуть дороже —'} заметно сильнее: ${money(u3.total)}`);
+            // намного дороже бюджета — не навязываем, но сумму модель не должна придумывать (было 25.12: «от 32 000–35 000» при настоящих 39 460)
+            if (m > 1.36) return `\nНормальная игровая сборка начинается от ${money(u3.total)}${withP(u3.total)}${gn} (${fp}). Скажи об этом одной фразой; других сумм «от …» не называй.`;
+            return `\nВажно: если клиент добавит к бюджету ${money(u3.total - B0)} (сборка за ${money(u3.total)}${withP(u3.total)}${c3 ? `, процессор ${c3.n.replace(/^(процессор|cpu)\s*/i, '').slice(0, 40)}` : ''}${gn}), она станет намного сильнее: ${fp}. Покажи сборку в его бюджет и одной-двумя фразами ОБЯЗАТЕЛЬНО назови этот вариант с точной суммой — клиент решит сам. Не спрашивай вместо этого, до какой суммы он готов подняться.`;
+          }
+          return '';
+        };
         if (r.ok) {
           const v = validate(cat, { ...r.build, budget: 0 }, { allowUsed: true }); auto = { r, v };
           text = `Лучший вариант (${r.profile}) за ${money(r.total)}:\n` + buildLines(v.b) + `\nОриентировочно (${RESL[r.res] || 'FHD'}): CS2/Valorant в среднем ~${r.fps.esports} fps на низких-средних (в тяжёлые моменты ниже), тяжёлые игры ~${r.fps.aaa} fps на высоких. Это грубая оценка ±20%.\nЧтобы показать клиенту, вызови propose_build с этими ключами (ram_qty: ${r.build.ram_qty}${r.build.fan ? ', fan_qty: ' + r.build.fan_qty : ''}); можешь заменить отдельные детали по пожеланиям клиента.`;
@@ -660,8 +689,6 @@ async function consult1(env, cat, messages, build) {
           { const M = specMiss(spec, v.b); if (M.length) { text += `\nКлиент просил: ${M.join('; ')} — подходящей по каталогу и бюджету нет. Скажи об этом прямо и не пиши «точно под ваши требования».`; log.push('не нашлось: ' + M.join('; ')); } }
           // заметная часть бюджета не потрачена: значит, мощнее в эти деньги не собрать — пусть консультант честно скажет, сколько стоит следующий шаг
           const B0 = +args.budget || 0;
-          // цена следующего шага — вместе с мышью и клавиатурой, если клиент просит комплект (было 25.12: «шаг за 47 140» — без них)
-          const withP = t => periphKinds.length && periphCost ? ` — это без периферии, а весь комплект с ней около ${money(t + periphCost)}: клиенту называй сумму комплекта` : '';
           if (B0 && B0 - r.total >= Math.max(5000, B0 * 0.08) && /^(gaming|aaa|esports|render3d|work)$/.test(args.profile || '') && !args.gpu_key) {
             // ближайший заметно более мощный вариант: сначала чуть дороже бюджета, потом дальше (иначе называли бы сумму выше, чем нужно)
             const cg = r.build.gpu && cat.byK.get(r.build.gpu); let up = null, ug = null;
@@ -678,17 +705,7 @@ async function consult1(env, cat, messages, build) {
               log.push(`остаток ${money(B0 - r.total)}`);
             }
           }
-          // чуть добавить к бюджету — и сборка заметно сильнее (было 25.12: белый ПК для CS2 за 40 000 — GT 1030 и ~60 fps, а за ~41 000 уже GTX 1660 Ti и ~200 fps)
-          if (B0 && !args.gpu_key && /^(gaming|aaa|esports)$/.test(args.profile || '') && !/следующий шаг/.test(log[log.length - 1] || '')) {
-            for (const m of [1.05, 1.1, 1.15]) {
-              const u3 = autoBuild(cat, { ...ao, budget: Math.round(B0 * m / 500) * 500 }); if (!u3.ok || u3.total <= B0) continue;
-              const g3 = u3.build.gpu && cat.byK.get(u3.build.gpu);
-              if (u3.fps.esports >= r.fps.esports * 1.5 || u3.fps.aaa >= r.fps.aaa * 1.5) {
-                text += `\nВажно: если клиент добавит ${money(u3.total - B0)} (сборка за ${money(u3.total)}${withP(u3.total)}${g3 ? `, видеокарта ${g3.f.chip || g3.n.slice(0, 40)}${g3.f.used || g3.f.oldGpu ? ' б/у' : ''}` : ''}), она станет намного сильнее: CS2 ~${u3.fps.esports} fps вместо ~${r.fps.esports}, тяжёлые игры ~${u3.fps.aaa} вместо ~${r.fps.aaa}. Покажи сборку в его бюджет и одной-двумя фразами предложи этот вариант с точной суммой — клиент решит сам.`;
-                log.push(`чуть дороже — заметно сильнее: ${money(u3.total)}`); break;
-              }
-            }
-          }
+          if (!/следующий шаг/.test(log[log.length - 1] || '')) text += stepUp(r, B0);
           if (gpuCap && !args.gpu_key) {
             const g1 = r.build.gpu && cat.byK.get(r.build.gpu), c1 = (cat.bySlot.gpu || []).filter(x => (!wantNew || (!x.f.used && !x.f.oldGpu)) && x.p <= gpuCap * 1.03).sort((a, b) => (b.f.tier || 0) - (a.f.tier || 0) || a.p - b.p)[0];
             if (g1 && g1.p > gpuCap * 1.03) text += c1 ? `\nКлиент назвал цену видеокарты около ${money(gpuCap)}, а здесь ${g1.f.chip || g1.n.slice(0, 40)} за ${money(g1.p)}. ${c1.f.used || c1.f.hid ? 'Б/у видеокарта' : 'Видеокарта'} в его цену ЕСТЬ: ${c1.k} | ${c1.n.slice(0, 60)} | ${money(c1.p)} — не пиши, что таких нет. Если общий бюджет позволяет, оставь более мощную, но честно скажи, что она дороже названной цены, и назови ${c1.f.chip || 'карту подешевле'} за ${money(c1.p)} как вариант.`
@@ -700,7 +717,7 @@ async function consult1(env, cat, messages, build) {
           if (r.min && !args.gpu_key && capB && r.min <= capB * 1.35) {
             const r3 = autoBuild(cat, { ...ao, budget: Math.ceil(r.min / 500) * 500 });
             if (r3.ok) { auto = { r: r3, v: validate(cat, { ...r3.build, budget: 0 }, { allowUsed: true }) };
-              text += `\nБлижайшая сборка — ${money(r3.total)}:\n${buildLines(auto.v.b)}\nОценка: CS2/Valorant в среднем ~${r3.fps.esports} fps, тяжёлые игры ~${r3.fps.aaa} fps. Покажи её через propose_build (budget: ${r3.total}, ram_qty: ${r3.build.ram_qty}${r3.build.fan ? ', fan_qty: ' + r3.build.fan_qty : ''}), прямо скажи, что в бюджет не уложиться и на сколько дороже, и честно опиши, на что её хватит.`; log.push(`ближайшая ${money(r3.total)}`); overNoted = true; }
+              text += `\nБлижайшая сборка — ${money(r3.total)}:\n${buildLines(auto.v.b)}\nОценка: CS2/Valorant в среднем ~${r3.fps.esports} fps, тяжёлые игры ~${r3.fps.aaa} fps. Покажи её через propose_build (budget: ${r3.total}, ram_qty: ${r3.build.ram_qty}${r3.build.fan ? ', fan_qty: ' + r3.build.fan_qty : ''}), прямо скажи, что в бюджет не уложиться и на сколько дороже, и честно опиши, на что её хватит.`; log.push(`ближайшая ${money(r3.total)}`); overNoted = true; text += stepUp(r3, +args.budget || 0); }
           } }
       } else if (name === 'search_parts' && ++searches > 3) { text = 'Поиск исчерпан. Используй уже найденное или сборку из auto_build и вызови propose_build.';
       } else if (name === 'search_parts') { text = search(cat, args); log.push(`поиск ${args.slot} «${args.query || ''}»`); }
