@@ -105,11 +105,11 @@ const urls = [['', 1.0], ['catalog.html', 0.9], ['configurator.html', 0.9], ['bu
 // товары
 const seen = new Set();
 const items = (data.rows || []).filter(r => r && r.n && r.p > 0 && CATS[r.c]).map(r => {
-  const n = clean(r.n), l = String(r.n).toLowerCase(); let cat = CATS[r.c], c = r.c;
+  const n = HIDEW.BC_NAME(clean(r.n)), l = String(r.n).toLowerCase(); let cat = CATS[r.c], c = r.c;
   let sub = ''; const R = SB.SUB[cat]; if (R) { for (const f of R) { const v = f(l); if (v) { sub = v; break } } if (!sub) sub = 'Другие'; }
   const v = CLS[h6(String(r.n))];
   if (v && CODES.has(v[0])) { [cat, sub] = CODES.get(v[0]); c = CATS.indexOf(cat); if (c < 0) { CATS.push(cat); c = CATS.length - 1; } }
-  let s = slug(n) + '-' + h6(String(r.n)); while (seen.has(s)) s += 'x'; seen.add(s);
+  let s = slug(clean(r.n)) + '-' + h6(String(r.n)); while (seen.has(s)) s += 'x'; seen.add(s);
   return { n, raw: r.n, p: r.p, c, cat, sub, st: !!r.st, s, code: v && CODES.has(v[0]) ? v[0] : '' };
 });
 const catSlug = c => slug(CATS[c], 40);
@@ -179,7 +179,7 @@ write('data/cls.json', JSON.stringify({ d: DIMS, c: Object.fromEntries(CODES), o
     const code = x.code || guess(x);
     if (!code || !EX.test(code)) continue;
     const [c, sub] = CODES.get(code) || [x.cat, x.sub];
-    ex.push({ k: photoKey(x.raw), n: x.n + (HIDEW.BC_PM(x.raw, x.p) ? ' (цена за 1 метр)' : ''), p: x.p, st: x.st ? 1 : 0, u: pUrl(x), c: code, g: sub || c });
+    ex.push({ k: photoKey(x.raw), n: x.n + (HIDEW.BC_PM(x.raw, x.p) ? ' (цена за 1 метр)' : HIDEW.BC_PU(x.raw) ? ' (цена за 1 штуку)' : ''), p: x.p, st: x.st ? 1 : 0, u: pUrl(x), c: code, g: sub || c });
   }
   write('data/extras.json', JSON.stringify({ at: data.meta?.at || '', items: ex }));
   console.log('Прочих товаров для ИИ-консультанта:', ex.length);
@@ -238,9 +238,9 @@ for (const x of items) { const k = x.c + '|' + x.sub; if (!groups.has(k)) groups
 for (const g of groups.values()) g.sort((a, b) => a.p - b.p);
 
 // кабель в бухтах: цена за метр (правило BC_PM в hide.js)
-const PM = x => HIDEW.BC_PM(x.raw, x.p), price = x => money(x.p) + (PM(x) ? ' за метр' : '');
+const PM = x => HIDEW.BC_PM(x.raw, x.p), unit = x => HIDEW.BC_UNIT(x.raw, x.p), price = x => money(x.p) + (unit(x) ? ' ' + unit(x) : '');
 const waBuy = x => `https://wa.me/${WA}?text=` + encodeURIComponent(`Здравствуйте! Хочу заказать с сайта: ${x.n} — ${price(x)}. Есть в наличии?`);
-const rowHtml = x => `<a class="g-item${x.img ? ' has-th' : ''}" href="${pUrl(x)}">${x.img ? `<img class="g-th" src="${x.img}" alt="" loading="lazy" width="56" height="56">` : ''}<span class="g-n">${esc(x.n)}${x.st ? ' ' + STOCK : ''}</span><b class="g-p">${money(x.p)}${PM(x) ? '<small style="font:500 12.5px var(--f-body);opacity:.75"> за метр</small>' : ''}</b></a>`;
+const rowHtml = x => `<a class="g-item${x.img ? ' has-th' : ''}" href="${pUrl(x)}">${x.img ? `<img class="g-th" src="${x.img}" alt="" loading="lazy" width="56" height="56">` : ''}<span class="g-n">${esc(x.n)}${x.st ? ' ' + STOCK : ''}</span><b class="g-p">${money(x.p)}${unit(x) ? `<small style="font:500 12.5px var(--f-body);opacity:.75"> ${unit(x)}</small>` : ''}</b></a>`;
 
 const SM_CORE = new Set(['Процессоры', 'Материнские платы', 'Оперативная память', 'Видеокарты', 'Накопители', 'Блоки питания', 'Охлаждение', 'Корпуса', 'Мониторы', 'Ноутбуки', 'Компьютеры и моноблоки']);
 // ---------- характеристики и совместимость на страницах товаров (разбор названия, как в конфигураторе) ----------
@@ -327,7 +327,7 @@ for (const x of items) {
     <div class="g-info">
       <div class="row" style="gap:8px">${x.st ? STOCK : '<span class="g-order">Под заказ · привезём за 3–4 часа</span>'}${used(x.raw) ? '<span class="g-used">Б/у или уценка</span>' : ''}</div>
       <h1>${esc(x.n)}</h1>
-      <div class="pcd-price"${PM(x) ? ' data-pm' : ''}>${money(x.p)}${PM(x) ? ' <small style="font:600 16px var(--f-body)">за метр</small>' : ''}</div>
+      <div class="pcd-price"${PM(x) ? ' data-pm' : ''}>${money(x.p)}${unit(x) ? ` <small style="font:600 16px var(--f-body)">${unit(x)}</small>` : ''}</div>
       <div class="row" id="buyRow"><a class="btn btn-accent btn-lg" target="_blank" rel="noopener" data-order="${esc(JSON.stringify({ items: [{ n: x.raw, p: x.p, q: 1, st: x.st ? 1 : 0 }], total: x.p }))}" href="${waBuy(x)}">Заказать в WhatsApp</a><button class="btn btn-dark btn-lg" id="toCart" data-n="${esc(x.raw)}" data-p="${x.p}">В корзину</button><a class="btn btn-line btn-lg" href="tel:+996707198806">Позвонить</a></div>
       <ul class="g-facts">
         <li>${x.st ? 'Есть у нас на складе — можно забрать сегодня.' : 'Привезём в магазин в течение 3–4 часов после оформления заказа.'}</li>

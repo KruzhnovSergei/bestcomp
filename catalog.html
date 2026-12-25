@@ -220,7 +220,7 @@
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
-<script src="hide.js?v=3"></script>
+<script src="hide.js?v=4"></script>
 <script src="config.js"></script>
 <script src="search.js?v=1"></script>
 <script>
@@ -231,7 +231,7 @@
   const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const money=v=>NF.format(v)+' сом';
   // кабель в бухтах: цена за метр (правило в hide.js)
-  const PM=x=>!!(window.BC_PM&&BC_PM(x.n,x.p));
+  const PM=x=>!!(window.BC_PM&&BC_PM(x.n,x.p)),UN=x=>window.BC_UNIT?BC_UNIT(x.n,x.p):'',NM=x=>window.BC_NAME?BC_NAME(x.n):x.n;
   let near=false,ITEMS=[],CATS=[],CNT=[],cat=-1,sub='',onlyStock=false,q='',sort='rel',shown=PAGE,cart={};
 
   // ---------- подгруппы: определяются по названию товара ----------
@@ -325,7 +325,7 @@
     renderSubs();const L=filtered();renderTiles();renderChips();
     $('count').textContent=L.length?(near?`«${q}» сейчас нет в каталоге. Похожее: `:'Найдено: ')+NF.format(L.length):'';
     if(!L.length){$('list').innerHTML=`<div class="empty">${ITEMS.length?'Ничего не нашлось. Попробуйте другой запрос или напишите нам в WhatsApp — подберём.':'Каталог пока пуст.'}</div>`;$('more').hidden=true;return}
-    $('list').innerHTML=L.slice(0,shown).map(x=>{const inC=cart[x.id];const ph=x.k&&PHOTO[x.k];return `<div class="item${ph?' has-ph':''}">${ph?`<a class="ph" href="${x.href||'#'}"><img src="${ph}" alt="" loading="lazy" width="64" height="64"></a>`:''}<div class="nm"><b>${x.href?`<a href="${x.href}">${esc(x.n)}</a>`:esc(x.n)}</b><small>${esc(CATS[x.c]||'')}</small>${x.st?'<span class="instock">В наличии</span>':''}</div><span class="pr">${money(x.p)}${PM(x)?'<small class="pm">за метр</small>':''}</span><button class="btn ${inC?'btn-line in-cart':'btn-dark'}" data-add="${x.id}">${inC?'В корзине · '+inC.q+(PM(x)?' м':''):'В корзину'}</button></div>`}).join('');
+    $('list').innerHTML=L.slice(0,shown).map(x=>{const inC=cart[x.id];const ph=x.k&&PHOTO[x.k];return `<div class="item${ph?' has-ph':''}">${ph?`<a class="ph" href="${x.href||'#'}"><img src="${ph}" alt="" loading="lazy" width="64" height="64"></a>`:''}<div class="nm"><b>${x.href?`<a href="${x.href}">${esc(NM(x))}</a>`:esc(NM(x))}</b><small>${esc(CATS[x.c]||'')}</small>${x.st?'<span class="instock">В наличии</span>':''}</div><span class="pr">${money(x.p)}${UN(x)?`<small class="pm">${UN(x)}</small>`:''}</span><button class="btn ${inC?'btn-line in-cart':'btn-dark'}" data-add="${x.id}">${inC?'В корзине · '+inC.q+(PM(x)?' м':''):'В корзину'}</button></div>`}).join('');
     $('more').hidden=L.length<=shown;
     if(L.length>shown)$('more').textContent=`Показать ещё (осталось ${NF.format(L.length-shown)})`;
   }
@@ -333,7 +333,7 @@
     const L=Object.values(cart);const n=L.reduce((a,x)=>a+(PM(x)?1:x.q),0);const sum=L.reduce((a,x)=>a+x.q*x.p,0);
     $('fab').hidden=!n;$('fabTxt').textContent=`Корзина · ${n} · ${money(sum)}`;
     $('cartTotal').textContent=money(sum);
-    $('cartList').innerHTML=L.length?L.map(x=>`<div class="ci"><b>${esc(x.n)}</b><div class="ci-row"><div class="qty"><button data-dec="${x.id}" aria-label="Меньше">−</button>${PM(x)?`<input data-m="${x.id}" type="number" inputmode="numeric" min="1" max="9999" value="${x.q}" aria-label="Сколько метров"><span>м</span>`:`<span style="min-width:28px;text-align:center;font-weight:700">${x.q}</span>`}<button data-inc="${x.id}" aria-label="Больше">+</button></div><span class="pr" style="font-family:var(--f-display);font-weight:700">${money(x.q*x.p)}</span></div><div><button class="x" data-del="${x.id}">Убрать</button></div></div>`).join(''):'<div class="empty">Корзина пуста</div>';
+    $('cartList').innerHTML=L.length?L.map(x=>`<div class="ci"><b>${esc(NM(x))}</b><div class="ci-row"><div class="qty"><button data-dec="${x.id}" aria-label="Меньше">−</button>${PM(x)?`<input data-m="${x.id}" type="number" inputmode="numeric" min="1" max="9999" value="${x.q}" aria-label="Сколько метров"><span>м</span>`:`<span style="min-width:28px;text-align:center;font-weight:700">${x.q}</span>`}<button data-inc="${x.id}" aria-label="Больше">+</button></div><span class="pr" style="font-family:var(--f-display);font-weight:700">${money(x.q*x.p)}</span></div><div><button class="x" data-del="${x.id}">Убрать</button></div></div>`).join(''):'<div class="empty">Корзина пуста</div>';
   }
   const rerender=()=>{renderList();renderCart()};
   document.addEventListener('change',e=>{const id=e.target.dataset&&e.target.dataset.m;if(!id||!cart[id])return;cart[id].q=Math.min(9999,Math.max(1,Math.round(+e.target.value)||1));saveCart();rerender()});
@@ -378,7 +378,7 @@
       pr=ref.set({at:firebase.firestore.FieldValue.serverTimestamp(),name:nm.slice(0,80),phone:ph.slice(0,30),comment:cm.slice(0,500),
         items:L.slice(0,100).map(x=>({n:String(x.n).slice(0,300),p:+x.p||0,q:+x.q||1,st:st(x.n)})),total:+sum||0,st:'new'});pr.then(()=>{if(window.BC_TRACK)BC_TRACK('order');if(window.BC_ORDER&&BC_ORDER.notify)BC_ORDER.notify({no,name:nm.slice(0,80),phone:ph.slice(0,30),comment:[{wa:'Корзина, клиент перешёл в WhatsApp',tg:'Корзина, клиент перешёл в Telegram',call:'Корзина, ждёт звонка'}[ch],cm].filter(Boolean).join('. ').slice(0,600),items:L.slice(0,20).map(x=>({n:String(x.n).slice(0,300),p:+x.p||0,q:+x.q||1})),total:Math.round(sum)||0,page:location.pathname})},()=>{});
       pr.catch(e=>console.warn('order',e))}}catch(e){no=''}
-    const txt='Здравствуйте! Хочу заказать с сайта'+(no?` (заказ ${no})`:'')+':\n'+L.map((x,i)=>`${i+1}. ${x.n} — ${x.q} ${PM(x)?'м':'шт'} × ${money(x.p)}`).join('\n')+`\nИтого: ${money(sum)}`+(nm?`\nИмя: ${nm}`:'')+`\nТелефон: ${ph}`+(cm?`\nКомментарий: ${cm}`:'');
+    const txt='Здравствуйте! Хочу заказать с сайта'+(no?` (заказ ${no})`:'')+':\n'+L.map((x,i)=>`${i+1}. ${NM(x)} — ${x.q} ${PM(x)?'м':'шт'} × ${money(x.p)}`).join('\n')+`\nИтого: ${money(sum)}`+(nm?`\nИмя: ${nm}`:'')+`\nТелефон: ${ph}`+(cm?`\nКомментарий: ${cm}`:'');
     if(ch==='call'){const fail=()=>{$('oOk').hidden=false;$('oOk').textContent='Не удалось отправить заказ — проверьте интернет или позвоните нам: +996 707 198 806.'};
       if(!pr)return fail();$('orderCall').disabled=true;pr.then(()=>{$('oOk').hidden=false;$('oOk').textContent=`Заказ ${no} принят. Мы перезвоним на ${ph} в рабочее время (Пн–Сб 8:00–18:00) и подтвердим наличие и цену.`},fail).finally(()=>{$('orderCall').disabled=false});return}
     if(ch==='tg'&&window.BC_TG_SEND)window.BC_TG_SEND(txt);else window.open('https://wa.me/'+WA+'?text='+encodeURIComponent(txt),'_blank','noopener');
@@ -423,7 +423,7 @@
       const meta=m.data();CATS=meta.cats||[];CNT=meta.cnt||[];
       const parts=await Promise.all(Array.from({length:meta.chunks||0},(_,k)=>db.doc('sitecat/c'+k).get()));
       let id=0;ITEMS=[];
-      for(const d of parts)if(d.exists)for(const r of (d.data().rows||[])){const l=String(r.n).toLowerCase();if(/уценк/.test(l)||(window.BC_HIDDEN&&BC_HIDDEN(l)))continue;ITEMS.push({id:'i'+(id++),n:r.n,c:r.c,p:r.p,l,s:subOf(r.c,l),st:r.st?1:0})}
+      for(const d of parts)if(d.exists)for(const r of (d.data().rows||[])){const l=String(window.BC_NAME?BC_NAME(r.n):r.n).toLowerCase();if(/уценк/.test(l)||(window.BC_HIDDEN&&BC_HIDDEN(l)))continue;ITEMS.push({id:'i'+(id++),n:r.n,c:r.c,p:r.p,l,s:subOf(r.c,l),st:r.st?1:0})}
       // если цены обновились, держим корзину в актуальном виде
       const byName=new Map(ITEMS.map(x=>[x.n,x]));const nc={};
       for(const x of Object.values(cart)){const f=byName.get(x.n);if(f)nc[f.id]={id:f.id,n:f.n,p:f.p,q:x.q}}cart=nc;saveCart();
