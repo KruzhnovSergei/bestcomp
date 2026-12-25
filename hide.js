@@ -13,5 +13,5 @@ window.BC_HIDDEN = function (n) { var l = ' ' + String(n || '').toLowerCase().re
 window.BC_PM = function (n, p) {
   var l = String(n || '').toLowerCase();
   if (!(+p > 0 && +p <= 150) || !/кабель|cable|кспв/.test(l) || /patch|патч|раздвижн|хлястик|для принтер|usb|hdmi|vga|\d\s?метр|(^|[^\dх×x*.,\/])\d{1,2}([.,]\d+)?\s?(м|m)(?![a-zа-яё²2\/])/.test(l)) return false;
-  return /бухт|(^|\D)(100|200|250|300|305|500|1000)\s?(м|m)(?![a-zа-яё])|^rj-\s?45 cable|^сетевой кабель|кспв/.test(l);
+  return /бухт|(^|\D)(100|200|250|300|305|500|1000)\s?(м|m)(?![a-zа-яё])|^rj-\s?45 cable|^сетевой кабель|^электрический кабель|кспв/.test(l);
 };
