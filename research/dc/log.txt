@@ -1,0 +1,15 @@
+https://www.deepcool.com/products/index.shtml 0
+https://www.deepcool.com/ 4
+https://www.deepcool.com/products/cooling/index.shtml 293
+https://www.deepcool.com/products/Cooling/index.shtml 0
+https://global.deepcool.com/products/index.shtml 0
+https://global.deepcool.com/ 4
+https://www.deepcool.com/products/Accessories/index.shtml 71
+https://global.deepcool.com/products/Accessories/index.shtml 136
+https://global.deepcool.com/products/cooling/index.shtml 228
+https://global.deepcool.com/products/Cooling/index.shtml 0
+https://uk.deepcool.com/products/index.shtml 0
+https://uk.deepcool.com/ 4
+https://uk.deepcool.com/products/Cooling/index.shtml 196
+https://uk.deepcool.com/products/cooling/index.shtml 0
+https://uk.deepcool.com/products/Accessories/index.shtml 53
