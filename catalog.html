@@ -315,7 +315,7 @@
   }
   function filtered(){
     // правила поиска общие с главной (search.js)
-    let hit=null;near=false;hitCat=null;if(q){for(const x of ITEMS){const c=(CATS[x.c]||'')+' '+(x.s||'');if(!x.f||x.fc!==c){x.f=BCS.prep(x.n,c);x.fc=c}}const r=BCS.find(ITEMS,q);near=r.near;hit=new Map(r.list.map((x,i)=>[x,i]));hitCat=new Map();for(const x of r.list)if(!onlyStock||x.st)hitCat.set(x.c,(hitCat.get(x.c)||0)+1)}
+    let hit=null;near=false;hitCat=null;if(q){for(const x of ITEMS){const c=(CATS[x.c]||'')+' '+(x.s||'');if(!x.f||x.fc!==c){x.f=BCS.prep(NM(x),c);x.fc=c}}const r=BCS.find(ITEMS,q);near=r.near;hit=new Map(r.list.map((x,i)=>[x,i]));hitCat=new Map();for(const x of r.list)if(!onlyStock||x.st)hitCat.set(x.c,(hitCat.get(x.c)||0)+1)}
     let L=ITEMS.filter(x=>(cat<0||x.c===cat)&&(!sub||x.s===sub)&&(!onlyStock||x.st)&&(!hit||hit.has(x)));
     // «подходящие»: при поиске — ближе к запросу; без поиска в общем списке — сначала то, что есть на складе, по порядку разделов
     if(sort==='rel'&&hit)L=L.slice().sort((a,b)=>hit.get(a)-hit.get(b));else if(sort==='rel')L=L.slice().sort((a,b)=>cat<0?b.st-a.st||rank(a.c)-rank(b.c)||extra(a)-extra(b)||a.p-b.p:(sub?0:extra(a)-extra(b))||b.st-a.st||a.p-b.p);else if(sort==='asc')L=L.slice().sort((a,b)=>a.p-b.p);else if(sort==='desc')L=L.slice().sort((a,b)=>b.p-a.p);
