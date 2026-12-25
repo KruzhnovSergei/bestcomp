@@ -1,0 +1,1 @@
+{"maps": ["https://hiwatch.ru/sitemap.xml", "https://securityrussia.com/sitemap.xml"], "dump": ["hiwatch.ru", "securityrussia.com"], "re": {"hiwatch.ru": "catalog", "securityrussia.com": "/(cctv|ohrana|skud|domofon|security|access|alarm|tiandy|zkteco|ajax|catalog)[^/]*/.+/.+"}}
