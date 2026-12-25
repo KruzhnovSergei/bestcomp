@@ -592,7 +592,7 @@ header.top:not(.open) nav.nav a:nth-child(n+4){display:none}
     hist.push({role:'user',text});busy=true;render();
     try{
       const r=await fetch(AI.replace(/\/$/,'')+'/chat',{method:'POST',headers:{'content-type':'application/json'},
-        body:JSON.stringify({messages:hist.filter(m=>m.role!=='err').map(m=>({role:m.role,text:m.text})),build:last,cid:(()=>{try{let c=localStorage.getItem('bc_cid');if(!c){c=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('bc_cid',c)}return c}catch(e){return ''}})(),ref:(()=>{try{let r=sessionStorage.getItem('bc_ref');if(r===null){r=document.referrer&&!/bestcomp\.kg/.test(document.referrer)?document.referrer:'';sessionStorage.setItem('bc_ref',r)}return r}catch(e){return ''}})(),page:location.pathname})});
+        body:JSON.stringify({messages:hist.filter(m=>m.role!=='err').map(m=>({role:m.role,text:m.text,...(m.lines&&m.laptops?{ex:m.laptops.map(x=>x.k)}:m.lines?{ex:[]}:{})})),build:last,cid:(()=>{try{let c=localStorage.getItem('bc_cid');if(!c){c=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('bc_cid',c)}return c}catch(e){return ''}})(),ref:(()=>{try{let r=sessionStorage.getItem('bc_ref');if(r===null){r=document.referrer&&!/bestcomp\.kg/.test(document.referrer)?document.referrer:'';sessionStorage.setItem('bc_ref',r)}return r}catch(e){return ''}})(),page:location.pathname})});
       const j=await r.json().catch(()=>({}));
       if(!r.ok||!j.reply)throw new Error(j.error||'Консультант не ответил — попробуйте ещё раз.');
       const m={role:'assistant',text:j.reply};
