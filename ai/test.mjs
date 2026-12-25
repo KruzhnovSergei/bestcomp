@@ -5,7 +5,7 @@ const env = { ...process.env, AI_MODEL: process.env.AI_MODEL || 'gemini-3.1-flas
 const NF = new Intl.NumberFormat('ru-RU');
 const r = await fetch(process.env.PARTS_URL || 'https://bestcomp.kg/data/parts.json');
 const cat = indexParts(await r.json());
-try { cat.nb = indexLaptops(await (await fetch(process.env.LAPTOPS_URL || 'https://bestcomp.kg/data/laptops.json')).json()); console.log('Ноутбуков:', cat.nb.items.length); cat.ex = indexExtras(await (await fetch('https://bestcomp.kg/data/extras.json')).json()); console.log('Прочих:', cat.ex.items.length); } catch (e) { console.log('ноутбуки не загружены', e.message); }
+try { cat.nb = indexLaptops(await (await fetch(process.env.LAPTOPS_URL || 'https://bestcomp.kg/data/laptops.json')).json()); console.log('Ноутбуков:', cat.nb.items.length); cat.ex = indexExtras(await (await fetch(process.env.PARTS_URL ? process.env.PARTS_URL.replace(/parts\.json$/, 'extras.json') : 'https://bestcomp.kg/data/extras.json')).json()); console.log('Прочих:', cat.ex.items.length); } catch (e) { console.log('ноутбуки не загружены', e.message); }
 console.log('Каталог:', cat.items.length, 'комплектующих, модель', env.AI_MODEL);
 
 const DIALOGS = (process.env.DIALOGS ? JSON.parse(process.env.DIALOGS) : [

@@ -27,7 +27,7 @@ export function indexExtras(json) {
   return { items, byK: new Map(items.map(x => [x.k, x])) };
 }
 const KIND = { ups: /^ups\.ups/, stab: /^ups\.stab/, monitor: /^mon\./, keyboard: /^per\.(kb|set)/, mouse: /^per\.(mouse|set)/, headset: /^per\.head/, speakers: /^per\.spk/, webcam: /^per\.cam/, mic: /^per\.mic/, gamepad: /^per\.game/, pad: /^per\.pad/,
-  router: /^net\.(rtr|ap)/, wifi: /^net\.nic/, chair: /^chair\./, windows: /^soft\.os/, antivirus: /^soft\.av/, filter: /^acc\.pwr/, cable: /^acc\.(vid|hub)/, flash: /^disk\.(usb|ext)/, printer: /^off\.(prn|scan)/, projector: /^off\.proj/ };
+  router: /^net\.(rtr|ap)/, switch: /^net\.sw/, netcable: /^net\.cab/, wifi: /^net\.nic/, chair: /^chair\./, windows: /^soft\.os/, antivirus: /^soft\.av/, filter: /^acc\.pwr/, cable: /^acc\.(vid|hub)/, flash: /^disk\.(usb|ext)/, printer: /^off\.(prn|scan)/, projector: /^off\.proj/ };
 // сколько стоит недорогой товар этого вида (нижние 15% цен) — столько оставляем из бюджета, остальное идёт в системник
 function typicalPrice(ex, kind) {
   const re = KIND[kind]; if (!ex || !re) return 0;
@@ -45,6 +45,8 @@ function searchCatalog(ex, a) {
   if (!ex || !ex.items.length) return 'Каталог сейчас недоступен — предложи посмотреть https://bestcomp.kg/catalog.html';
   const re = KIND[a.kind] || null, words = String(a.query || '').toLowerCase().split(/\s+/).filter(Boolean);
   const list = ex.items.filter(x => (!re || re.test(x.c)) && (!a.max_price || x.p <= a.max_price) && (!a.min_price || x.p >= a.min_price) && words.every(w => x.n.toLowerCase().includes(w)));
+  // по названию модели ищем и в других видах: модель могла выбрать не тот вид (было: коммутатор TL-SG1008D искали среди роутеров)
+  if (!list.length && re && words.length) { const any = ex.items.filter(x => (!a.max_price || x.p <= a.max_price) && (!a.min_price || x.p >= a.min_price) && words.every(w => x.n.toLowerCase().includes(w))); if (any.length) return searchCatalog(ex, { ...a, kind: '' }); }
   if (!list.length) return 'Ничего не найдено — попробуй другой вид товара или другие слова.';
   // разброс по цене: дешёвые, средние, дорогие; в наличии — выше
   list.sort((p, q) => p.p - q.p);
@@ -211,9 +213,9 @@ function findLaptops(nb, a, allowUsed) {
 }
 
 const TOOLS = [
-  { name: 'search_catalog', description: 'Найти в каталоге магазина то, что докупают к компьютеру: ИБП, стабилизатор, монитор, клавиатуру, мышь, наушники, колонки, веб-камеру, роутер, Wi-Fi адаптер, кресло, Windows, сетевой фильтр, кабели, флешки, принтер.',
+  { name: 'search_catalog', description: 'Найти в каталоге магазина то, что докупают к компьютеру: ИБП, стабилизатор, монитор, клавиатуру, мышь, наушники, колонки, веб-камеру, роутер, коммутатор (свитч), сетевой кабель, Wi-Fi адаптер, кресло, Windows, сетевой фильтр, кабели, флешки, принтер.',
     parameters: { type: 'object', properties: {
-      kind: { type: 'string', enum: ['ups', 'stab', 'monitor', 'keyboard', 'mouse', 'headset', 'speakers', 'webcam', 'mic', 'gamepad', 'pad', 'router', 'wifi', 'chair', 'windows', 'antivirus', 'filter', 'cable', 'flash', 'printer', 'projector'], description: 'вид товара' },
+      kind: { type: 'string', enum: ['ups', 'stab', 'monitor', 'keyboard', 'mouse', 'headset', 'speakers', 'webcam', 'mic', 'gamepad', 'pad', 'router', 'switch', 'netcable', 'wifi', 'chair', 'windows', 'antivirus', 'filter', 'cable', 'flash', 'printer', 'projector'], description: 'вид товара' },
       query: { type: 'string', description: 'слова из названия (бренд, мощность, «rgb», «беспровод»…), можно пусто' },
       max_price: { type: 'number', description: 'максимальная цена, сом' }, min_price: { type: 'number', description: 'минимальная цена, сом' } },
     required: ['kind'] } },
