@@ -489,6 +489,7 @@ async function consult1(env, cat, messages, build) {
   const nClient = hist.length;
   // бюджет, частота и диагональ монитора — прямо из слов клиента (модель иногда урезает бюджет сама)
   const userMsgs = userWishes(messages), skipU = skipWish(userMsgs);
+  const lastU0 = userMsgs[userMsgs.length - 1] || '', qualU = /(нормальн|хорош|получше|лучше|качествен|здрав|надёжн|надежн|брендов|топов|норм(?![а-яё]))/i.test(lastU0) ? [['psu', /бп(?![а-яё])|блок[а-яё]*\s*питани/i], ['ram', /оператив|озу|памят/i], ['cooler', /охлажд|кулер/i]].filter(([, re]) => re.test(lastU0)).map(([k]) => k) : [];
   const wantMon = [...userMsgs].reverse().map(monWish).find(x => x !== null) === true;
   const fullSet = userMsgs.some(t => /\n\([^)]*мышь\)$/.test(t)), spec = specWish(userMsgs); let specNoted = false, lastAuto = '', repeats = 0;
   if (fullSet) hist[hist.length - 1].parts[0].text += `\n[Клиент просит полный комплект: системный блок${wantMon ? ' + монитор' : ''} + клавиатура + мышь — всё вместе в его бюджет]`;
@@ -645,8 +646,7 @@ async function consult1(env, cat, messages, build) {
         lastAuto = aoKey;
         let r = null;
         // «сделай нормальный БП, кулер, оперативку» — программа сама берёт детали получше (модель иногда отвечала, что и так всё хорошо)
-        { const q = /(нормальн|хорош|получше|лучше|качествен|здрав|надёжн|надежн|брендов|топов|норм(?![а-яё]))/i.test(lastU) ? [['psu', /бп(?![а-яё])|блок[а-яё]*\s*питани/i], ['ram', /оператив|озу|памят/i], ['cooler', /охлажд|кулер/i]].filter(([, re]) => re.test(lastU)).map(([k]) => k) : [];
-          if (q.length) { ao.quality = q; log.push('получше: ' + q.join(', ')); } }
+        if (qualU.length) { ao.quality = qualU; log.push('получше: ' + qualU.join(', ')); }
         for (const s of [{ psu_w: spec.psu, ram_mhz: spec.mhz }, { psu_w: spec.psu }, { ram_mhz: spec.mhz }, {}, { quality: [] }]) { r = autoBuild(cat, { ...ao, ...s }); if (r.ok) { Object.assign(ao, s); break; } }
         // заметная часть бюджета осталась, а профиль для тяжёлых игр в те же деньги даёт больше FPS — берём его (было: «А за 150 000?» — та же сборка, только SSD больше)
         if (r.ok && args.profile === 'gaming' && +ao.budget >= 80000 && r.total < +ao.budget * 0.9) {
@@ -723,6 +723,12 @@ async function consult1(env, cat, messages, build) {
             } } }
         // сколько мест под вентиляторы, в названии корпуса не сказано — больше двух не кладём
         { const cs = args.case && cat.byK.get(String(args.case).trim()); if (args.fan && cs) { const room = cs.f.fmax != null ? cs.f.fmax - (cs.f.fans || 0) : 2; if (room < 1) { delete args.fan; delete args.fan_qty; delete args.ctl; } else if ((+args.fan_qty || 1) > room) args.fan_qty = room; } }
+        // клиент просил «нормальный БП», а модель оставила простой — программа ставит Gold с запасом сама
+        if (qualU.includes('psu') && args.psu) { const ps = cat.byK.get(String(args.psu).trim()), gp = args.gpu && cat.byK.get(String(args.gpu).trim());
+          const GOLD = x => /gold|plat|titan/i.test((x.f.cert || '') + ' ' + x.n);
+          if (ps && !GOLD(ps)) { const need = Math.max(ps.f.w || 0, gp && (gp.f.w || 0) >= 200 ? 750 : 650);
+            const alt = (cat.bySlot.psu || []).filter(x => !x.f.used && (x.f.w || 0) >= need && GOLD(x)).sort((a, b) => a.p - b.p)[0];
+            if (alt) { args.psu = alt.k; log.push('БП получше: ' + alt.n.slice(0, 40)); args.reply = `${String(args.reply || '').trim()} Блок питания заменили на ${alt.n.replace(/^блок питания\s*/i, '').slice(0, 45)} (${money(alt.p)}).`; } } }
         const v = validate(cat, args, { allowUsed, wantNew, gpuUsed: !wantNew, skip: skipU }); last = { args, v };
         // намного дороже бюджета, хотя клиент не называл видеокарту и не просил мощнее/дороже — сначала вариант в бюджете
         if (v.ok && capB && v.total > capB * 1.1 && !overNoted && !gpuModels(lastU).size && !PRICEQ.test(lastU) && !/дороже|мощн|добав|доплач|больше|сильнее/i.test(lastU)) {
