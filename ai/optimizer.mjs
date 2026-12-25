@@ -60,7 +60,7 @@ export function caseSet(cat, o) {
   const want = fanWant(o.gpu), F = (cat.bySlot.fan || []).filter(x => !x.f.used && !x.f.rev && !!x.f.argb === !!o.argb);
   // вентиляторы — сначала свои со склада, потом поставщиков
   const own = ok => cheapest(F, x => x.st && ok(x)) || cheapest(F, ok);
-  const fan = o.argb ? (cheapest(F, x => x.st && WHITEN.test(x.n) === !!o.white) || own(() => true)) : own(x => x.f.molex) || own(() => true);
+  const fan = o.argb ? (cheapest(F, x => x.st && WHITEN.test(x.n) === !!o.white) || own(() => true)) : own(x => x.f.molex && WHITEN.test(x.n) === !!o.white) || own(x => x.f.molex) || own(() => true); // к белому корпусу — белые вентиляторы, если есть (было 25.12: чёрные в белом T13)
   const ctl = o.argb ? cheapest(cat.bySlot.ctl || [], x => x.f.remote && !x.f.used) : null, need = o.low != null ? o.low : o.argb ? 3 : 2;
   let best = null;
   for (const x of o.cases || cat.bySlot.case || []) {

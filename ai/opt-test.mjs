@@ -14,3 +14,4 @@ for (const o of CASES) {
   console.log(`\n=== ${JSON.stringify(o)} → ${r.ok ? NF.format(r.total) + ' сом' : 'не влезает, минимум ' + NF.format(r.min)} (${ms} мс)${r.ok ? ' fps: CS2~' + r.fps.esports + ', AAA~' + r.fps.aaa : ''}`);
   if (r.ok) for (const [id, k] of Object.entries(r.build)) if (!/_qty$/.test(id)) { const x = cat.byK.get(k); console.log(`  ${id}: ${x.n.slice(0, 85)} — ${NF.format(x.p)}${r.build[id + '_qty'] > 1 ? ' ×' + r.build[id + '_qty'] : ''}${x.st ? '' : ' (заказ)'}${id === 'cpu' ? ' [' + cpuGame(x.f, x.n) + ']' : id === 'gpu' ? ' [' + x.f.tier + ']' : ''}`); }
 }
+if (process.env.DUMP_FAN !== '0') { console.log('\nВЕНТИЛЯТОРЫ:'); for (const x of (cat.bySlot.fan || []).slice().sort((a, b) => a.p - b.p).slice(0, 40)) console.log(`  ${x.p}\t${x.f.molex ? 'molex' : ''}\t${x.f.argb ? 'argb' : ''}\t${x.st ? 'склад' : ''}\t${x.n.slice(0, 80)}`); }
