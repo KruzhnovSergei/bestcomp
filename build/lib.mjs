@@ -75,6 +75,7 @@ export const modelToks = x => { const s = strongOf(x.raw); if (/^(Процесс
   return s.map(t => PART.test(t) ? t + '@' + seriesOf(x.raw) : t); };
 const memOf = n => (String(n).toLowerCase().match(/\d+\s?(gb|tb)\b/g) || []).map(v => v.replace(/\s/, '')).sort().join(',');
 const NO_DUP = new Set(['Оргтехника и расходники', 'Расходные материалы', 'Кабели и аксессуары', 'Запчасти для телевизоров', 'Прочее', 'Инструменты']);
+const panelOf = s => (String(s).match(/DS-D5[A-Z0-9]+\/[A-Z0-9]+/i) || [''])[0].toUpperCase();
 export function markTwins(items) {
 {
     const DF = {}; for (const x of items) for (const t of new Set(modelToks(x))) DF[t] = (DF[t] || 0) + 1;
@@ -85,6 +86,7 @@ export function markTwins(items) {
     for (const L of Object.values(by)) for (let a = 0; a < L.length; a++) for (let b = a + 1; b < L.length; b++) {
       const i = L[a], j = L[b]; if (mem[i] !== mem[j] || col[i] !== col[j]) continue;
       if (/батарейный блок/i.test(items[i].raw) !== /батарейный блок/i.test(items[j].raw)) continue; // блок батарей и карта SNMP к нему — разные товары, хотя код в названии общий
+      if (panelOf(items[i].raw) !== panelOf(items[j].raw)) continue; // панели Hikvision DS-D5…/FL, /GP, /HP — разные модели, отличаются только буквами после «/»
       if (Math.max(items[i].p, items[j].p) / Math.min(items[i].p, items[j].p) > 1.25) continue; par[f(j)] = f(i); }
     const cl = {}; items.forEach((x, i) => (cl[f(i)] ||= []).push(x));
     for (const g of Object.values(cl)) { if (g.length < 2) continue;
