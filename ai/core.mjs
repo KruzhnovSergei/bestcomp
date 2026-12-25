@@ -410,6 +410,7 @@ export function noPromises(reply, names = '') {
 // рассрочка: банки назвал владелец (26.12.2026), а сроки, переплату и платёж знает только менеджер — придуманные условия программа убирает
 export function creditFacts(reply, lastU) {
   const ASK = /рассроч|кредит(?!к)|частями|в\s+долг|бөлүп|насыя|тумар|(?<![a-z])payda|(?<![a-zа-яё])zero(?![a-z])/i, t0 = String(reply || ''), asked = ASK.test(String(lastU || '')), named = q => /тумар/i.test(q) && /payda/i.test(q) && /zero/i.test(q);
+  if (!asked && !/рассроч|кредит(?!к)/i.test(t0)) return reply; // «взносы», «клиент-банк» в ответе бухгалтеру — не про рассрочку
   let cut = false;
   const keep = t0.split(/(?<=[.!?])\s+/).filter(q => { if (!/рассроч|кредит(?!к)|переплат|первоначальн|взнос|ежемесячн|(платёж|платеж|сом)[а-яё]*\s+в\s+месяц|банк/i.test(q)) return true;
     const mgr = /менеджер|уточн|подскаж|подтверд/i.test(q);
