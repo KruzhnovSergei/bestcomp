@@ -143,6 +143,8 @@ export function autoBuild(cat, o) {
   if (prof.igpu && !SK0.has('gpu')) cpus = cpus.filter(x => x.f.igpu === true);
   // клиент просит новую видеокарту — без старых поколений (у поставщиков это почти всегда б/у без пометки)
   let gpus = prof.igpu || o.gpu === 'none' || SK0.has('gpu') ? [] : uniq(S('gpu').filter(x => !(o.gpu_new && x.f.oldGpu)), x => x.f.chip + '|' + ((C.low(x.n).match(/(\d{1,2})\s?gb/) || [])[1] || ''));
+  // «с новым процессором», «зачем зеон» — только современные платформы: Intel 12-го поколения и новее, Ryzen 5000 и новее (было 25.12: «поновее» → i5-8400 2017 года)
+  if (o.cpu_modern) { const M = cpus.filter(x => /^(LGA1700|LGA1851|AM5)$/.test(x.f.socket || '') || (x.f.socket === 'AM4' && x.f.md && x.f.md.num >= 5000)); if (M.length) cpus = M; }
   // клиент назвал конкретные детали — подбираем остальное вокруг них
   if (o.cpu_key) { const c = S('cpu').filter(x => x.k === o.cpu_key); if (c.length) cpus = c; }
   let gpuFixed = false; // видеокарту назвал клиент: без неё (на встроенной графике) не собираем — иначе «RTX 3070 за 85 000» молча превращалась в ПК без видеокарты
