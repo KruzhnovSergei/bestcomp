@@ -233,7 +233,12 @@ export default {
     const ip = req.headers.get('cf-connecting-ip') || 'x';
     if (env.RL) { const { success } = await env.RL.limit({ key: ip }); if (!success) return json({ error: 'Слишком много запросов — подождите минуту.' }, 429, h); }
     let body; try { body = await req.json(); } catch (e) { return json({ error: 'bad json' }, 400, h); }
-    const messages = Array.isArray(body.messages) ? body.messages.filter(m => m && typeof m.text === 'string' && m.text.trim()).slice(-14) : [];
+    const allMsgs = Array.isArray(body.messages) ? body.messages.filter(m => m && typeof m.text === 'string' && m.text.trim()) : [], messages = allMsgs.slice(-14);
+    // длинный разговор: слова клиента из начала (бюджет, «комплект», «монитор», «своя видеокарта») нужны программе, модель их не получает
+    // (было 25.12: на 13-м вопросе из комплекта пропал монитор)
+    { let sum = messages.reduce((s, m) => s + m.text.length, 0);
+      const early = allMsgs.slice(0, -14).filter(m => m.role !== 'assistant').slice(-20).map(m => ({ role: 'user', text: m.text.slice(0, 200) }));
+      for (const m of early.reverse()) { if (sum + m.text.length > 7900) break; sum += m.text.length; messages.unshift(m); } }
     if (!messages.length || messages[messages.length - 1].role !== 'user') return json({ error: 'empty' }, 400, h);
     if (messages.reduce((s, m) => s + m.text.length, 0) > 8000) return json({ error: 'Слишком длинный разговор — начните заново.' }, 400, h);
     const over = await overLimit(env, ip, String(body.cid || ''));

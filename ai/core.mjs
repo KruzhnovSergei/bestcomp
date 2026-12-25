@@ -386,8 +386,21 @@ async function callOpenAI(env, system, hist, noTools) {
 // видеокарта в сборке б/у — клиент должен узнать об этом из ответа, даже если модель забыла сказать
 const tellsUsed = (t, chip) => { const num = (String(chip || '').match(/\d{3,4}/) || [''])[0];
   return String(t).replace(/б\.\s?у\.?/gi, 'б/у').split(/(?<=[.!?])\s+/).some(q => /б\s?\/\s?у|подержан|колдонулган/i.test(q) && !/не против|каршы\s+бол/i.test(q) && ((num && q.includes(num)) || /видео\s?карт/i.test(q))); };
+// обещания, которых магазин не давал: «б/у карты тестируются под нагрузкой», «на б/у есть гарантия» — программа убирает и отправляет к менеджеру
+export function noPromises(reply, names = '') {
+  const WA = 'в WhatsApp +996 707 198 806', ok = q => /менеджер|уточн|подтверд|не\s+указан|не\s+могу|не\s+знаю/i.test(q); let test = false, war = false;
+  const keep = String(reply || '').split(/(?<=[.!?])\s+/).filter(q => {
+    if (ok(q)) return true;
+    if (/гаранти[яиюейё](?![а-яё])|гарантийн/i.test(q) && !/гаранти/i.test(names)) { war = true; return false; }
+    if (/(про)?тестир(у|ован)[а-яё]*|(провер(яем|яют|яются|яется|ены?|ена))(?![а-яё])/i.test(q) && !/конфигуратор|совместим|программ/i.test(q) && /б\s?\/\s?у|видео\s?карт|карт[аыу]|детал|комплектующ|нагрузк|экземпляр/i.test(q)) { test = true; return false; }
+    return true; });
+  if (!test && !war) return reply;
+  if (/менеджер/i.test(keep.join(' '))) return keep.join(' ').trim(); // уже отправили к менеджеру
+  const add = [test ? `Состояние и проверку конкретной б/у детали подтвердит менеджер ${WA}.` : '', war ? `По гарантии на выбранные детали точно ответит менеджер ${WA}.` : ''].filter(x => x);
+  return keep.concat(add).join(' ').trim(); }
 export async function consult(env, cat, messages, build) {
   const out = await consult0(env, cat, messages, build);
+  if (out && out.reply) { const nm = Object.values(out.build || {}).map(k => (cat.byK.get(k) || {}).n || '').join(' ') + (out.items || []).map(x => x.n).join(' '), r = noPromises(out.reply, nm); if (r !== out.reply) { out.reply = r; (out.log = out.log || []).push('убраны обещания про проверку или гарантию'); } }
   // клиент покупает не всё — в ответе прямо сказано, чего в сборке нет
   { const sk = skipWish(userWishes(messages)).filter(id => out && out.build && !out.build[id] && !(id === 'gpu' && /видеокарт[^.]{0,60}(не\s+вход|не\s+включ|у\s+вас)|(ваш|сво)[а-яё]*\s+(видеокарт|rtx|gtx|rx)/i.test(out.reply || '')));
     const SKN = { ssd: 'SSD', psu: 'блок питания', ram: 'оперативная память', case: 'корпус', cooler: 'кулер', gpu: 'видеокарта' };
@@ -509,7 +522,7 @@ async function consult1(env, cat, messages, build) {
   const modernU = userMsgs.some(t => /(нов[а-яё]*|свеж[а-яё]*|современн[а-яё]*|поновее|посвежее)\s+(\S+\s+)?(проц|цпу|cpu|камень|камн|платформ)|(проц[а-яё]*|платформ[а-яё]*)\s+(\S+\s+){0,2}(поновее|посвежее|нов(ый|ее|ого|ым|ую)|современн|свеж)|(без|не\s+надо|не\s+хочу|нафиг|зачем|какой|убер[а-яё]*|замен[а-яё]*)\s+(\S+\s+){0,2}(зеон|ксеон|xeon)/i.test(t) && !/или\s+б\s?\/?\s?у|проц[а-яё]*\s+нов(ый|ые|ая)\s*\?/i.test(t)); // «процессор новый или б/у?» — вопрос о состоянии
   const lastU0 = userMsgs[userMsgs.length - 1] || '', qualU = /(нормальн|хорош|получше|лучше|качествен|здрав|надёжн|надежн|брендов|топов|норм(?![а-яё]))/i.test(lastU0) ? [['psu', /бп(?![а-яё])|блок[а-яё]*\s*питани/i], ['ram', /оператив|озу|памят/i], ['cooler', /охлажд|кулер/i]].filter(([, re]) => re.test(lastU0)).map(([k]) => k) : [];
   if (skipU.includes('gpu')) hist[hist.length - 1].parts[0].text += `\n[Видеокарта${ownGpu ? ' ' + ownGpu.n : ''} у клиента своя: в сборку и в сумму она не входит, не ищи и не предлагай её; подбери остальной компьютер под неё в бюджет клиента и скажи об этом в ответе]`;
-  const wantMon = [...userMsgs].reverse().map(monWish).find(x => x !== null) === true;
+  const monW = [...userMsgs].reverse().map(monWish).find(x => x !== null), wantMon = monW === undefined ? !!(build && build.mon) : monW === true; // о мониторе не говорили, а в текущей сборке он есть — не теряем его
   const fullSet = userMsgs.reduce((w, t) => /\n\([^)]*мышь\)$/.test(t) ? true : /только\s+(системн|пк|сам)|без\s+(клав|мыш)/i.test(t) ? false : w, false), spec = specWish(userMsgs); let specNoted = false, lastAuto = '', repeats = 0;
   if (fullSet) hist[hist.length - 1].parts[0].text += `\n[Клиент просит полный комплект: системный блок${wantMon ? ' + монитор' : ''} + клавиатура + мышь — всё вместе в его бюджет]`;
   else if (wantMon && !userMsgs.some(t => MONRE.test(t.replace(/\n\([^)]*\)$/, '')))) hist[hist.length - 1].parts[0].text += '\n[Клиент подтвердил, что монитор нужен — он входит в бюджет]';
@@ -600,13 +613,16 @@ async function consult1(env, cat, messages, build) {
       // модель пишет «подобрал», но ничего не показала, или отделалась общей фразой без вопроса
       const claims = /(сейчас\s+(под|пере)[а-яё]+|пересоб(еру|ираю)|пришлю|собрал|подобрал|собрали|подобрали|заменил|поставил|вот (три|два|несколько)|варианты?:?\s*$)/i.test(text);
       const empty = !/\?/.test(text) && text.length < 90;
-      if ((claims || empty) && !nudged) {
+      // вопрос о том, что уже показано («б/у — насколько изношены?»), — нужен ответ, а не новая сборка (было 25.12: вместо ответа пришла ещё одна сборка)
+      const asksOnly = !!build && !askB && /\?\s*$|^\s*(а\s+)?(насколько|сколько|почему|зачем|как(ой|ая|ие|ое)?|что\s+за|есть\s+ли|можно\s+ли)(?![а-яё])/i.test(lastU) && !/подбер|подобр|собер|собра|подешев|дешевл|дороже|мощн|вариант|друг(ой|ую|ие)|замен|постав|помен|добав|убер|покаж/i.test(lastU);
+      if ((claims || empty) && !nudged && !(asksOnly && !empty)) {
         nudged = true; log.push(claims ? 'проверка: «подобрал», но не показал' : 'проверка: ответ без вопроса');
         hist.push({ role: 'user', parts: [{ text: claims
           ? '[Служебное] Клиент НЕ видит подбор: ты ничего не показал инструментом. ПК — вызови auto_build (при «подешевле» — с бюджетом на 15–25% меньше текущей суммы), затем propose_build; ноутбуки — find_laptops и show_laptops; другие товары — search_catalog и show_items. Не описывай то, чего клиент не увидит.'
           : '[Служебное] Ответ клиенту не помогает. Если данных не хватает — задай уточняющий вопрос (для чего компьютер или ноутбук и какой бюджет). Если хватает — подбери инструментами.' }] });
         continue;
       }
+      if (asksOnly && !empty) return { reply: text.replace(/\*\*/g, ''), build: null, tokens, cached, log };
       if (claims && nbKeys.length) { log.push('показаны найденные ноутбуки'); return { reply: text.replace(/\*\*/g, ''), build: null, laptops: nbKeys.slice(0, 3).map(k => { const x = cat.nb.byK.get(k); return { k, n: x.n, p: x.p, st: x.st, u: x.u, spec: nbSpec(x.f) }; }), tokens, cached, log }; }
       if (claims && exKeys.length) { log.push('показаны найденные товары'); return { reply: text.replace(/\*\*/g, ''), build: null, items: exKeys.slice(0, 3).map(k => { const x = cat.ex.byK.get(k); return { k, n: x.n, p: x.p, st: x.st, u: x.u, spec: x.g }; }), tokens, cached, log }; }
       if (claims && auto) break; // покажем сборку, которую уже подобрала программа
@@ -678,6 +694,8 @@ async function consult1(env, cat, messages, build) {
         }
         // игры + стримы без монтажа — игровой ПК (стрим кодирует видеокарта), память 32 ГБ от 100 000
         if (streamGame && args.profile === 'work') { log.push('профиль work → gaming (игры и стримы)'); args.profile = 'gaming'; }
+        // 32 ГБ, о которых клиент не просил, в игровой сборке до 100 000 отнимают деньги у видеокарты (было 25.12: терабайтный SSD → RTX 2060 вместо 2070 Super, а память 32 ГБ осталась)
+        if (+args.ram_gb > 16 && /^(gaming|aaa|esports)$/.test(args.profile || '') && +args.budget > 0 && +args.budget < 100000 && !/(?<!\d)(32|48|64)(?!\d)/.test(allU)) { log.push(`память ${args.ram_gb} → 16 ГБ (клиент не просил)`); args.ram_gb = 0; }
         if (streamGame && !(+args.ram_gb) && +args.budget >= 100000) args.ram_gb = 32;
         if (prevPurpose && prevPurpose !== 'game' && /^(gaming|aaa|esports)$/.test(args.profile || '')) { log.push(`профиль ${args.profile} → ${prevPurpose} (задача названа раньше)`); args.profile = prevPurpose; }
         const resU = [...userMsgs].reverse().map(t => /(^|[^a-zа-яё0-9])(4\s?[kк]|2160p?|uhd)([^a-zа-яё0-9]|$)/i.test(t) ? '4k' : /(^|[^a-zа-яё0-9])(2\s?[kк]|1440p?|qhd)([^a-zа-яё0-9]|$)/i.test(t) ? 'qhd' : /full\s?hd|fhd|1080p?/i.test(t) ? 'fhd' : '').find(Boolean);
@@ -697,6 +715,18 @@ async function consult1(env, cat, messages, build) {
         // «сделай нормальный БП, кулер, оперативку» — программа сама берёт детали получше (модель иногда отвечала, что и так всё хорошо)
         if (qualU.length) { ao.quality = qualU; log.push('получше: ' + qualU.join(', ')); }
         for (const s of [{ psu_w: spec.psu, ram_mhz: spec.mhz }, { psu_w: spec.psu }, { ram_mhz: spec.mhz }, {}, { quality: [] }]) { r = autoBuild(cat, { ...ao, ...s }); if (r.ok) { Object.assign(ao, s); break; } }
+        // память DDR5, 32 ГБ и большой SSD съели деньги на видеокарту — игровой ПК без видеокарты никому не нужен, уступаем в памяти
+        // (было 25.12: «дорого» → 94 470 с 32 ГБ DDR5, SSD 2 ТБ и GT 1030, ~11 fps в тяжёлых играх)
+        let relaxed = '';
+        if (/^(gaming|aaa|esports)$/.test(args.profile || '') && +ao.budget >= 45000 && !args.gpu_key && !skipU.includes('gpu') && (!r.ok || r.fps.esports < 150) && (+ao.ram_gb > 16 || ao.ram_ddr === 'DDR5' || +ao.ssd_gb > 512)) {
+          const g0 = +ao.ram_gb || 16, d0 = +ao.ssd_gb || 512;
+          for (const [g, dd, d] of [[g0, '', d0], [16, '', d0], [g0, '', Math.min(d0, 1000)], [16, '', Math.min(d0, 1000)], [16, '', 512]]) {
+            const o2 = { ...ao, ram_gb: g, ssd_gb: d }; delete o2.ram_ddr; const r2 = autoBuild(cat, o2); if (!r2.ok || r2.fps.esports < 150 || r2.fps.aaa < 45) continue;
+            const was = [g < g0 || ao.ram_ddr === 'DDR5' ? `память ${g} ГБ DDR4 вместо ${g0} ГБ${ao.ram_ddr ? ' ' + ao.ram_ddr : ''}` : '', d < d0 ? `SSD ${d >= 1000 ? '1 ТБ' : d + ' ГБ'} вместо ${d0 >= 1000 ? Math.round(d0 / 1000) + ' ТБ' : d0 + ' ГБ'}` : ''].filter(Boolean).join(', ');
+            relaxed = `\nЧтобы денег хватило на нормальную видеокарту, программа взяла: ${was}. ОБЯЗАТЕЛЬНО скажи об этом клиенту и что память и SSD можно увеличить позже за доплату. Прежние большие память и SSD обратно не ставь.`;
+            log.push('ради видеокарты: ' + was); r = r2; Object.assign(ao, o2); delete ao.ram_ddr; break;
+          }
+        }
         // заметная часть бюджета осталась, а профиль для тяжёлых игр в те же деньги даёт больше FPS — берём его (было: «А за 150 000?» — та же сборка, только SSD больше)
         if (r.ok && args.profile === 'gaming' && +ao.budget >= 80000 && r.total < +ao.budget * 0.9) {
           const r2 = autoBuild(cat, { ...ao, profile: 'aaa' });
@@ -724,13 +754,14 @@ async function consult1(env, cat, messages, build) {
             log.push(`${m > 1.15 ? 'дороже, но' : 'чуть дороже —'} заметно сильнее: ${money(u3.total)}`);
             // намного дороже бюджета — не навязываем, но сумму модель не должна придумывать (было 25.12: «от 32 000–35 000» при настоящих 39 460)
             if (m > 1.36) return `\nНормальная игровая сборка начинается от ${money(u3.total)}${withP(u3.total)}${gn} (${fp}). Скажи об этом одной фразой; других сумм «от …» не называй.`;
-            return `\nВажно: если клиент добавит к бюджету ${money(u3.total - B0)} (сборка за ${money(u3.total)}${withP(u3.total)}${c3 ? `, процессор ${c3.n.replace(/^(процессор|cpu)\s*/i, '').slice(0, 40)}` : ''}${gn}), она станет намного сильнее: ${fp}. Покажи сборку в его бюджет и одной-двумя фразами ОБЯЗАТЕЛЬНО назови этот вариант с точной суммой — клиент решит сам. Не спрашивай вместо этого, до какой суммы он готов подняться.`;
+            return `\nВажно: ${askB || prevB ? `если клиент добавит к бюджету ${money(u3.total - B0)}` : `если взять на ${money(u3.total - cur.total)} дороже этой сборки`} (сборка за ${money(u3.total)}${withP(u3.total)}${c3 ? `, процессор ${c3.n.replace(/^(процессор|cpu)\s*/i, '').slice(0, 40)}` : ''}${gn}), она станет намного сильнее: ${fp}. Покажи сборку в его бюджет и одной-двумя фразами ОБЯЗАТЕЛЬНО назови этот вариант с точной суммой — клиент решит сам. Не спрашивай вместо этого, до какой суммы он готов подняться.`;
           }
           return '';
         };
         if (r.ok) {
           const v = validate(cat, { ...r.build, budget: 0 }, { allowUsed: true }); auto = { r, v };
           text = `Лучший вариант (${r.profile}) за ${money(r.total)}:\n` + buildLines(v.b) + `\nОриентировочно (${RESL[r.res] || 'FHD'}): CS2/Valorant в среднем ~${r.fps.esports} fps на низких-средних (в тяжёлые моменты ниже), тяжёлые игры ~${r.fps.aaa} fps на высоких. Это грубая оценка ±20%.\nЧтобы показать клиенту, вызови propose_build с этими ключами (ram_qty: ${r.build.ram_qty}${r.build.fan ? ', fan_qty: ' + r.build.fan_qty : ''}); можешь заменить отдельные детали по пожеланиям клиента.`;
+          text += relaxed;
           log.push(`подбор ${args.profile} ${money(+args.budget || 0)} → ${money(r.total)}`);
           // было 25.12: «памяти в будущем можно докупить», а на плате два слота и оба заняты
           { const mf = v.b.mb && v.b.mb.f, rm = v.b.ram; if (mf && rm && mf.ramSlots && (rm.f.sticks || 1) * rm.q >= mf.ramSlots) text += `\nСлотов памяти на плате ${mf.ramSlots}, все заняты: не пиши, что память можно «докупить» или «добавить» — планки придётся заменить на большие.`; }
@@ -879,7 +910,7 @@ async function consult1(env, cat, messages, build) {
       const pres = {}; addPeriph(pres, auto.r.total, 0);
       h2.push({ role: 'user', parts: [{ text: `[Служебное] Программа подобрала сборку:\n${buildLines(auto.v.b)}\nИтого ${money(auto.r.total)}.${pres.items ? ` Рядом с ней клиент видит товары: ${pres.items.map(x => `«${x.n.slice(0, 60)}» — ${money(x.p)}`).join('; ')} — других моделей периферии не называй.` : ''} Оценка среднего FPS (${RESL[auto.r.res] || 'FHD'}): CS2 ~${auto.r.fps.esports}, тяжёлые игры ~${auto.r.fps.aaa}. Напиши клиенту ответ про эту сборку (3–5 предложений): почему она подходит под его задачу и ориентировочный FPS диапазоном.` }] });
       const { parts } = await call(env, system, h2, true);
-      const out = { ...auto.r.build }, reply = parts.map(p => p.text || '').join('').replace(/\*\*/g, '').trim();
+      const out = { ...auto.r.build }, reply = parts.map(p => p.text || '').join('').replace(/\*\*/g, '').trim().replace(/^Подбираю сборку\.\s*/, '');
       log.push('показан вариант auto_build');
       const g = auto.v.b.gpu ? auto.v.b.gpu.x.n.replace(/^(видеокарта|vga( card)?)\s*/i, '').slice(0, 40) : skipU.includes('gpu') ? `под вашу видеокарту${ownGpu ? ' ' + ownGpu.n : ''} (она в сумму не входит)` : 'встроенная графика';
       const canned = `Подобрал сборку за ${money(auto.r.total)}: ${auto.v.b.cpu.x.n.replace(/^(процессор|cpu)\s*/i, '').slice(0, 40)}, ${g}.${auto.v.b.gpu ? ` Ориентировочно в ${RESL[auto.r.res] || 'Full HD'}: CS2 — в среднем около ${auto.r.fps.esports} fps (в напряжённые моменты ниже), тяжёлые игры — около ${auto.r.fps.aaa} fps на высоких.` : ''}`;
