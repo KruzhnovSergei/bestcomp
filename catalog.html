@@ -271,7 +271,7 @@
     for(const x of ITEMS)if(x.c===cat&&words.every(w=>x.l.includes(w)))M.set(x.s,(M.get(x.s)||0)+1);
     const ORD=SUB_ORD[CATS[cat]];
     const rk=n=>ORD&&ORD.includes(n)?ORD.indexOf(n):99;
-    const L=[...M.entries()].sort((a,b)=>(a[0]==='Другие')-(b[0]==='Другие')||rk(a[0])-rk(b[0])||a[0].localeCompare(b[0],'ru',{numeric:true}));
+    const L=[...M.entries()].filter(e=>e[0]).sort((a,b)=>(a[0]==='Другие')-(b[0]==='Другие')||rk(a[0])-rk(b[0])||a[0].localeCompare(b[0],'ru',{numeric:true}));
     if(L.length<2&&!sub){box.hidden=true;box.innerHTML='';return}
     box.hidden=false;
     box.innerHTML=`<button data-s="" aria-pressed="${!sub}">Все</button>`+L.map(([n,k])=>`<button data-s="${esc(n)}" aria-pressed="${n===sub}">${esc(n)}<span>${NF.format(k)}</span></button>`).join('');
