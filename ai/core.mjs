@@ -389,10 +389,10 @@ const tellsUsed = (t, chip) => { const num = (String(chip || '').match(/\d{3,4}/
 export async function consult(env, cat, messages, build) {
   const out = await consult0(env, cat, messages, build);
   // клиент покупает не всё — в ответе прямо сказано, чего в сборке нет
-  { const sk = skipWish(userWishes(messages)).filter(id => out && out.build && !out.build[id]);
+  { const sk = skipWish(userWishes(messages)).filter(id => out && out.build && !out.build[id] && !(id === 'gpu' && /видеокарт[^.]{0,60}(не\s+вход|не\s+включ|у\s+вас)|(ваш|сво)[а-яё]*\s+(видеокарт|rtx|gtx|rx)/i.test(out.reply || '')));
     const SKN = { ssd: 'SSD', psu: 'блок питания', ram: 'оперативная память', case: 'корпус', cooler: 'кулер', gpu: 'видеокарта' };
     if (sk.length && !/не\s+вход|без\s+(ssd|бп|блок|оператив|озу|памят|корпус|кулер|диск)|у\s+вас\s+сво/i.test(out.reply || '')) {
-      out.reply = `${String(out.reply || '').trim()} В сборку не входят: ${sk.map(id => SKN[id]).join(', ')} — как вы просили; сумма только за показанные детали.`; (out.log = out.log || []).push('дописано: без ' + sk.join(', ')); } }
+      out.reply = `${String(out.reply || '').trim()} В сборку не ${sk.length > 1 ? 'входят' : 'входит'}: ${sk.map(id => SKN[id]).join(', ')} — как вы просили; сумма только за показанные детали.`; (out.log = out.log || []).push('дописано: без ' + sk.join(', ')); } }
   const g = out && out.build && out.build.gpu && cat.byK.get(out.build.gpu);
   if (g && (g.f.hid || g.f.used) && !tellsUsed(out.reply, g.f.chip)) {
     out.reply = `${String(out.reply || '').trim()} ${/[өүң]/i.test(out.reply || '') ? 'Бул сборкадагы видеокарта б/у (колдонулган).' : 'Видеокарта в этой сборке б/у.'}`;
@@ -439,7 +439,7 @@ const clausesP = t => clauses(String(t).replace(/(без\s+[а-яё]+),\s*(?=(к
 const negP = c => NEG.test(c.replace(/((без|кроме)\s+монитор[а-яё]*|монитор[а-яё]*\s+не\s*(нуж|над)[а-яё]*|не\s*(нуж|над)[а-яё]*\s+монитор[а-яё]*)(?!\s*(и|или|ни)\s+(?!с\s)|\s+(клав|мыш|наушник|колонк|перифер)|[а-яё])/gi, ' '));
 // последнее упоминание решает: «без монитора», «монитор не нужен», «монитор есть» — значит, не нужен
 export const monWish = t => { let w = null; for (const c of clauses(t)) if (MONRE.test(c)) w = !(NEG.test(c) || /(монитор|экран|дисплей)[а-яё]*\s+(у\s+меня\s+)?(уже\s+)?(есть|име[её]тся|свой)|(есть|свой)\s+(уже\s+)?(монитор|экран|дисплей)/i.test(c) && !/\?/.test(t)); return w; };
-const FULLSET = /(?:полн[а-яё]*|толук)\s+(комплек|сетап|набор)|(комплек|сетап)[а-яё]*\s+полн|вс[её]\s+в\s+комплек/i;
+const FULLSET = /(?:полн[а-яё]*|толук)\s+(комплек|сетап|набор)|(комплек|сетап)[а-яё]*\s+полн|вс[её]\s+в\s+комплек|(?<![а-яё])(компьютер|комп|пк)[а-яё]*\s+(в\s+)?комплект(ом|е)?(?![а-яё])(?!\s+с\s)|(?<![а-яё])комплект\s+(компьютера?|пк)(?![а-яё])(?!\s+с\s)/i; // «компьютер комплект за 60000» (было 25.12: собран один системный блок без слова о мониторе)
 // клиент покупает не всё: «без дисков, без БП, без ОЗУ», «блок питания у меня есть» — эти детали не подбираем
 // (было 25.12: «i5-12400F и RTX 2060 Super без дисков без ссд без БП и без ОЗУ» → полная сборка со всем этим)
 const SKIPW = [['ssd', /ssd|ссд|накопител|диск(ов|а|и)?(?![а-яё])/], ['psu', /бп(?![а-яё])|блок[а-яё]*\s+питани|питальник/], ['ram', /озу|оперативк|оперативн[а-яё]*(\s+памят[а-яё]*)?|опер(ы|ы?)(?![а-яё])|памят[а-яё]*|ram(?![a-z])/], ['case', /корпус/], ['cooler', /кулер[а-яё]*(\s+(для|на)\s+проц[а-яё]*)?|охлажден/]];
@@ -459,7 +459,13 @@ function skipWish0(texts) {
 }
 // своя видеокарта: «видеокарта у меня своя», «без видеокарты, у меня есть» — не путать с офисным «без видеокарты» (там нужна встроенная графика)
 const GPUOWN = /(видео\s?карт|видюх|gpu)[а-яё]*(\s+[а-яё]+){0,2}\s+(у\s+меня\s+)?(уже\s+)?(есть|сво[яюе]|имеется)(?![а-яё])(?!\s+(в\s+)?наличи)|(сво[яюей]|мо[яюей])\s+(видео\s?карт|видюх)/i;
-export function skipWish(texts) { const s = skipWish0(texts); if (texts.some(t => GPUOWN.test(String(t)) && !/\?/.test(String(t)))) s.push('gpu'); return s; }
+// «без видеокарты», а потом «для видеокарты rtx 5060 ti» — карта у клиента своя, нужен компьютер под неё
+// (было 25.12: 50 000 «без видеокарты» → «для видеокарты rtx 5060 ti 16 гб» → сборка за 134 560 с этой картой за 94 170)
+const GPUNO = /без\s+(видео\s?карт|видюх|gpu)/i, GPUFOR = /(?<![а-яё])(для|под)\s+(мо[а-яё]+\s+|сво[а-яё]+\s+)?((видео\s?)?карт[а-яё]*\s+|видюх[а-яё]*\s+)?(nvidia\s+|geforce\s+|amd\s+|radeon\s+)*(rtx|gtx|rx)\s?\d{3,4}/i, GPUADD = /(?<!(без|не)\s)(добав|постав|включ|вместе\s+с|нужна|куплю)[а-яё]*\s+(и\s+)?(видео\s?карт|видюх)/i;
+export function gpuOwn(texts) { let no = false, own = false;
+  for (const t0 of texts) { const t = String(t0); if (GPUOWN.test(t) && !/\?/.test(t)) own = true; else if (GPUADD.test(t)) { own = no = false; } if (GPUNO.test(t)) no = true; if (no && GPUFOR.test(t)) own = true; }
+  return own; }
+export function skipWish(texts) { const s = skipWish0(texts); if (gpuOwn(texts)) s.push('gpu'); return s; }
 export function userWishes(messages) {
   const out = []; let prevA = '';
   for (const m of messages) {
@@ -493,9 +499,12 @@ async function consult1(env, cat, messages, build) {
   const nClient = hist.length;
   // бюджет, частота и диагональ монитора — прямо из слов клиента (модель иногда урезает бюджет сама)
   const userMsgs = userWishes(messages), skipU = skipWish(userMsgs);
+  // своя видеокарта клиента: по названию берём её мощность и уровень — под них блок питания и процессор
+  const ownGpu = skipU.includes('gpu') ? (() => { for (const t of userMsgs.slice().reverse()) { const m = t.match(/(rtx|gtx|rx)\s?\d{3,4}(\s?(ti|super|xtx|xt|gre))*(\s?\d{1,2}\s?(gb|гб))?/i); if (!m) continue; const f = C.parse({ cat: 'Видеокарты', n: m[0].replace(/гб/i, 'GB') }); if (f && f.tier) return { n: m[0].toUpperCase(), w: f.w, tier: f.tier }; } return null; })() : null;
   // «а с новым процессором?», «какой нафиг зеон» — до конца разговора старые платформы не предлагаем
   const modernU = userMsgs.some(t => /(нов[а-яё]*|свеж[а-яё]*|современн[а-яё]*|поновее|посвежее)\s+(\S+\s+)?(проц|цпу|cpu|камень|камн|платформ)|(проц[а-яё]*|платформ[а-яё]*)\s+(\S+\s+){0,2}(поновее|посвежее|нов(ый|ее|ого|ым|ую)|современн|свеж)|(без|не\s+надо|не\s+хочу|нафиг|зачем|какой|убер[а-яё]*|замен[а-яё]*)\s+(\S+\s+){0,2}(зеон|ксеон|xeon)/i.test(t) && !/или\s+б\s?\/?\s?у|проц[а-яё]*\s+нов(ый|ые|ая)\s*\?/i.test(t)); // «процессор новый или б/у?» — вопрос о состоянии
   const lastU0 = userMsgs[userMsgs.length - 1] || '', qualU = /(нормальн|хорош|получше|лучше|качествен|здрав|надёжн|надежн|брендов|топов|норм(?![а-яё]))/i.test(lastU0) ? [['psu', /бп(?![а-яё])|блок[а-яё]*\s*питани/i], ['ram', /оператив|озу|памят/i], ['cooler', /охлажд|кулер/i]].filter(([, re]) => re.test(lastU0)).map(([k]) => k) : [];
+  if (skipU.includes('gpu')) hist[hist.length - 1].parts[0].text += `\n[Видеокарта${ownGpu ? ' ' + ownGpu.n : ''} у клиента своя: в сборку и в сумму она не входит, не ищи и не предлагай её; подбери остальной компьютер под неё в бюджет клиента и скажи об этом в ответе]`;
   const wantMon = [...userMsgs].reverse().map(monWish).find(x => x !== null) === true;
   const fullSet = userMsgs.reduce((w, t) => /\n\([^)]*мышь\)$/.test(t) ? true : /только\s+(системн|пк|сам)|без\s+(клав|мыш)/i.test(t) ? false : w, false), spec = specWish(userMsgs); let specNoted = false, lastAuto = '', repeats = 0;
   if (fullSet) hist[hist.length - 1].parts[0].text += `\n[Клиент просит полный комплект: системный блок${wantMon ? ' + монитор' : ''} + клавиатура + мышь — всё вместе в его бюджет]`;
@@ -614,6 +623,7 @@ async function consult1(env, cat, messages, build) {
         else if (!askB && !(+args.budget > 0) && prevB && !(PRICEQ.test(lastU) && (args.cpu_key || args.gpu_key))) { log.push(`бюджет 0 → ${money(prevB)} (назван раньше)`); args.budget = prevB; }
         // клиент новый бюджет не называл, а модель сама подняла его намного выше названного раньше (было 25.12: «бюджет 40 000» → «все новинки на высоких» → сборка за 129 550)
         else if (!askB && prevB && +args.budget > prevB * 1.1 && !args.gpu_key && !args.cpu_key && !/дорож|больше|мощн|сильн|увелич|добав|подним|не\s+важ|не\s+огранич|любой|без\s+(огранич|бюджет)|сколько\s+(стоит|будет|нужно|надо)/i.test(lastU)) { log.push(`бюджет ${money(+args.budget)} → ${money(prevB)} (назван раньше)`); args.budget = prevB; }
+        if (skipU.includes('gpu')) { delete args.gpu_key; if (args.profile === 'office') args.profile = 'gaming'; }
         if (!(+args.budget > 0) && args.cpu_key && !args.gpu_key && args.profile !== 'office') { // без бюджета программа поставила бы самую дорогую видеокарту
           text = 'Бюджет не назван, а видеокарта не закреплена — программа поставила бы самую дорогую. Передай gpu_key: видеокарту, которую назвал клиент, а если её нет в каталоге — ближайшую по уровню из search_parts (и скажи клиенту о замене). Либо спроси бюджет.'; log.push('подбор без бюджета и видеокарты — отклонён');
           results.push({ result: { name, id: p.call.id, text } }); continue;
@@ -649,7 +659,7 @@ async function consult1(env, cat, messages, build) {
         if (wantNew) log.push('только новая видеокарта');
         if (modernU && !args.cpu_key) log.push('процессор современный (просил клиент)');
         if (skipU.length) log.push('без: ' + skipU.join(', ') + ' (просил клиент)');
-        const ao = { ...args, cpu_modern: modernU, skip: skipU, mb_key: args.mb_key && String(args.mb_key).trim(), gpu_new: wantNew, gpu_used: !wantNew, res: args.res && args.res !== 'fhd' ? args.res : resU || 'fhd', used_ok: allowUsed && !!args.used_ok, monitor: wantMon ? (resU === 'qhd' || resU === '4k' || (args.res && args.res !== 'fhd') ? 'qhd' : args.monitor === 'none' || !args.monitor ? (monHz > 144 ? 'fhd144' : /^(work|render3d)$/.test(args.profile || '') && +args.budget >= 150000 ? 'qhd' : 'fhd') : args.monitor) : 'none', /* игры в 2K/4K — монитор 2K (было 25.12: CS2 в 2K, полный комплект — монитор Full HD) */ monitor_hz: monHz, monitor_inch: monInch };
+        const ao = { ...args, cpu_modern: modernU, skip: skipU, own_gpu: ownGpu, mb_key: args.mb_key && String(args.mb_key).trim(), gpu_new: wantNew, gpu_used: !wantNew, res: args.res && args.res !== 'fhd' ? args.res : resU || 'fhd', used_ok: allowUsed && !!args.used_ok, monitor: wantMon ? (resU === 'qhd' || resU === '4k' || (args.res && args.res !== 'fhd') ? 'qhd' : args.monitor === 'none' || !args.monitor ? (monHz > 144 ? 'fhd144' : /^(work|render3d)$/.test(args.profile || '') && +args.budget >= 150000 ? 'qhd' : 'fhd') : args.monitor) : 'none', /* игры в 2K/4K — монитор 2K (было 25.12: CS2 в 2K, полный комплект — монитор Full HD) */ monitor_hz: monHz, monitor_inch: monInch };
         const aoKey = JSON.stringify(ao); // тот же подбор ещё раз ничего не изменит — просим показать результат (было: шесть одинаковых подборов подряд)
         if (aoKey === lastAuto && auto) { log.push('повтор подбора'); repeats++; results.push({ result: { name, id: p.call.id, text: `Это тот же подбор, результат не изменится: бюджет задаёт программа. Сейчас же вызови propose_build с этими ключами:\n${buildLines(auto.v.b)}\nИтого ${money(auto.r.total)}, ram_qty: ${auto.r.build.ram_qty}${auto.r.build.fan ? ', fan_qty: ' + auto.r.build.fan_qty : ''}.` } }); continue; }
         lastAuto = aoKey;

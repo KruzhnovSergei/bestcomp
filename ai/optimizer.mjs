@@ -150,6 +150,7 @@ export function autoBuild(cat, o) {
   let gpuFixed = false; // видеокарту назвал клиент: без неё (на встроенной графике) не собираем — иначе «RTX 3070 за 85 000» молча превращалась в ПК без видеокарты
   if (o.gpu_key) { const g = S('gpu').filter(x => x.k === o.gpu_key); if (g.length) { gpus = g; gpuFixed = true; } }
   // клиент покупает не всё: «без дисков, без БП, без ОЗУ» — у него свои (обычные запросы — полная сборка)
+  const ownG = ((o.skip || []).includes('gpu') && o.own_gpu) || {}; // видеокарта клиента (мощность и уровень), если он её назвал
   const SK = new Set(o.skip || []), NOSET = { case: null, fan: null, q: 0, ctl: null, p: 0, cost: 0 };
   let mbs = S('mb'); const coolers = S('cooler');
   if (o.mb_key) { const m = mbs.filter(x => x.k === o.mb_key); if (m.length) mbs = m; }
@@ -186,7 +187,8 @@ export function autoBuild(cat, o) {
     const opts = gpus.slice(); if ((cf.igpu === true || SK.has('gpu')) && !gpuFixed) opts.push(null);
     for (const gpu of opts) {
       const b = { cpu: { f: cf }, gpu: gpu ? { f: gpu.f } : null };
-      const need = C.powerNeed(SK.has('gpu') ? { ...b, gpu: { f: { w: 220 } } } : b), psu = SK.has('psu') ? null : psuFor(Math.max(need.rec, SK.has('gpu') ? 550 : 0), gpu && gpu.f.w >= 150, gpu ? gpu.f.w : SK.has('gpu') ? 220 : 0); // своя видеокарта клиента — БП с запасом под неё if (!psu && !SK.has('psu')) continue;
+      const need = C.powerNeed(SK.has('gpu') ? { ...b, gpu: { f: { w: ownG.w || 220 } } } : b), psu = SK.has('psu') ? null : psuFor(Math.max(need.rec, SK.has('gpu') ? 550 : 0), gpu && gpu.f.w >= 150, gpu ? gpu.f.w : SK.has('gpu') ? ownG.w || 220 : 0); // своя видеокарта клиента — БП с запасом под неё
+      if (!psu && !SK.has('psu')) continue;
       const base0 = cpu.p + plat.mb.p + (plat.ram.x ? plat.ram.x.p * plat.ram.q : 0) + (plat.ssd ? plat.ssd.p : 0) + (cool ? cool.p : 0) + (gpu ? gpu.p : 0) + (psu ? psu.p : 0);
       let cset = SK.has('case') ? NOSET : setFor(plat.mb.f.ff, gpu, cool); // не хватает немного — вентиляторов поменьше, но хотя бы один (решение владельца 25.12.2026), чем терять видеокарту классом выше
       if (!SK.has('case') && gpu && B && (!cset || base0 + cset.p > left)) cset = setFor(plat.mb.f.ff, gpu, cool, 0, argbOf(gpu) ? 2 : 1) || cset;
@@ -194,9 +196,9 @@ export function autoBuild(cat, o) {
       if (!SK.has('case') && gpu && B && white && left <= CHEAP_MAX && (!cset || base0 + cset.p > left)) cset = setFor(plat.mb.f.ff, gpu, cool, 0, null, true) || cset;
       if (!cset) continue;
       const total = base0 + cset.p;
-      const gT = gpu ? gpu.f.tier : 0.4; // встроенная графика (UHD 630 и т.п.): CS2 ~30 fps на минимальных
+      const gT = gpu ? gpu.f.tier : ownG.tier || 0.4; // встроенная графика (UHD 630 и т.п.): CS2 ~30 fps на минимальных
       if (gpu && gT >= 3.5 && cpuG < Math.min(5, gT * 0.95)) continue;
-      if (gpu && weakPair(cpuG, gT)) continue;
+      if ((gpu || ownG.tier) && weakPair(cpuG, gT)) continue;
       if (hiRes && gpu && gT >= 5 && cpuG < 5.5) continue; // в 2K/4K с мощной видеокартой — не меньше 6 современных ядер, иначе рывки в тяжёлых играх // процессор слабоват для такой видеокарты — упрётся в него
       if (total < cheapestTotal) cheapestTotal = total; // «минимум» — только из сборок, которые программа и правда предложила бы
       if (B && total > left) continue;
@@ -204,7 +206,7 @@ export function autoBuild(cat, o) {
       // без этой поправки побеждал самый слабый процессор (Pentium), хотя за те же деньги есть 6-ядерный i5
       // 3D и монтаж: V-Ray GPU, Octane, Redshift, OptiX в Blender работают на GeForce — Radeon и Arc для этих задач слабее, чем в играх
       const gS = pro && gpu && !NV(gpu) ? gT - 1.5 : gT;
-      const score = prof.score(cpuG, gS, total, left || total, cpuW) + (!gpu && !prof.igpu && prof !== PROFILES.work && prof !== PROFILES.render3d ? cpuG * 2 : 0);
+      const score = prof.score(cpuG, gS, total, left || total, cpuW) + (!gpu && !ownG.tier && !prof.igpu && prof !== PROFILES.work && prof !== PROFILES.render3d ? cpuG * 2 : 0);
       // при разнице в производительности меньше 3% берём дешевле
       // бюджет не назван, но видеокарта задана клиентом — самая дешёвая сбалансированная сборка вокруг неё, а не самая дорогая
       const mk = () => ({ score, total, fpsE: Math.round(fpsE(cpuG, gT)), fpsA: Math.round(fpsA(cpuG, gT)), parts: { cpu, mb: plat.mb, ram: plat.ram.x, gpu, ssd: plat.ssd, cooler: cool, psu, case: cset.case }, cset, ramQ: plat.ram.q });
