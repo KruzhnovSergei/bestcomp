@@ -164,7 +164,7 @@ write('data/cls.json', JSON.stringify({ d: DIMS, c: Object.fromEntries(CODES), o
 }
 // для ИИ-консультанта: всё, что докупают к компьютеру (ИБП, мониторы, периферия, сеть, кресла, Windows…)
 {
-  const EX = /^(ups\.(ups|stab)|mon\.|per\.|chair\.|soft\.|net\.(rtr|nic|ap)|acc\.(pwr|vid|hub)|disk\.(ext|usb)|off\.(prn|proj|scan))/;
+  const EX = /^(ups\.(ups|stab)|mon\.|per\.|chair\.|soft\.|net\.(rtr|nic|ap|sw|cab)|acc\.(pwr|vid|hub)|disk\.(ext|usb)|off\.(prn|proj|scan))/;
   const ex = [];
   // товар ещё не разложен сортировщиком — вид по категории и названию
   const guess = x => { const n = String(x.raw).toLowerCase(), c = x.cat;
@@ -173,7 +173,7 @@ write('data/cls.json', JSON.stringify({ d: DIMS, c: Object.fromEntries(CODES), o
     if (/периферия/i.test(c)) return /комплект|набор/.test(n) && /клав/.test(n) ? 'per.set' : /мыш/.test(n) ? 'per.mouse' : /клавиатур/.test(n) ? 'per.kb' : /наушник|гарнитур/.test(n) ? 'per.head' : /колонк|акустик|саундбар/.test(n) ? 'per.spk' : /веб|webcam/.test(n) ? 'per.cam' : /коврик/.test(n) ? 'per.pad' : /микрофон/.test(n) ? 'per.mic' : /геймпад|джойстик|руль/.test(n) ? 'per.game' : '';
     if (/кресл/i.test(c)) return /стол/.test(n) ? 'chair.desk' : /игров|gaming/.test(n) ? 'chair.game' : 'chair.office';
     if (/программ/i.test(c)) return /антивирус|kaspersky|eset/.test(n) ? 'soft.av' : 'soft.os';
-    if (/сетев/i.test(c)) return /роутер|маршрутизатор|router|mesh/.test(n) ? 'net.rtr' : /точка доступа/.test(n) ? 'net.ap' : /адаптер/.test(n) && /wi-?fi|сетев/.test(n) ? 'net.nic' : '';
+    if (/сетев/i.test(c)) return /роутер|маршрутизатор|router|mesh/.test(n) ? 'net.rtr' : /коммутатор|свитч|switch/.test(n) ? 'net.sw' : /патч-?корд|кабель|utp|ftp/.test(n) ? 'net.cab' : /точка доступа/.test(n) ? 'net.ap' : /адаптер/.test(n) && /wi-?fi|сетев/.test(n) ? 'net.nic' : '';
     return ''; };
   for (const x of items) {
     const code = x.code || guess(x);
