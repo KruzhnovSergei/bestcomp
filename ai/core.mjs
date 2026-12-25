@@ -726,7 +726,7 @@ async function consult1(env, cat, messages, build) {
         // клиент просил «нормальный БП», а модель оставила простой — программа ставит Gold с запасом сама
         if (qualU.includes('psu') && args.psu) { const ps = cat.byK.get(String(args.psu).trim()), gp = args.gpu && cat.byK.get(String(args.gpu).trim());
           const GOLD = x => /gold|plat|titan/i.test((x.f.cert || '') + ' ' + x.n);
-          if (ps && !GOLD(ps)) { const need = Math.max(ps.f.w || 0, gp && (gp.f.w || 0) >= 200 ? 750 : 650);
+          if (ps && !GOLD(ps) && (!build || !build.psu || build.psu === ps.k)) { // модель сама выбрала другой БП — оставляем её выбор const need = Math.max(ps.f.w || 0, gp && (gp.f.w || 0) >= 200 ? 750 : 650);
             const alt = (cat.bySlot.psu || []).filter(x => !x.f.used && (x.f.w || 0) >= need && GOLD(x)).sort((a, b) => a.p - b.p)[0];
             if (alt) { args.psu = alt.k; log.push('БП получше: ' + alt.n.slice(0, 40)); args.reply = `${String(args.reply || '').trim()} Блок питания заменили на ${alt.n.replace(/^блок питания\s*/i, '').slice(0, 45)} (${money(alt.p)}).`; } } }
         const v = validate(cat, args, { allowUsed, wantNew, gpuUsed: !wantNew, skip: skipU }); last = { args, v };
