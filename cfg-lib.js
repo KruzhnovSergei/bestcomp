@@ -303,6 +303,8 @@
     const socks = [];
     if (/1851/.test(l)) socks.push('LGA1851'); if (/1700/.test(l)) { socks.push('LGA1700'); if (!/1851/.test(l)) socks.push('LGA1851'); } /* крепление у LGA1851 и LGA1700 одинаковое */ if (/1200|115[01x]/.test(l)) socks.push('LGA1200', 'LGA1151', 'LGA1150');
     if (/am5/.test(l)) socks.push('AM5'); if (/am4/.test(l)) socks.push('AM4');
+    // у DeepCool AG/AK/AN/AS в прайсе просто «AMD» — это крепление AM4 и AM5
+    if (!/am[45]/.test(l) && /deepcool\s+(ag|ak|an|as)\d{3}/.test(l) && /amd/.test(l)) socks.push('AM5', 'AM4');
     if (/intel/.test(l) && !socks.length) socks.push('Intel');
     return { aio, rad, tdp, socks };
   }
