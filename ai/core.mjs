@@ -579,6 +579,8 @@ export function userWishes(messages) {
     const own = monWish(t), add = [];
     if (FULLSET.test(t) && !/только\s+(системн|пк|сам)|системный блок/i.test(t)) { if (own === null) add.push('монитор'); if (!/клав/i.test(t)) add.push('клавиатура'); if (!/мыш/i.test(t)) add.push('мышь'); }
     else if (own === null && prevA.split(/(?<=[.!?])\s+/).some(q => /\?/.test(q) && MONRE.test(q)) && /^\s*(да|ага|угу|конечно|нуж[а-яё]+|надо|давай|ооба|керек|хочу)(?![а-яё])/i.test(t)) add.push('монитор');
+    // кнопка на сайте: сначала «полный комплект», потом «с монитором» — клавиатура и мышь больше не нужны (было 26.12: 90 000 «с монитором» → добавлены клавиатура и мышь)
+    if (/^\s*(игровой\s+)?компьютер[^.!?\n]*,\s*с\s+монитором\s*$/i.test(t) && out.some(x => FULLSET.test(x))) { out.push(`${t}\n(без клавиатуры, без мыши)`); prevA = ''; continue; }
     out.push(add.length ? `${t}\n(${add.join(', ')})` : t); prevA = '';
   }
   return out;
@@ -835,6 +837,8 @@ async function consult1(env, cat, messages, build) {
         // 32 ГБ, о которых клиент не просил, в игровой сборке до 100 000 отнимают деньги у видеокарты (было 25.12: терабайтный SSD → RTX 2060 вместо 2070 Super, а память 32 ГБ осталась)
         if (+args.ram_gb > 16 && /^(gaming|aaa|esports)$/.test(args.profile || '') && +args.budget > 0 && +args.budget < 100000 && !/(?<!\d)(32|48|64)(?!\d)/.test(allU)) { log.push(`память ${args.ram_gb} → 16 ГБ (клиент не просил)`); args.ram_gb = 0; }
         if (streamGame && !(+args.ram_gb) && +args.budget >= 100000) args.ram_gb = 32;
+        // задача (игры) названа раньше, новой нет — офисный ПК без видеокарты не подставляем (было 27.12: CS2 → «ноутбук» → «компьютер, 50 000, полный комплект» → офисный i5-12400 без видеокарты)
+        if (prevPurpose === 'game' && args.profile === 'office') { log.push('профиль office → gaming (игры названы раньше)'); args.profile = 'gaming'; }
         if (prevPurpose && prevPurpose !== 'game' && /^(gaming|aaa|esports)$/.test(args.profile || '')) { log.push(`профиль ${args.profile} → ${prevPurpose} (задача названа раньше)`); args.profile = prevPurpose; }
         const resU = [...userMsgs].reverse().map(t => /(^|[^a-zа-яё0-9])(4\s?[kк]|2160p?|uhd)([^a-zа-яё0-9]|$)/i.test(t) ? '4k' : /(^|[^a-zа-яё0-9])(2\s?[kк]|1440p?|qhd)([^a-zа-яё0-9]|$)/i.test(t) ? 'qhd' : /full\s?hd|fhd|1080p?/i.test(t) ? 'fhd' : '').find(Boolean);
         // клиент просит DDR5/DDR4 — подбираем на этом типе памяти в пределах бюджета (а не меняем память вручную с выходом за бюджет)
@@ -869,7 +873,7 @@ async function consult1(env, cat, messages, build) {
         if (!goalMin && !saidSum && !build && !args.gpu_key && !args.cpu_key && !own && !skipU.length && !gpuModels(allU).size && !new RegExp(CPUM, 'i').test(allU) && !FREE.test(allU)) {
           const game = gameOf(userMsgs), pr = args.profile || 'gaming', play = /^(gaming|aaa|esports)$/.test(pr), heavy = play && (game ? game.heavy : pr === 'aaa');
           const enough = z => z.ok && (!play || (z.build.gpu && (heavy ? z.fps.aaa >= (ao.res === '4k' ? 40 : 60) : z.fps.esports >= 150))) && (pr !== 'render3d' || z.build.gpu && z.fps.aaa >= 55);
-          let base = null; if (askMemo.k !== pr + ao.monitor + ao.res) { for (let b = pr === 'office' ? 18000 : 30000; b <= 260000; b += b < 60000 ? 2500 : b < 120000 ? 5000 : 15000) { const z = autoBuild(cat, { ...ao, budget: b }); if (enough(z)) { base = z; break; } } askMemo = { k: pr + ao.monitor + ao.res, z: base }; } else base = askMemo.z;
+          let base = null; if (askMemo.k !== pr + ao.monitor + ao.res) { for (let b = pr === 'office' ? 18000 : 30000; b <= 260000; b += b < 60000 ? 2500 : b < 120000 ? 5000 : 15000) { const z = autoBuild(cat, { ...ao, budget: b, lean: true }); if (enough(z)) { base = z; break; } } askMemo = { k: pr + ao.monitor + ao.res, z: base }; } else base = askMemo.z;
           const lastA = [...messages].reverse().find(m => m.role === 'assistant'), asked = lastA && /\?/.test(lastA.text || '') && /бюджет|сумм|рассчитыва/i.test(lastA.text || '');
           if (base && (asked || CHEAP.test(allU))) { log.push(`бюджет не назван${asked ? ' (уже спрашивали)' : ', просит недорого'}: ${money(+args.budget || 0)} → ${money(base.total)}`); ao.budget = args.budget = base.total; }
           else if (!asked) { const from = base ? Math.ceil((base.total + periphCost) / 1000) * 1000 : 0, g3 = base && base.build.gpu && cat.byK.get(base.build.gpu), used = g3 && (g3.f.used || g3.f.oldGpu || g3.f.hid);
@@ -882,6 +886,8 @@ async function consult1(env, cat, messages, build) {
             return { reply: q, build: null, tokens, cached, log }; } }
         if (look && look.white) ao.case_color = 'white';
         lastProf = args.profile || '';
+        // монтаж и 3D от 150 000 — монитор 2K, даже если модель попросила Full HD, а клиент о нём не говорил (было 27.12: монтаж за 200 000 — монитор 24" Full HD за 6 420 и 30 000 не потрачены)
+        if (wantMon && /^fhd/.test(ao.monitor) && /^(work|render3d)$/.test(args.profile || '') && Math.max(+ao.budget || 0, Math.min(capB || 0, (+ao.budget || 0) + 5000)) >= 150000 && !monHz && !monInch && !/(^|[^a-zа-яё0-9])(1080p?|fhd|full\s?hd|фул\s?хд)([^a-zа-яё0-9]|$)/i.test(allU)) { ao.monitor = 'qhd'; log.push('монтаж/3D от 150 000 — монитор 2K'); }
         const aoKey = JSON.stringify(ao); // тот же подбор ещё раз ничего не изменит — просим показать результат (было: шесть одинаковых подборов подряд)
         if (aoKey === lastAuto && auto) { log.push('повтор подбора'); repeats++; results.push({ result: { name, id: p.call.id, text: `Это тот же подбор, результат не изменится: бюджет задаёт программа. Сейчас же вызови propose_build с этими ключами:\n${buildLines(auto.v.b)}\nИтого ${money(auto.r.total)}, ram_qty: ${auto.r.build.ram_qty}${auto.r.build.fan ? ', fan_qty: ' + auto.r.build.fan_qty : ''}.` } }); continue; }
         lastAuto = aoKey;
