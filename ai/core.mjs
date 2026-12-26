@@ -544,7 +544,7 @@ async function consult1(env, cat, messages, build) {
   { const kit = shownKit(cat, messages, build); if (kit) hist[hist.length - 1].parts[0].text += `\n[Вместе со сборкой клиенту показаны: ${kit.items.map(x => `${x.n.slice(0, 60)} [${x.k}] — ${money(x.p)}`).join('; ')}. Всё вместе ${money(kit.all)} — когда говоришь об общей сумме, называй её]`; }
   // «без б/у» раньше само включало б/у (в нём есть «бу») — теперь решает последнее сказанное клиентом про б/у или новизну
   const { allowUsed, wantNew } = usedWish(messages.filter(m => m.role !== 'assistant').map(m => String(m.text || '')));
-  let warned = false, fallback = null, near = null, auto = null, searches = 0, nudged = false, nbKeys = [], exKeys = [], pcNudged = false, replyFixed = 0, overNoted = false, turnBudget = 0, seen = ''; let caseSwap = null, caseNoted = false, periphNoted = false;
+  let warned = false, fallback = null, near = null, auto = null, searches = 0, nudged = false, nbKeys = [], exKeys = [], pcNudged = false, replyFixed = 0, overNoted = false, turnBudget = 0, seen = ''; let airCap = 0, caseSwap = null, caseNoted = false, periphNoted = false;
   const nClient = hist.length;
   // бюджет, частота и диагональ монитора — прямо из слов клиента (модель иногда урезает бюджет сама)
   const userMsgs = userWishes(messages), skipU = skipWish(userMsgs);
@@ -868,10 +868,19 @@ async function consult1(env, cat, messages, build) {
             const air = (cs.f.fans || 0) + (at('fan') ? +args.fan_qty || 1 : 0), okFit = fits(cs.f, g && g.f, cl && cl.f);
             if (!okFit || (g && (g.f.w || 0) >= 150 && air < 2)) {
               const q0 = { ff: mb.f.ff, gpu: g && g.f, cool: cl && cl.f, white: /white|\bwh\b|бел/i.test(cs.n), argb: at('fan') ? !!at('fan').f.argb : ((+args.budget || capB) ? (+args.budget || capB) - (at('mon') ? at('mon').p : 0) > CHEAP_MAX : (g && g.f.w >= 150)) };
-              const n = (okFit && caseSet(cat, { ...q0, cases: [cs], cases1: true, low: 2 })) || caseSet(cat, q0) || caseSet(cat, { ...q0, white: false }) || caseSet(cat, { ...q0, argb: false, white: false });
+              let n = (okFit && caseSet(cat, { ...q0, cases: [cs], cases1: true, low: 2 })) || caseSet(cat, q0) || caseSet(cat, { ...q0, white: false }) || caseSet(cat, { ...q0, argb: false, white: false });
               const v0 = validate(cat, { ...args, budget: 0 }, { allowUsed, gpuUsed: !wantNew }), old = cs.p + (at('fan') ? at('fan').p * (+args.fan_qty || 1) : 0) + (at('ctl') ? at('ctl').p : 0);
-              if (n && (!(+args.budget > 0) || v0.total - old + n.p <= +args.budget || !okFit)) { log.push(`корпус и обдув: ${n.case.n.slice(0, 40)}${n.fan ? ' + вентиляторы ×' + n.q : ''}`); if (n.case !== cs) caseSwap = n.case; args.case = n.case.k; if (n.fan) { args.fan = n.fan.k; args.fan_qty = n.q; } else { delete args.fan; delete args.fan_qty; } if (n.ctl) args.ctl = n.ctl.k; else delete args.ctl; }
+              // корпус совсем без вентиляторов к мощной карте не показываем, даже если обдув не помещается в бюджет: берём самый дешёвый вариант с обдувом и прямо говорим о доплате
+              // (было 26.12: RTX 3080 с SSD 512 ГБ за 91 000 — корпус без вентиляторов и только предупреждение)
+              const overB = x => +args.budget > 0 && v0.total - old + x.p > +args.budget;
+              if (okFit && !air && (!n || overB(n))) {
+                const m = caseSet(cat, { ...q0, white: userMsgs.some(t => /(^|[^а-яё])бел(ый|ая|ое|ые|ого|ую|ом|ым|ых)(?![а-яё])|white/i.test(t)) });
+                if (m && (!n || m.p < n.p)) n = m;
+                if (n && overB(n)) { airCap = Math.max(airCap, v0.total - old + n.p); log.push(`обдув важнее бюджета: ${money(airCap)}`); }
+              }
+              if (n && (!overB(n) || !okFit || !air)) { log.push(`корпус и обдув: ${n.case.n.slice(0, 40)}${n.fan ? ' + вентиляторы ×' + n.q : ''}`); if (n.case !== cs) caseSwap = n.case; args.case = n.case.k; if (n.fan) { args.fan = n.fan.k; args.fan_qty = n.q; } else { delete args.fan; delete args.fan_qty; } if (n.ctl) args.ctl = n.ctl.k; else delete args.ctl; }
             } } }
+        if (airCap && +args.budget > 0 && +args.budget < airCap) args.budget = airCap; // доплату за обдув программа разрешила сама
         // сколько мест под вентиляторы, в названии корпуса не сказано — больше двух не кладём
         { const cs = args.case && cat.byK.get(String(args.case).trim()); if (args.fan && cs) { const room = cs.f.fmax != null ? cs.f.fmax - (cs.f.fans || 0) : 2; if (room < 1) { delete args.fan; delete args.fan_qty; delete args.ctl; } else if ((+args.fan_qty || 1) > room) args.fan_qty = room; } }
         // клиент просил «нормальный БП», а модель оставила простой — программа ставит Gold с запасом сама
@@ -919,8 +928,9 @@ async function consult1(env, cat, messages, build) {
           const alien = alienItems(res), rIssue = alien.length ? `в тексте названы товары, которых клиент рядом не видит (${alien.join(', ')}). Рядом со сборкой: ${(res.items || []).map(x => `«${x.n.slice(0, 60)}» — ${money(x.p)}`).join('; ') || 'товаров нет'}; передай extra_keys=${JSON.stringify((res.items || []).map(x => x.k))} и называй только эти модели` : replyIssues(res.reply, { total: v.total, extra: (res.items || []).reduce((s2, x) => s2 + x.p, 0), b: v.b, budgets: [askB, prevB, +args.budget || 0, capB, gpuCap], cap: kyrgyz ? 0 : capB, gpuCap, cat, seen: seen + '\n' + userMsgs.join('\n'), client: userMsgs.join('\n'), gpuKnown: cat.gpuKnown || (cat.gpuKnown = new Set((cat.bySlot.gpu || []).flatMap(x => [...gpuModels(x.n)]))) });
           // корпус заменила программа — текст модели мог описывать старый корпус: один раз просим переписать ответ
           if (caseSwap && !caseNoted) {
-            caseNoted = true; log.push('просим переписать текст под новый корпус'); if (!fallback) fallback = { ...res, reply: res.reply + ` Корпус взяли «${caseSwap.n.slice(0, 40)}» — он подходит этой видеокарте по размеру и обдуву.` };
-            results.push({ result: { name, id: p.call.id, text: `Программа заменила корпус на «${caseSwap.n.slice(0, 70)}» [${caseSwap.k}] — ${money(caseSwap.p)}: прежний не подходит по размеру или обдуву. Вызови propose_build ещё раз с case=${caseSwap.k}${args.fan ? `, fan=${args.fan}, fan_qty=${args.fan_qty}` : ''} (остальные ключи те же${res.items && res.items.length ? `, extra_keys=${JSON.stringify(res.items.map(x => x.k))} — периферию называй именно этими моделями` : ''}) и reply, где не упоминается прежний корпус и не советуется докупать вентиляторы.` } }); continue;
+            const airOver = airCap && capB && v.total > capB ? ` Из-за обдува сборка стоит ${money(v.total)} — это на ${money(v.total - capB)} больше вашего бюджета.` : '';
+            caseNoted = true; log.push('просим переписать текст под новый корпус'); if (!fallback) fallback = { ...res, reply: res.reply + ` Корпус взяли «${caseSwap.n.slice(0, 40)}» — он подходит этой видеокарте по размеру и обдуву.${airOver}` };
+            results.push({ result: { name, id: p.call.id, text: `Программа заменила корпус на «${caseSwap.n.slice(0, 70)}» [${caseSwap.k}] — ${money(caseSwap.p)}: прежний не подходит по размеру или обдуву. Вызови propose_build ещё раз с case=${caseSwap.k}${args.fan ? `, fan=${args.fan}, fan_qty=${args.fan_qty}` : ''} (остальные ключи те же${res.items && res.items.length ? `, extra_keys=${JSON.stringify(res.items.map(x => x.k))} — периферию называй именно этими моделями` : ''}) и reply, где не упоминается прежний корпус и не советуется докупать вентиляторы.${airOver ? ` С нормальным обдувом сборка стоит ${money(v.total)}, это на ${money(v.total - capB)} больше бюджета клиента: прямо скажи об этом. Корпус без вентиляторов к такой видеокарте ставить нельзя.` : ''}` } }); continue;
           }
           if (rIssue && replyFixed < 2) {
             replyFixed++; log.push('проверка текста: ' + rIssue); if (!fallback) fallback = res;
