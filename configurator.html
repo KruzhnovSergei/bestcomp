@@ -200,7 +200,7 @@
     <h2>Ваша сборка</h2>
     <div class="tot"><span>Итого</span><b id="tot">0 сом</b></div>
     <small>Сборка и проверка — бесплатно. Товары «под заказ» привезём в магазин за 3–4 часа.</small>
-    <small><a href="rassrochka.html" style="color:inherit;font-weight:700">Можно в рассрочку</a>: Pay,Da! 3–6 мес., Тумар 6 мес., Zero 3–6 мес. <a id="instWa" target="_blank" rel="noopener" href="https://wa.me/996707198806" style="color:inherit;font-weight:700">Узнать платёж у менеджера →</a></small>
+    <small><a href="rassrochka.html" style="color:inherit;font-weight:700">Можно в рассрочку</a>: Pay,Da! 3–6 мес., Тумар 6 мес., Zero 3–6 мес. <a id="instWa" target="_blank" rel="noopener" href="https://wa.me/996707198806" style="color:inherit;font-weight:700">Узнать условия у менеджера →</a></small>
     <div class="pw" id="pw" hidden></div>
     <ul class="chk" id="chk"></ul>
     <a class="btn btn-accent btn-lg" id="wa" href="#" target="_blank" rel="noopener">Отправить сборку в WhatsApp</a>
@@ -386,7 +386,7 @@
     const d=e.target.closest('[data-del]');if(d){delete build[d.dataset.del];render()}};
   $('slots').onchange=e=>{const q=e.target.closest('[data-q]');if(q&&build[q.dataset.q]){build[q.dataset.q].q=+q.value;render()}};
   $('reset').onclick=()=>{if(!Object.keys(build).length)return;build={};render()};
-  $('instWa').onclick=function(){this.href='https://wa.me/'+WA+'?text='+encodeURIComponent('Здравствуйте! Хочу сборку в рассрочку, цена на сайте '+$('tot').textContent.trim()+': https://bestcomp.kg/configurator.html#'+hashStr()+' Какой будет платёж в месяц?')};
+  $('instWa').onclick=function(){this.href='https://wa.me/'+WA+'?text='+encodeURIComponent('Здравствуйте! Хочу сборку в рассрочку, цена на сайте '+$('tot').textContent.trim()+': https://bestcomp.kg/configurator.html#'+hashStr()+' Какие условия?')};
   $('share').onclick=async()=>{const u='https://bestcomp.kg/configurator.html#'+hashStr();
     try{if(navigator.share&&matchMedia('(max-width:700px)').matches){await navigator.share({title:'Моя сборка ПК — Bestcomp',url:u});return}await navigator.clipboard.writeText(u);$('shareMsg').hidden=false;setTimeout(()=>$('shareMsg').hidden=true,3000)}catch(e){prompt('Ссылка на сборку:',u)}};
 
