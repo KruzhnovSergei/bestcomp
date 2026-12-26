@@ -597,7 +597,7 @@ async function consult1(env, cat, messages, build) {
   { const kit = shownKit(cat, messages, build); if (kit) hist[hist.length - 1].parts[0].text += `\n[Вместе со сборкой клиенту показаны: ${kit.items.map(x => `${x.n.slice(0, 60)} [${x.k}] — ${money(x.p)}`).join('; ')}. Всё вместе ${money(kit.all)} — когда говоришь об общей сумме, называй её]`; }
   // «без б/у» раньше само включало б/у (в нём есть «бу») — теперь решает последнее сказанное клиентом про б/у или новизну
   const { allowUsed, wantNew } = usedWish(newWishes(messages));
-  let warned = false, fallback = null, near = null, auto = null, searches = 0, nudged = false, nbKeys = [], exKeys = [], pcNudged = false, replyFixed = 0, overNoted = false, turnBudget = 0, seen = ''; let newOffer = null, airCap = 0, caseSwap = null, caseNoted = false, periphNoted = false, lookR = null, lookNoted = false;
+  let warned = false, fallback = null, near = null, auto = null, searches = 0, nudged = false, nbKeys = [], exKeys = [], pcNudged = false, replyFixed = 0, overNoted = false, turnBudget = 0, seen = ''; let newOffer = null, airCap = 0, caseSwap = null, caseNoted = false, periphNoted = false, lookR = null, lookNoted = false, monNote = null, stepD = 0;
   const nClient = hist.length;
   // бюджет, частота и диагональ монитора — прямо из слов клиента (модель иногда урезает бюджет сама)
   const userMsgs = userWishes(messages), skipU = skipWish(userMsgs), own = ownPlat(cat, userMsgs), ownOk = own && !own.ask.length && !own.bad && !own.ddr ? { cpu: own.cpu, mb: own.mb } : null;
@@ -701,7 +701,12 @@ async function consult1(env, cat, messages, build) {
   // фраза про вариант с новой видеокартой — не про показанную сборку: из проверки «не называй б/у карту новой» её убираем
   const noOffer = t => !newOffer ? t : String(t || '').split(/(?<=[.!?])\s+/).filter(q => !q.replace(/(\d)[\s\u00a0\u202f](?=\d{3}(?!\d))/g, '$1').includes(String(newOffer.total))).join(' ');
   // вариант с новой видеокартой модель могла не упомянуть — дописываем сами
-  const addOffer = res => { if (!newOffer || kyrgyz || !res || !res.build || res.build.gpu !== newOffer.from || noOffer(res.reply) !== res.reply) return res;
+  // монитор Full HD вместо 2K — объясняем всегда, даже если модель промолчала; доплату «N сом» называем к бюджету, а не к сборке (N посчитано от бюджета)
+  const addOffer = res => { const o = addOffer0(res); if (!o || !o.reply || kyrgyz) return o; let t = o.reply;
+    if (stepD) t = t.replace(new RegExp(`(добав[а-яё]+)\\s+(?:к\\s+(?:этой\\s+)?сборке\\s+)?(?:ещ[её]\\s+)?(${money(stepD).replace(/\s*сом$/, '').replace(/\s/g, '[\\s\\u00a0\\u202f]?')})\\s*сом(?:ов|а)?(\\s+к\\s+(?:этой\\s+)?сборке)?(?!\\s+к\\s+бюджет)`, 'gi'), '$1 к бюджету $2 сом');
+    const m = o.build && o.build.mon && cat.byK.get(o.build.mon); if (monNote && m && !/2k|2к|1440|qhd/i.test(m.f.res || '') && !/(а\s+не|вместо)\s+(2\s?[kк]|4\s?[kк])/i.test(t)) { const g = o.build.gpu && cat.byK.get(o.build.gpu), u = g && (g.f.used || g.f.hid) && !tellsUsed(t, g.f.chip) ? ` Видеокарта в этой сборке${g.f.chip ? ` (${g.f.chip})` : ''} — б/у.` : ''; t = `${t.trim()}${u} ${monNote}`; log.push('дописано: почему монитор Full HD'); }
+    return t === o.reply ? o : { ...o, reply: t }; };
+  const addOffer0 = res => { if (!newOffer || kyrgyz || !res || !res.build || res.build.gpu !== newOffer.from || noOffer(res.reply) !== res.reply) return res;
     log.push('дописано: другой вариант видеокарты');
     // сначала — что карта в сборке б/у, потом про другую: иначе «б/у» читалось как про предложенную новую
     const g = cat.byK.get(res.build.gpu), u = g && (g.f.used || g.f.hid) && !tellsUsed(res.reply, g.f.chip) ? ` Видеокарта в этой сборке${g.f.chip ? ` (${g.f.chip})` : ''} — б/у.` : '';
@@ -875,8 +880,16 @@ async function consult1(env, cat, messages, build) {
         // свои процессор и плата: 32 ГБ и большой SSD не помещаются — уступаем в объёме, а не выходим за бюджет
         if (!r.ok && ownOk && +ao.budget > 0) for (const s of [{ ram_gb: 16 }, { ram_gb: 16, ssd_gb: 512 }, { ram_gb: 16, ssd_gb: 256 }]) { const r2 = autoBuild(cat, { ...ao, ...s }); if (r2.ok) { r = r2; Object.assign(ao, s); log.push(`чтобы уложиться: память 16 ГБ${s.ssd_gb ? `, SSD ${s.ssd_gb} ГБ` : ''}`); break; } }
         if (!r.ok && autoMon) { const r2 = autoBuild(cat, { ...ao, monitor: 'fhd' }); if (r2.ok) { r = r2; ao.monitor = 'fhd'; } } // впритык к бюджету — монитор попроще, но сборка есть
-        // денег не хватило даже на видеокарту — монитор 2K ни к чему, ставим обычный Full HD (было 26.12: комплект за 40 000 без видеокарты — и монитор 2K 300 Гц за 13 570)
-        if (r.ok && ao.monitor === 'qhd' && !r.build.gpu && !skipU.includes('gpu') && !monHz && !monInch && /^(gaming|aaa|esports)$/.test(args.profile || '')) { const r2 = autoBuild(cat, { ...ao, monitor: 'fhd' }); if (r2.ok) { r = r2; ao.monitor = 'fhd'; log.push('без видеокарты монитор 2K не нужен — Full HD'); } }
+        // денег не хватает на видеокарту для 2K — с монитором Full HD выходит играбельная сборка; говорим об этом прямо и называем цену настоящего 2K
+        // (было 26.12: CS2 в 2K, комплект за 50 000 → монитор 2K 300 Гц и GT 1030, ~49 fps, хотя с Full HD помещается GTX 1660 Ti и ~198 fps; за 40 000 — Full HD без объяснения)
+        monNote = null;
+        if (r.ok && ao.monitor === 'qhd' && !skipU.includes('gpu') && !args.gpu_key && !monHz && !monInch && /^(gaming|aaa|esports)$/.test(args.profile || '') && r.fps.esports < 100 && !/(2\s?[кk]|qhd|1440p?)[^.,\n]{0,12}(монитор|экран)|(монитор|экран)[^.,\n]{0,15}(2\s?[кk](?![а-яё])|1440|qhd)/i.test(allU)) {
+          const r2 = [{ monitor: 'fhd144' }, { monitor: 'fhd' }].map(m => ({ m, z: autoBuild(cat, { ...ao, ...m, res: 'fhd' }) })).filter(o => o.z.ok && o.z.build.gpu).sort((a, b) => b.z.fps.esports - a.z.fps.esports)[0];
+          if (r2 && (!r.build.gpu || r2.z.fps.esports >= r.fps.esports * 1.5)) {
+            const RN = RESL[ao.res] || '2K'; let q = null; for (let b = +ao.budget + 1500; b <= +ao.budget * 1.7; b += 1500) { const z = autoBuild(cat, { ...ao, budget: b }); if (z.ok && z.fps.esports >= 150) { q = z; break; } }
+            const g2 = cat.byK.get(r2.z.build.gpu), gq = q && cat.byK.get(q.build.gpu), usedT = x => x.f.used || x.f.oldGpu || x.f.hid ? ' (б/у)' : '';
+            r = r2.z; Object.assign(ao, r2.m, { res: 'fhd' }); log.push(`для ${RN} видеокарта слаба — монитор Full HD`);
+            monNote = `Монитор здесь Full HD, а не 2K: на 2K-монитор и видеокарту, которая потянет ${RN}, этого бюджета не хватает.${q ? ` Сборка для ${RN} с 2K-монитором${gq ? ` и ${gq.f.chip}${usedT(gq)}` : ''} стоит от ${money(q.total)}${periphKinds.length ? ' без клавиатуры и мыши' : ''} — в CS2 в среднем около ${q.fps.esports} fps.` : ''}`; } }
         // названная видеокарта немного не влезает — пробуем диск попроще: дешёвый SSD того же объёма, потом 256 ГБ, и только потом «не хватает»
         // (было 26.12: RTX 3080 за 91 000 → «минимум 93 690», хотя с SSD попроще — 91 750, а с 256 ГБ — 90 370; решение владельца: дешёвый диск тоже предлагать)
         let ssdCut = '', minCut = 0, minNote = '';
@@ -928,7 +941,8 @@ async function consult1(env, cat, messages, build) {
             log.push(`${m > 1.15 ? 'дороже, но' : 'чуть дороже —'} заметно сильнее: ${money(u3.total)}`);
             // намного дороже бюджета — не навязываем, но сумму модель не должна придумывать (было 25.12: «от 32 000–35 000» при настоящих 39 460)
             if (m > 1.36) return `\nНормальная игровая сборка начинается от ${money(u3.total)}${withP(u3.total)}${gn} (${fp}). Скажи об этом одной фразой; других сумм «от …» не называй.`;
-            return `\nВажно: ${askB || prevB ? `если клиент добавит к бюджету ${money(u3.total - B0)}` : `если взять на ${money(u3.total - cur.total)} дороже этой сборки`} (сборка за ${money(u3.total)}${withP(u3.total)}${c3 ? `, процессор ${c3.n.replace(/^(процессор|cpu)\s*/i, '').slice(0, 40)}` : ''}${gn}), она станет намного сильнее: ${fp}. Покажи сборку в его бюджет и одной-двумя фразами ОБЯЗАТЕЛЬНО назови этот вариант с точной суммой — клиент решит сам. Не спрашивай вместо этого, до какой суммы он готов подняться.`;
+            stepD = askB || prevB ? u3.total - B0 : 0;
+            return `\nВажно: ${askB || prevB ? `если клиент добавит ${money(stepD)} К БЮДЖЕТУ (не к цене этой сборки: она дешевле бюджета — так и пиши «добавить к бюджету»)` : `если взять на ${money(u3.total - cur.total)} дороже этой сборки`} (сборка за ${money(u3.total)}${withP(u3.total)}${c3 ? `, процессор ${c3.n.replace(/^(процессор|cpu)\s*/i, '').slice(0, 40)}` : ''}${gn}), она станет намного сильнее: ${fp}. Покажи сборку в его бюджет и одной-двумя фразами ОБЯЗАТЕЛЬНО назови этот вариант с точной суммой — клиент решит сам. Не спрашивай вместо этого, до какой суммы он готов подняться.`;
           }
           return '';
         };
@@ -941,6 +955,7 @@ async function consult1(env, cat, messages, build) {
           const v = validate(cat, { ...r.build, budget: 0 }, { allowUsed: true }); auto = { r, v };
           text = `Лучший вариант (${r.profile}) за ${money(r.total)}:\n` + buildLines(v.b) + `\nОриентировочно (${RESL[r.res] || 'FHD'}): CS2/Valorant в среднем ~${r.fps.esports} fps на низких-средних (в тяжёлые моменты ниже), тяжёлые игры ~${r.fps.aaa} fps на высоких. Это грубая оценка ±20%.\nЧтобы показать клиенту, вызови propose_build с этими ключами (ram_qty: ${r.build.ram_qty}${r.build.fan ? ', fan_qty: ' + r.build.fan_qty : ''}); можешь заменить отдельные детали по пожеланиям клиента.`;
           text += relaxed;
+          if (monNote) text += `\nКлиент хотел 2K. Обязательно скажи: «${monNote}» Кадры называй для Full HD.`;
           if (ssdCut) text += `\nДиск здесь попроще (${ssdCut}): с диском получше сборка с этой видеокартой в бюджет не помещается. Скажи об этом клиенту одной фразой, назови объём диска как в сборке.`;
           log.push(`подбор ${args.profile} ${money(+args.budget || 0)} → ${money(r.total)}`);
           // было 25.12: «памяти в будущем можно докупить», а на плате два слота и оба заняты
