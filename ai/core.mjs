@@ -446,7 +446,7 @@ export async function consult(env, cat, messages, build) {
       out.reply = `${String(out.reply || '').trim()} В сборку не ${sk.length > 1 ? 'входят' : 'входит'}: ${sk.map(id => SKN[id]).join(', ')} — как вы просили; сумма только за показанные детали.`; (out.log = out.log || []).push('дописано: без ' + sk.join(', ')); } }
   const g = out && out.build && out.build.gpu && cat.byK.get(out.build.gpu);
   if (g && (g.f.hid || g.f.used) && !tellsUsed(out.reply, g.f.chip)) {
-    out.reply = `${String(out.reply || '').trim()} ${/[өүң]/i.test(out.reply || '') ? 'Бул сборкадагы видеокарта б/у (колдонулган).' : 'Видеокарта в этой сборке б/у.'}`;
+    out.reply = `${String(out.reply || '').trim()} ${/[өүң]/i.test(out.reply || '') ? 'Бул сборкадагы видеокарта б/у (колдонулган).' : `Видеокарта в этой сборке${g.f.chip ? ` (${g.f.chip})` : ''} — б/у.`}`;
     (out.log = out.log || []).push('дописано: видеокарта б/у');
   }
   // дешёвые вентиляторы на молексе: клиент заранее знает, что цвета подсветки не переключаются
@@ -647,7 +647,10 @@ async function consult1(env, cat, messages, build) {
   const noOffer = t => !newOffer ? t : String(t || '').split(/(?<=[.!?])\s+/).filter(q => !q.replace(/(\d)[\s\u00a0\u202f](?=\d{3}(?!\d))/g, '$1').includes(String(newOffer.total))).join(' ');
   // вариант с новой видеокартой модель могла не упомянуть — дописываем сами
   const addOffer = res => { if (!newOffer || kyrgyz || !res || !res.build || res.build.gpu !== newOffer.from || noOffer(res.reply) !== res.reply) return res;
-    log.push('дописано: другой вариант видеокарты'); return { ...res, reply: `${String(res.reply || '').trim()} ${newOffer.line}` }; };
+    log.push('дописано: другой вариант видеокарты');
+    // сначала — что карта в сборке б/у, потом про другую: иначе «б/у» читалось как про предложенную новую
+    const g = cat.byK.get(res.build.gpu), u = g && (g.f.used || g.f.hid) && !tellsUsed(res.reply, g.f.chip) ? ` Видеокарта в этой сборке${g.f.chip ? ` (${g.f.chip})` : ''} — б/у.` : '';
+    return { ...res, reply: `${String(res.reply || '').trim()}${u} ${newOffer.line}` }; };
   const tidyItems = res => addOffer(tidyItems0(res));
   const tidyItems0 = res => { const al = alienItems(res); if (!al.length) return res;
     const keep = String(res.reply).split(/(?<=[.!?])\s+/).filter(q => { const s2 = new Set(toksOf(q)); return !al.some(a => s2.has(a.toLowerCase())); });
@@ -851,7 +854,7 @@ async function consult1(env, cat, messages, build) {
           { const mf = v.b.mb && v.b.mb.f, rm = v.b.ram; if (mf && rm && mf.ramSlots && (rm.f.sticks || 1) * rm.q >= mf.ramSlots) text += `\nСлотов памяти на плате ${mf.ramSlots}, все заняты: не пиши, что память можно «докупить» или «добавить» — планки придётся заменить на большие.`; }
           { const M = specMiss(spec, v.b); if (M.length) { text += `\nКлиент просил: ${M.join('; ')} — подходящей по каталогу и бюджету нет. Скажи об этом прямо и не пиши «точно под ваши требования».`; log.push('не нашлось: ' + M.join('; ')); } }
           // заметная часть бюджета не потрачена: значит, мощнее в эти деньги не собрать — пусть консультант честно скажет, сколько стоит следующий шаг
-          const B0 = +args.budget || 0;
+          const B0 = +args.budget || 0; let upOffer = null;
           if (B0 && B0 - r.total >= Math.max(5000, B0 * 0.08) && /^(gaming|aaa|esports|render3d|work)$/.test(args.profile || '') && !args.gpu_key) {
             // ближайший заметно более мощный вариант: сначала чуть дороже бюджета, потом дальше (иначе называли бы сумму выше, чем нужно)
             const cg = r.build.gpu && cat.byK.get(r.build.gpu); let up = null, ug = null;
@@ -862,6 +865,8 @@ async function consult1(env, cat, messages, build) {
             if (up) {
               text += `\nДо бюджета клиента остаётся ${money(B0 - r.total)}: заметно мощнее в эти деньги не собрать${cg ? ` (следующая по силе видеокарта после ${cg.f.chip || 'текущей'} в каталоге дороже)` : ''}. Следующий шаг — сборка с ${ug.f.chip || ug.n} за ${money(up.total)}${withP(up.total)} (тяжёлые игры ~${up.fps.aaa} fps вместо ~${r.fps.aaa}, CS2 ~${up.fps.esports} вместо ~${r.fps.esports}). Скажи клиенту об этом одной фразой: что сэкономили и сколько стоит следующий шаг.`;
               log.push(`остаток ${money(B0 - r.total)}, следующий шаг ${money(up.total)}`);
+              // модель эту фразу иногда пропускала — при заметном остатке допишем сами
+              if (!periphKinds.length && B0 - r.total >= Math.max(10000, B0 * 0.1) && /^(gaming|aaa|esports)$/.test(args.profile || '')) upOffer = { from: r.build.gpu, total: up.total, line: `До бюджета осталось ${money(B0 - r.total)}: заметно мощнее в эти деньги не собрать. Следующий шаг — сборка с ${ug.f.chip || ug.n.slice(0, 40)}${ug.f.used || ug.f.oldGpu ? ' (б/у)' : ''} за ${money(up.total)}: в тяжёлых играх в среднем около ${up.fps.aaa} fps вместо ${r.fps.aaa}.` };
             } else if (/^(work|render3d)$/.test(args.profile || '')) {
               // было 25.12: здесь стояло «мощнее не собрать, видеокарта сильнее стоит дороже» — при остатке 103 000 это была неправда
               text += `\nДо бюджета клиента остаётся ${money(B0 - r.total)}. Скажи об этом одной фразой с суммой и предложи, на что их потратить: второй диск или монитор (64 ГБ памяти не предлагай — если бы они помещались, программа бы их поставила). НЕ пиши, что мощнее собрать нельзя или что детали сильнее не помещаются в бюджет, — программа этого не проверяла.`;
@@ -893,6 +898,22 @@ async function consult1(env, cat, messages, build) {
               log.push(`есть с новой видеокартой: ${money(n.total)}`);
             }
           }
+          // осталась заметная часть бюджета, а видеокарта сильнее в него не помещается — говорим об этом прямо и называем цену сборки со следующей
+          // (было 26.12: CS2 в 4K за 130 000 → 110 470 с б/у RTX 3080 и ни слова, почему 19 530 не потрачены)
+          if (!newOffer && !args.gpu_key && !gpuCap && !periphKinds.length && oldG && B0 - r.total >= Math.max(10000, B0 * 0.1) && B0 && /^(gaming|aaa|esports)$/.test(args.profile || '') && !/Следующий шаг|намного сильнее|Нормальная игровая сборка/.test(text)) {
+            const nx = (cat.bySlot.gpu || []).filter(x => (x.f.tier || 0) >= (oldG.f.tier || 0) * 1.04 && !x.f.hid && (!wantNew || !usedG(x))).sort((a, b) => a.p - b.p)[0];
+            const w = nx && autoBuild(cat, { ...ao, gpu_key: nx.k }), inB = !!(w && w.ok); let u = inB ? w : null;
+            // самая дешёвая сборка со следующей картой, в которой и CS2 не медленнее (на самом минимуме процессор слабее)
+            if (w && !inB && w.min > B0 && w.min <= B0 * 1.35) for (let i = 0; i < 6; i++) { const z = autoBuild(cat, { ...ao, gpu_key: nx.k, budget: w.min + i * 1000 }); if (z.ok && (!u || z.fps.esports > u.fps.esports)) u = z; if (u && u.fps.esports >= r.fps.esports) break; }
+            if (u && u.ok && u.fps.aaa > r.fps.aaa && u.fps.esports >= r.fps.esports * 0.9) {
+              const nm = x => x.f.chip || x.n.slice(0, 40), st = usedG(nx) ? 'б/у' : 'новая', fp = `${args.profile === 'esports' ? (Math.abs(u.fps.esports - r.fps.esports) <= r.fps.esports * 0.03 ? 'в CS2 кадров примерно столько же, ' : `в CS2 в среднем около ${u.fps.esports} fps вместо ${r.fps.esports}, `) : ''}в тяжёлых играх в среднем около ${u.fps.aaa} fps вместо ${r.fps.aaa}`;
+              newOffer = { from: r.build.gpu, total: u.total, line: inB ? `В бюджет помещается и видеокарта сильнее — ${nm(nx)} (${st}): сборка с ней стоит ${money(u.total)}, ${fp}.`
+                : `До бюджета осталось ${money(B0 - r.total)}: видеокарта сильнее ${nm(oldG)} в него не помещается. Следующая — ${nm(nx)} (${st}), сборка с ней стоит от ${money(u.total)}: ${fp}.` };
+              text += `\nСборка заметно дешевле бюджета. Объясни это клиенту: «${newOffer.line}» Не пиши просто «в бюджет укладывается с запасом».`;
+              log.push(`остаток ${money(B0 - r.total)}, видеокарта сильнее${inB ? '' : ' — от'} ${money(u.total)}`);
+            }
+          }
+          if (!newOffer && upOffer) newOffer = upOffer;
           if (gpuCap && !args.gpu_key) {
             const g1 = r.build.gpu && cat.byK.get(r.build.gpu), c1 = (cat.bySlot.gpu || []).filter(x => (!wantNew || (!x.f.used && !x.f.oldGpu)) && x.p <= gpuCap * 1.03).sort((a, b) => (b.f.tier || 0) - (a.f.tier || 0) || a.p - b.p)[0];
             if (g1 && g1.p > gpuCap * 1.03) text += c1 ? `\nКлиент назвал цену видеокарты около ${money(gpuCap)}, а здесь ${g1.f.chip || g1.n.slice(0, 40)} за ${money(g1.p)}. ${c1.f.used || c1.f.hid ? 'Б/у видеокарта' : 'Видеокарта'} в его цену ЕСТЬ: ${c1.k} | ${c1.n.slice(0, 60)} | ${money(c1.p)} — не пиши, что таких нет. Если общий бюджет позволяет, оставь более мощную, но честно скажи, что она дороже названной цены, и назови ${c1.f.chip || 'карту подешевле'} за ${money(c1.p)} как вариант.`
