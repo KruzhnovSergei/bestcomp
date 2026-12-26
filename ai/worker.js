@@ -1,5 +1,5 @@
 // Cloudflare Worker: посредник между сайтом и нейросетью. Ключ API хранится здесь (секрет), а не на сайте.
-// POST /photo {image:dataURL, text, messages, build} →  то же самое; список с фото превращается в сборку (photo.mjs)
+// POST /photo {images:[dataURL] или doc:{name,text}, text, messages, build} →  то же самое; список с фото превращается в сборку (photo.mjs)
 // POST /chat  {messages:[{role,text}], build:{slot:key}}  →  {reply, build, total, warns}
 import { DurableObject } from 'cloudflare:workers';
 import { indexParts, indexLaptops, indexExtras, consult } from './core.mjs';
@@ -144,7 +144,7 @@ async function saveChat(env, cat, body, messages, out, err, who) {
     const parts = b ? Object.keys(SN).filter(id => b[id]).map(id => { const x = cat.byK.get(b[id]); const q = +b[id + '_qty'] || 1; return { s: SN[id], n: String(x ? x.n : b[id]).slice(0, 160), p: x ? x.p : 0, q }; }).slice(0, 14) : [];
     const cards = [].concat(out && out.laptops || [], out && out.items || []).slice(0, 3).map(x => ({ n: String(x.n).slice(0, 160), p: +x.p || 0, u: String(x.u || '').slice(0, 120) }));
     const reply = String(out ? out.reply : err || '');
-    const flags = out && out.seenText != null || body.photo ? ['фото'] : [];
+    const flags = out && out.seenText != null || body.photo ? [body.doc ? 'файл' : 'фото'] : [];
     if (b) flags.push('сборка'); if (out && out.laptops) flags.push('ноутбуки'); if (out && out.items) flags.push('товары');
     if (log.some(x => /резерв/.test(x))) flags.push('резерв');
     if (log.some(x => /^проверка/.test(x))) flags.push('исправлено');
@@ -240,12 +240,14 @@ export default {
     if (env.RL) { const { success } = await env.RL.limit({ key: ip }); if (!success) return json({ error: 'Слишком много запросов — подождите минуту.' }, 429, h); }
     if (+(req.headers.get('content-length') || 0) > 3e6) return json({ error: 'Фото слишком большое — пришлите поменьше.' }, 413, h);
     let body; try { body = await req.json(); } catch (e) { return json({ error: 'bad json' }, 400, h); }
-    let image = '';
+    let src = null;
     if (photo) { // подпись к фото становится последним сообщением клиента, само фото нигде не сохраняется
-      image = String(body.image || ''); const cap = String(body.text || '').trim().slice(0, 600); delete body.image; body.photo = 1;
-      if (image.length > 2.8e6) return json({ error: 'Фото слишком большое — пришлите поменьше.' }, 413, h);
-      if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]{100,}={0,2}$/.test(image)) return json({ error: 'Не получилось открыть фото — пришлите JPG или PNG.' }, 400, h);
-      body.caption = cap; body.messages = (Array.isArray(body.messages) ? body.messages : []).concat({ role: 'user', text: cap || 'Подберите по фото' });
+      const imgs = (Array.isArray(body.images) ? body.images : body.image ? [body.image] : []).slice(0, 3).map(String), file = body.doc && typeof body.doc === 'object' ? { name: String(body.doc.name || '').replace(/[\u0000-\u001f<>]/g, '').slice(0, 80), text: String(body.doc.text || '').replace(/[\u0000-\u0008\u000b-\u001f]/g, ' ').trim() } : null; const cap = String(body.text || '').trim().slice(0, 600); delete body.image; delete body.images; body.photo = 1; body.doc = file;
+      if (file && file.text.length > 15000) return json({ error: 'Файл слишком большой — пришлите только нужный список.' }, 413, h);
+      if (!file && imgs.join('').length > 2.8e6) return json({ error: 'Фото слишком большое — пришлите поменьше.' }, 413, h);
+      if (file ? file.text.length < 4 : !imgs.length || !imgs.every(x => /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]{100,}={0,2}$/.test(x))) return json({ error: file ? 'В файле не нашлось текста — пришлите фото списка.' : 'Не получилось открыть фото — пришлите JPG или PNG.' }, 400, h);
+      src = file ? { text: file.text } : { images: imgs };
+      body.caption = cap; body.messages = (Array.isArray(body.messages) ? body.messages : []).concat({ role: 'user', text: cap || (file ? 'Подберите по файлу' : 'Подберите по фото') });
     }
     const allMsgs = Array.isArray(body.messages) ? body.messages.filter(m => m && typeof m.text === 'string' && m.text.trim()) : [], messages = allMsgs.slice(-14);
     // длинный разговор: слова клиента из начала (бюджет, «комплект», «монитор», «своя видеокарта») нужны программе, модель их не получает
@@ -261,8 +263,8 @@ export default {
       const cat = await catalog(env);
       const cur = body.build && typeof body.build === 'object' ? body.build : null;
       const penv = /^claudetest/.test(String(body.cid || '')) ? { ...env, AI_FALLBACK: 'off' } : env; // наши проверки не тратят запасную платную модель
-      const out = photo ? await consultPhoto(penv, cat, image, body.caption, messages.slice(0, -1), cur) : await consult(penv, cat, messages, cur);
-      if (photo) messages[messages.length - 1].text = `📷 ${body.caption || 'Фото без подписи'}\nНа фото:\n${out.seenText || 'не прочитано'}`.slice(0, 1900); // в журнал — то, что прочитано с фото
+      const out = photo ? await consultPhoto(penv, cat, src, body.caption, messages.slice(0, -1), cur) : await consult(penv, cat, messages, cur);
+      if (photo) messages[messages.length - 1].text = `${body.doc ? '📄 ' + (body.doc.name || 'Файл') + (body.caption ? '\n' + body.caption : '') + '\nВ файле:' : '📷 ' + (body.caption || 'Фото без подписи') + '\nНа фото:'}\n${out.seenText || 'не прочитано'}`.slice(0, 1900); // в журнал — то, что прочитано с фото
       console.log(JSON.stringify({ q: messages[messages.length - 1].text.slice(0, 200), log: out.log, tokens: out.tokens }));
       if (ctx && ctx.waitUntil) ctx.waitUntil(saveChat(env, cat, body, messages, out, null, whoOf(req, body)));
       return json({ reply: out.reply, build: out.build, total: out.total || 0, warns: out.warns || [], laptops: out.laptops || null, items: out.items || null }, 200, h);
