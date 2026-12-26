@@ -301,7 +301,7 @@
     const nx = l.match(/([23])\s?[xх*]\s?(120|140)(?!\d)/); // «2x120mm» — радиатор 240 мм, а не 120
     const rad = nx ? nx[1] * nx[2] : +((l.match(/(120|240|280|360|420)\s?mm/) || [])[1] || 0);
     const socks = [];
-    if (/1851/.test(l)) socks.push('LGA1851'); if (/1700/.test(l)) socks.push('LGA1700'); if (/1200|115[01x]/.test(l)) socks.push('LGA1200', 'LGA1151', 'LGA1150');
+    if (/1851/.test(l)) socks.push('LGA1851'); if (/1700/.test(l)) { socks.push('LGA1700'); if (!/1851/.test(l)) socks.push('LGA1851'); } /* крепление у LGA1851 и LGA1700 одинаковое */ if (/1200|115[01x]/.test(l)) socks.push('LGA1200', 'LGA1151', 'LGA1150');
     if (/am5/.test(l)) socks.push('AM5'); if (/am4/.test(l)) socks.push('AM4');
     if (/intel/.test(l) && !socks.length) socks.push('Intel');
     return { aio, rad, tdp, socks };
