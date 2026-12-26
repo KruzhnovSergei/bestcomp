@@ -107,6 +107,11 @@ nav.nav a.nav-cat svg{width:16px;height:16px;fill:none;stroke:currentColor;strok
 .msg img.att-m{display:block;max-width:min(220px,100%);max-height:200px;border-radius:6px;margin:0 0 6px}.msg b.att-n{display:block;overflow-wrap:anywhere}
 .ai .kit[hidden]{display:none}
 @media (max-width:640px){.ai .follow{flex-wrap:wrap}.ai .follow input{flex:1 1 100%;order:-1}.ai .follow .btn{flex:1}}
+.inst{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:center;justify-content:space-between;padding:20px 22px;text-decoration:none;color:var(--text);border-color:var(--a2)}.inst:hover{background:var(--slot)}
+.inst-t{flex:1 1 280px;display:flex;flex-direction:column;gap:4px;font-size:16px;line-height:1.4}.inst-t>b{font-size:24px;line-height:1.2}
+.inst-b{flex:1 1 420px;display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.inst-b>span{display:flex;flex-direction:column;gap:2px;padding:12px 14px;border:1.5px solid var(--line);border-radius:var(--r);background:var(--bar)}
+.inst-b b{font-size:18px}.inst-b small{color:var(--muted);font-size:13px}.inst-b i{font-style:normal;font-weight:700;color:var(--a2);font-size:15px;margin-top:4px}
+@media (max-width:640px){.inst{padding:16px}.inst-b{grid-template-columns:1fr}.inst-b>span{flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:2px 8px;padding:10px 12px}.inst-b i{margin:0 0 0 auto}}
 .hero-l.drop .ask{outline:2px dashed var(--a2);outline-offset:3px}
 .ask .btn{min-height:52px;text-transform:uppercase;letter-spacing:1px}
 .hero-r{flex:1 1 400px;min-width:0;position:relative;margin-top:40px}
@@ -437,6 +442,11 @@ header.top:not(.open) nav.nav a:nth-child(n+4){display:none}
   </section>
 </div>
 
+<section class="wrap" style="padding-top:8px;padding-bottom:48px">
+  <a class="card inst" href="rassrochka.html"><span class="inst-t"><b>Можно в рассрочку</b><span class="muted">Компьютеры, комплектующие и техника. Оформление через приложение банка.</span></span>
+    <span class="inst-b"><span><b>Pay,Da!</b><small>Optima Bank</small><i>3 · 6 · 9 · 12 мес.</i></span><span><b>Тумар</b><small>Bakai Bank</small><i>6 мес.</i></span><span><b>Zero</b><small>Айыл Банк</small><i>3 · 6 мес.</i></span></span></a>
+</section>
+
 <section class="s wrap" id="pcs" hidden>
   <div class="s-h"><h2 class="disp">Готовые игровые ПК</h2><a class="mono" href="builds.html" style="color:var(--a2)">Все игровые и офисные ПК →</a></div>
   <div class="grid" id="pcGrid"></div>
@@ -498,7 +508,7 @@ header.top:not(.open) nav.nav a:nth-child(n+4){display:none}
 
 <footer><div class="wrap">
   <span style="color:var(--text);font-family:var(--display);font-size:18px;letter-spacing:2px">BESTCOMP</span>
-  <span>Бишкек, ул. Сыдыкова 178</span><span>Пн–Сб 8:00–18:00 · обед 13–14</span><a href="sborka-pk.html">Сборка на заказ</a><a href="rezervnoe-pitanie.html">Резервное питание</a>
+  <span>Бишкек, ул. Сыдыкова 178</span><span>Пн–Сб 8:00–18:00 · обед 13–14</span><a href="sborka-pk.html">Сборка на заказ</a><a href="rezervnoe-pitanie.html">Резервное питание</a><a href="rassrochka.html">Рассрочка</a>
   <a href="https://wa.me/996707198806" target="_blank" rel="noopener" style="color:var(--a2)">WhatsApp +996 707 198 806</a>
   <a href="https://t.me/+996707198806" target="_blank" rel="noopener" style="color:var(--a2)">Telegram</a>
   <span id="siteStats" class="stats" hidden></span>
