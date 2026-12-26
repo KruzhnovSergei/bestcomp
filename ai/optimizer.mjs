@@ -123,7 +123,9 @@ export function autoBuild(cat, o) {
       for (const q of opts) { const sticks = f.sticks * q, cost = val(x) * q * (sticks < 2 && ramGb > 8 ? 1.25 : 1), key = f.ddr + '|' + pl, cur = RAM[key]; if (!cur || cost < cur.cost) RAM[key] = { x, q, cost, sticks }; } } // одна планка = одноканал, медленнее в играх
   }
   // SSD
-  const ssdGb = +o.ssd_gb || (o.profile === 'work' ? 1000 : o.profile === 'office' || left < 50000 ? 256 : 512);
+  // видеокарта названа, а бюджет нет («На RTX 3080») — к мощной (от RTX 3060 Ti) SSD 512 ГБ, а не самый дешёвый (решение владельца 26.12.2026)
+  const strongNoB = !B && o.gpu_key && ((((cat.byK.get(o.gpu_key) || {}).f || {}).tier || 0) >= 5.5);
+  const ssdGb = +o.ssd_gb || (o.profile === 'work' ? 1000 : o.profile === 'office' || (left < 50000 && !strongNoB) ? 256 : 512);
   const ssdAny = cheapest(S('ssd'), x => x.f.gb >= ssdGb * 0.9), ssdSata = cheapest(S('ssd'), x => x.f.gb >= ssdGb * 0.9 && !/^(NVMe|M\.2)/.test(x.f.type));
   const ssdNvme = cheapest(S('ssd'), x => x.f.gb >= ssdGb * 0.9 && /^NVMe/.test(x.f.type));
   // корпуса: по формату платы; цвет; в дорогой сборке — не самый дешёвый
