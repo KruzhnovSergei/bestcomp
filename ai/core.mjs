@@ -7,6 +7,7 @@
 import '../cfg-lib.js';
 import { autoBuild, cpuGame, caseSet, fits, CHEAP_MAX } from './optimizer.mjs';
 import { nbFpsE, nbFpsA } from './laptop.mjs';
+import { lookWish, applyLook, lookText, isWhite } from './look.mjs';
 const C = globalThis.CFG;
 
 const NF = new Intl.NumberFormat('ru-RU');
@@ -293,9 +294,10 @@ function search(cat, a) {
     if (a.max_price && x.p > a.max_price) return false;
     if (a.min_price && x.p < a.min_price) return false;
     const l = C.low(x.n + ' ' + C.tags(x.f).join(' '));
-    return words.every(w => l.includes(w));
-  }).sort((x, y) => (y.st - x.st) || (x.p - y.p)).slice(0, 25);
-  return list.length ? list.map(line).join('\n') : 'Ничего не найдено — попробуйте другие слова или без слов.';
+    // «водянка», «белый», «подсветка» — по смыслу, а не по буквам: в прайсе это Liquid, WH, ARGB
+    return words.every(w => l.includes(w) || (/^(водян|жидкост|liquid|aio|сво|сжо)/.test(w) ? !!x.f.aio : /^(бел|white|wh$)/.test(w) ? isWhite(x.n) : /^(подсвет|a?rgb|ргб)/.test(w) ? /rgb|подсвет/i.test(x.n) : /^дип\s?к[уо]л/.test(w) ? /deepcool/i.test(x.n) : false));
+  }).sort((x, y) => (y.st - x.st) || (x.p - y.p)), more = list.length - 25; list.length = Math.min(list.length, 25);
+  return list.length ? list.map(line).join('\n') + (more > 0 ? `\n(показаны 25 самых дешёвых, есть ещё ${more} — уточни слова: цвет white, тип «водянка», фирма. НЕ пиши клиенту, что чего-то нет в каталоге, пока не проверил точным запросом)` : '') : 'Ничего не найдено — попробуйте другие слова или без слов.';
 }
 
 // ---------- подсказка модели ----------
@@ -591,7 +593,7 @@ async function consult1(env, cat, messages, build) {
   { const kit = shownKit(cat, messages, build); if (kit) hist[hist.length - 1].parts[0].text += `\n[Вместе со сборкой клиенту показаны: ${kit.items.map(x => `${x.n.slice(0, 60)} [${x.k}] — ${money(x.p)}`).join('; ')}. Всё вместе ${money(kit.all)} — когда говоришь об общей сумме, называй её]`; }
   // «без б/у» раньше само включало б/у (в нём есть «бу») — теперь решает последнее сказанное клиентом про б/у или новизну
   const { allowUsed, wantNew } = usedWish(newWishes(messages));
-  let warned = false, fallback = null, near = null, auto = null, searches = 0, nudged = false, nbKeys = [], exKeys = [], pcNudged = false, replyFixed = 0, overNoted = false, turnBudget = 0, seen = ''; let newOffer = null, airCap = 0, caseSwap = null, caseNoted = false, periphNoted = false;
+  let warned = false, fallback = null, near = null, auto = null, searches = 0, nudged = false, nbKeys = [], exKeys = [], pcNudged = false, replyFixed = 0, overNoted = false, turnBudget = 0, seen = ''; let newOffer = null, airCap = 0, caseSwap = null, caseNoted = false, periphNoted = false, lookR = null, lookNoted = false;
   const nClient = hist.length;
   // бюджет, частота и диагональ монитора — прямо из слов клиента (модель иногда урезает бюджет сама)
   const userMsgs = userWishes(messages), skipU = skipWish(userMsgs), own = ownPlat(cat, userMsgs), ownOk = own && !own.ask.length && !own.bad && !own.ddr ? { cpu: own.cpu, mb: own.mb } : null;
@@ -607,6 +609,9 @@ async function consult1(env, cat, messages, build) {
   // «а с новым процессором?», «какой нафиг зеон» — до конца разговора старые платформы не предлагаем
   const modernU = userMsgs.some(t => /(нов[а-яё]*|свеж[а-яё]*|современн[а-яё]*|поновее|посвежее)\s+(\S+\s+)?(проц|цпу|cpu|камень|камн|платформ)|(проц[а-яё]*|платформ[а-яё]*)\s+(\S+\s+){0,2}(поновее|посвежее|нов(ый|ее|ого|ым|ую)|современн|свеж)|(без|не\s+надо|не\s+хочу|нафиг|зачем|какой|убер[а-яё]*|замен[а-яё]*)\s+(\S+\s+){0,2}(зеон|ксеон|xeon)/i.test(t) && !/или\s+б\s?\/?\s?у|проц[а-яё]*\s+нов(ый|ые|ая)\s*\?/i.test(t)); // «процессор новый или б/у?» — вопрос о состоянии
   const lastU0 = userMsgs[userMsgs.length - 1] || '', qualU = /(нормальн|хорош|получше|лучше|качествен|здрав|надёжн|надежн|брендов|топов|норм(?![а-яё]))/i.test(lastU0) ? [['psu', /бп(?![а-яё])|блок[а-яё]*\s*питани/i], ['ram', /оператив|озу|памят/i], ['cooler', /охлажд|кулер/i]].filter(([, re]) => re.test(lastU0)).map(([k]) => k) : [];
+  // «тотал вайт», водянка — программа сама ставит белые детали и водянку (look.mjs)
+  const look = lookWish(userMsgs), lookSum = a => { const v = validate(cat, { ...a, budget: 0 }, { allowUsed: true, skip: skipU, own: ownOk }); return { sum: v.total, errs: v.errs.length }; };
+  if (look) hist[hist.length - 1].parts[0].text += `\n[Клиент хочет: ${[look.white && 'сборку в белом цвете', look.aio && 'водяное охлаждение' + (look.brand ? ' ' + look.brand[0] : ''), look.rgb && 'подсветку'].filter(Boolean).join(', ')}. Такие детали программа подберёт сама при показе сборки — не трать на них поиск и не пиши, что их нет]`;
   if (ownOk) hist[hist.length - 1].parts[0].text += `\n[У клиента уже есть ${[ownOk.cpu && 'процессор ' + ownOk.cpu.n, ownOk.mb && 'материнская плата ' + ownOk.mb.n].filter(Boolean).join(' и ')}: в сборку и в сумму они не входят, не ищи их и не предлагай. Сразу вызови auto_build — программа подберёт остальное под них в бюджет клиента — и скажи клиенту, что его детали учтены и в сумму не входят]`;
   if (skipU.includes('gpu')) hist[hist.length - 1].parts[0].text += `\n[Видеокарта${ownGpu ? ' ' + ownGpu.n : ''} у клиента своя: в сборку и в сумму она не входит, не ищи и не предлагай её; подбери остальной компьютер под неё в бюджет клиента и скажи об этом в ответе]`;
   const monW = [...userMsgs].reverse().map(monWish).find(x => x !== null), wantMon = monW === undefined ? !!(build && build.mon) : monW === true; // о мониторе не говорили, а в текущей сборке он есть — не теряем его
@@ -837,6 +842,7 @@ async function consult1(env, cat, messages, build) {
           for (let b = lo; b < hi + big; b += big) { const z = at(b); if (!z) continue; for (let c = Math.max(lo, b - big + 1500); c < Math.min(b, z.total); c += Math.max(1500, big / 5)) { const y = at(c); if (y) return y; } return z; } return null; };
         let goalMin = null;
         if (goal && goalK && !askB && !prevB && !moreB && !args.gpu_key && !args.cpu_key && !skipU.includes('gpu')) { const gk = JSON.stringify({ ...ao, budget: 0 }); if (goalMemo.k !== gk) goalMemo = { k: gk, z: reach(40000, 160000) || reach(170000, 300000) }; goalMin = goalMemo.z; if (goalMin) { log.push(`цель ${goal} fps, бюджет не назван: ${money(+args.budget || 0)} → ${money(goalMin.total)}`); ao.budget = args.budget = goalMin.total; } }
+        if (look && look.white) ao.case_color = 'white';
         const aoKey = JSON.stringify(ao); // тот же подбор ещё раз ничего не изменит — просим показать результат (было: шесть одинаковых подборов подряд)
         if (aoKey === lastAuto && auto) { log.push('повтор подбора'); repeats++; results.push({ result: { name, id: p.call.id, text: `Это тот же подбор, результат не изменится: бюджет задаёт программа. Сейчас же вызови propose_build с этими ключами:\n${buildLines(auto.v.b)}\nИтого ${money(auto.r.total)}, ram_qty: ${auto.r.build.ram_qty}${auto.r.build.fan ? ', fan_qty: ' + auto.r.build.fan_qty : ''}.` } }); continue; }
         lastAuto = aoKey;
@@ -904,6 +910,11 @@ async function consult1(env, cat, messages, build) {
           }
           return '';
         };
+        // белая сборка или водянка стоят дороже — оставляем на них деньги, а не тратим весь бюджет на производительность
+        if (look && r.ok) { let bestL = null; const capL = +ao.budget || 0;
+          for (const k of capL ? [1, 0.96, 0.92, 0.87, 0.82] : [1]) { const z = k === 1 ? r : autoBuild(cat, { ...ao, budget: Math.round(capL * k) }); if (!z.ok) continue; const b2 = { ...z.build }, R2 = applyLook(cat, b2, look, capL, lookSum, skipU), miss = R2.left.filter(l => l.over > 0).length;
+            if (!bestL || miss < bestL.miss) bestL = { z, b2, R2, miss }; if (!miss) break; }
+          r = { ...bestL.z, build: bestL.b2, total: lookSum(bestL.b2).sum }; lookR = bestL.R2; if (lookR.done.length) log.push('внешний вид: ' + lookR.done.map(d => d.x.n.slice(0, 32).trim()).join(', ')); }
         if (r.ok) {
           const v = validate(cat, { ...r.build, budget: 0 }, { allowUsed: true }); auto = { r, v };
           text = `Лучший вариант (${r.profile}) за ${money(r.total)}:\n` + buildLines(v.b) + `\nОриентировочно (${RESL[r.res] || 'FHD'}): CS2/Valorant в среднем ~${r.fps.esports} fps на низких-средних (в тяжёлые моменты ниже), тяжёлые игры ~${r.fps.aaa} fps на высоких. Это грубая оценка ±20%.\nЧтобы показать клиенту, вызови propose_build с этими ключами (ram_qty: ${r.build.ram_qty}${r.build.fan ? ', fan_qty: ' + r.build.fan_qty : ''}); можешь заменить отдельные детали по пожеланиям клиента.`;
@@ -914,7 +925,7 @@ async function consult1(env, cat, messages, build) {
           { const mf = v.b.mb && v.b.mb.f, rm = v.b.ram; if (mf && rm && mf.ramSlots && (rm.f.sticks || 1) * rm.q >= mf.ramSlots) text += `\nСлотов памяти на плате ${mf.ramSlots}, все заняты: не пиши, что память можно «докупить» или «добавить» — планки придётся заменить на большие.`; }
           { const M = specMiss(spec, v.b); if (M.length) { text += `\nКлиент просил: ${M.join('; ')} — подходящей по каталогу и бюджету нет. Скажи об этом прямо и не пиши «точно под ваши требования».`; log.push('не нашлось: ' + M.join('; ')); } }
           // заметная часть бюджета не потрачена: значит, мощнее в эти деньги не собрать — пусть консультант честно скажет, сколько стоит следующий шаг
-          const B0 = +args.budget || 0; let upOffer = null;
+          const B0 = look ? 0 : +args.budget || 0; let upOffer = null; // у белой сборки и водянки суммы «следующих вариантов» были бы без них — не называем
           if (B0 && B0 - r.total >= Math.max(5000, B0 * 0.08) && /^(gaming|aaa|esports|render3d|work)$/.test(args.profile || '') && !args.gpu_key) {
             // ближайший заметно более мощный вариант: сначала чуть дороже бюджета, потом дальше (иначе называли бы сумму выше, чем нужно)
             const cg = r.build.gpu && cat.byK.get(r.build.gpu); let up = null, ug = null;
@@ -1005,6 +1016,8 @@ async function consult1(env, cat, messages, build) {
         if (+args.budget > 0) turnBudget = +args.budget; else if (turnBudget) { args.budget = turnBudget; log.push(`бюджет ${money(turnBudget)} оставлен`); }
         // вентиляторы корпуса, которые подобрала программа, модель иногда забывает передать — возвращаем
         { const src = [auto && auto.r.build, build].find(z => z && z.fan && z.case === args.case); if (!args.fan && src) { args.fan = src.fan; args.fan_qty = src.fan_qty; if (!args.ctl && src.ctl) args.ctl = src.ctl; } else if (args.fan && src && src.fan === args.fan && !args.fan_qty) args.fan_qty = src.fan_qty; }
+        // белые детали и водянку, о которых просил клиент, ставит программа
+        let lookCh = null; if (look) { const R2 = applyLook(cat, args, look, +args.budget || capB || 0, lookSum, skipU); lookR = R2.done.length || !lookR ? R2 : { done: [], left: R2.left }; if (R2.done.length) { lookCh = R2; log.push('внешний вид: ' + R2.done.map(d => d.x.n.slice(0, 32).trim()).join(', ')); } }
         // карта не входит в корпус или мощной карте не хватает обдува — программа сама ставит подходящий корпус и вентиляторы
         // (было: RTX 3080 305 мм в корпусе до 280 мм; б/у RTX 2060 в корпусе без вентиляторов — модель предупреждения игнорировала)
         { const at = k => args[k] && cat.byK.get(String(args[k]).trim()), g = at('gpu'), cs = at('case'), mb = at('mb'), cl = at('cooler');
@@ -1052,6 +1065,13 @@ async function consult1(env, cat, messages, build) {
           const res = { reply: String(args.reply || '').replace(/\*\*/g, '').trim(), build: out, total: v.total, warns: v.warns, tokens, cached, log };
           const ek = (Array.isArray(args.extra_keys) ? args.extra_keys : []).map(k => String(k).trim()).filter(k => cat.ex && cat.ex.byK.has(k)).slice(0, 3);
           if (ek.length) { res.items = ek.map(k => { const x = cat.ex.byK.get(k); return { k, n: x.n, p: x.p, st: x.st, u: x.u, spec: x.g }; }); log.push('к сборке товары: ' + ek.length); }
+          if (look && lookR) { const lt = lookText(cat, out, look, lookR, money); seen += '\n' + lt;
+            if (lookCh && !lookNoted) { lookNoted = true; if (!fallback) fallback = { ...res, reply: `Собрал вариант за ${money(v.total)}. ${lt}` };
+              results.push({ result: { name, id: p.call.id, text: `Программа сама поставила детали под просьбу клиента (${lookCh.done.map(d => `${SLOT_NAME[d.id]}: ${d.x.n.slice(0, 60)} — ${money(d.x.p)}`).join('; ')}). Вот сборка целиком:\n${buildLines(v.b)}\nИтого ${money(v.total)}. Вызови propose_build ещё раз с этими ключами (ram_qty: ${out.ram_qty || 1}${out.fan ? ', fan_qty: ' + out.fan_qty : ''}) и reply, где названы именно эти детали. Обязательно скажи: «${lt}» Не пиши, что чего-то из этого нет в каталоге.` } }); continue; }
+            // текст не о той сборке или молчит о том, что белое, а что нет, — дописываем сами
+            if (lookCh && !kyrgyz) res.reply = `Собрал вариант за ${money(v.total)}. ${lt}`;
+            else { if (v.b.cooler && v.b.cooler.f.aio) res.reply = res.reply.split(/(?<=[.!?])\s+/).filter(q => !(/водян|жидкост/i.test(q) && /не\s+наш|нет\s+в\s+каталог|в\s+каталоге[^.]{0,30}нет|отсутств/i.test(q))).join(' ');
+              const no = (lt.match(/Не белые: [^.]*\./) || [])[0]; if (no && !kyrgyz && !/не\s+бел|ч[её]рн/i.test(res.reply)) { res.reply += ' ' + no; log.push('дописано: что не белое'); } } }
           // клиент просил с компьютером клавиатуру/мышь/наушники…, а модель их не передала — программа сама ставит по одному товару каждого вида
           for (const x of res.items || []) offered.set(x.k, x.n);
           const added = addPeriph(res, v.total, +args.budget || 0), swapped = fitExtras(res, v.total); if (swapped) added.splice(0, added.length, ...res.items);

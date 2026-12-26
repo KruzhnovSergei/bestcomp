@@ -47,11 +47,11 @@ const PROFILES = {
 };
 const val = x => x.p * (x.st ? 1 : 1.06); // при близкой цене — то, что в наличии
 const cheapest = (list, ok) => { let best = null; for (const x of list) if (ok(x) && (!best || val(x) < val(best))) best = x; return best; };
-const WHITE = /white|\bwh\b|бел/;
+const WHITE = /white|\bwh\b|(?<![а-яё])бел/;
 
 // Корпус вместе с вентиляторами: карта и кулер должны войти по размеру, к мощной карте — обдув.
 // Берём самое дешёвое сочетание «корпус + недостающие вентиляторы 120 мм» (свои корпуса идут без вентиляторов, их докладываем отдельной строкой).
-const WHITEN = /white|\bwh\b|бел/i;
+const WHITEN = /white|\bwh\b|(?<![а-яё])бел/i;
 export const fits = (cs, gpu, cool) => !(gpu && (cs.vga ? (gpu.len || 0) > cs.vga : (gpu.len || 0) > 200)) && !(cool && cool.aio && (cs.aio === 0 || cs.fmax == null || (cs.aio && cool.rad > cs.aio))) && !(cool && !cool.aio && cs.cool && (cool.h ? cool.h > cs.cool : cs.cool < 150));
 export const fanWant = gpu => !gpu ? 0 : (gpu.w || 0) >= 200 ? 4 : (gpu.w || 0) >= 100 ? 3 : 0;
 // Молекс-вентиляторы (подсветка без переключения цветов) — только в дешёвых сборках до 50 000 сом за системный блок;
