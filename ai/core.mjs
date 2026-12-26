@@ -759,6 +759,13 @@ async function consult1(env, cat, messages, build) {
         if (qualU.length) { ao.quality = qualU; log.push('получше: ' + qualU.join(', ')); }
         for (const s of [{ psu_w: spec.psu, ram_mhz: spec.mhz }, { psu_w: spec.psu }, { ram_mhz: spec.mhz }, {}, { quality: [] }]) { r = autoBuild(cat, { ...ao, ...s }); if (r.ok) { Object.assign(ao, s); break; } }
         if (!r.ok && autoMon) { const r2 = autoBuild(cat, { ...ao, monitor: 'fhd' }); if (r2.ok) { r = r2; ao.monitor = 'fhd'; } } // впритык к бюджету — монитор попроще, но сборка есть
+        // названная видеокарта немного не влезает — сначала пробуем SSD 256 ГБ, и только потом «не хватает» (было 26.12: RTX 3080 за 91 000 → «минимум 93 690», хотя с 256 ГБ — 90 370)
+        let ssdCut = false, min256 = 0;
+        if (!r.ok && args.gpu_key && +ao.budget > 0 && !(+ao.ssd_gb) && !skipU.includes('ssd') && /^(gaming|aaa|esports|render3d)$/.test(args.profile || '')) {
+          const r2 = autoBuild(cat, { ...ao, ssd_gb: 256 });
+          if (r2.ok) { r = r2; ao.ssd_gb = 256; ssdCut = true; log.push('SSD 256 ГБ, чтобы уложиться в бюджет'); }
+          else if (r2.min && r2.min < r.min) min256 = r2.min;
+        }
         // память DDR5, 32 ГБ и большой SSD съели деньги на видеокарту — игровой ПК без видеокарты никому не нужен, уступаем в памяти
         // (было 25.12: «дорого» → 94 470 с 32 ГБ DDR5, SSD 2 ТБ и GT 1030, ~11 fps в тяжёлых играх)
         let relaxed = '';
@@ -806,6 +813,7 @@ async function consult1(env, cat, messages, build) {
           const v = validate(cat, { ...r.build, budget: 0 }, { allowUsed: true }); auto = { r, v };
           text = `Лучший вариант (${r.profile}) за ${money(r.total)}:\n` + buildLines(v.b) + `\nОриентировочно (${RESL[r.res] || 'FHD'}): CS2/Valorant в среднем ~${r.fps.esports} fps на низких-средних (в тяжёлые моменты ниже), тяжёлые игры ~${r.fps.aaa} fps на высоких. Это грубая оценка ±20%.\nЧтобы показать клиенту, вызови propose_build с этими ключами (ram_qty: ${r.build.ram_qty}${r.build.fan ? ', fan_qty: ' + r.build.fan_qty : ''}); можешь заменить отдельные детали по пожеланиям клиента.`;
           text += relaxed;
+          if (ssdCut) text += '\nSSD здесь на 256 ГБ: с 512 ГБ сборка с этой видеокартой в бюджет не помещается. Скажи об этом клиенту одной фразой.';
           log.push(`подбор ${args.profile} ${money(+args.budget || 0)} → ${money(r.total)}`);
           // было 25.12: «памяти в будущем можно докупить», а на плате два слота и оба заняты
           { const mf = v.b.mb && v.b.mb.f, rm = v.b.ram; if (mf && rm && mf.ramSlots && (rm.f.sticks || 1) * rm.q >= mf.ramSlots) text += `\nСлотов памяти на плате ${mf.ramSlots}, все заняты: не пиши, что память можно «докупить» или «добавить» — планки придётся заменить на большие.`; }
@@ -835,7 +843,7 @@ async function consult1(env, cat, messages, build) {
               : `\n${wantNew ? 'Новых видеокарт' : 'Видеокарт'} до ${money(gpuCap)} в каталоге действительно нет — скажи об этом клиенту.`;
           }
           if (askB && periphKinds.length) text += `\nКлиент просил ещё: ${periphKinds.join(', ')}. На них остаётся ${money(askB - r.total)}: найди по одному товару каждого вида через search_catalog (max_price по этой сумме) и передай их ключи в propose_build в extra_keys — клиент увидит их карточками рядом со сборкой.`;
-        } else { text = r.min ? `В ${money(+args.budget || 0)} собрать не получится: минимум около ${money(r.min)}.` + (args.gpu_key ? ` Это с видеокартой, которую назвал клиент. Покажи клиенту эту сборку (auto_build с тем же gpu_key и бюджетом ${money(Math.ceil(r.min / 1000) * 1000)}, затем propose_build) и честно скажи, на сколько она выходит за его бюджет; одной фразой предложи и вариант в его бюджете с видеокартой попроще.` : '') : 'Не удалось собрать — в каталоге нет подходящих деталей.'; log.push(`подбор ${args.profile} ${money(+args.budget || 0)} → не влезает (мин. ${money(r.min || 0)})`);
+        } else { text = r.min ? `В ${money(+args.budget || 0)} собрать не получится: минимум около ${money(min256 || r.min)}${min256 ? ` (с SSD 256 ГБ), а с SSD 512 ГБ — ${money(r.min)}; «минимальной» называй только первую сумму` : ''}.` + (args.gpu_key ? ` Это с видеокартой, которую назвал клиент. Покажи клиенту эту сборку (auto_build с тем же gpu_key и бюджетом ${money(Math.ceil(r.min / 1000) * 1000)}, затем propose_build) и честно скажи, на сколько она выходит за его бюджет; одной фразой предложи и вариант в его бюджете с видеокартой попроще.` : '') : 'Не удалось собрать — в каталоге нет подходящих деталей.'; log.push(`подбор ${args.profile} ${money(+args.budget || 0)} → не влезает (мин. ${money(min256 || r.min || 0)})`);
           // чуть-чуть не хватает — сразу даём ближайшую сборку, а не «не получилось» (было: полный комплект за 30 000 при минимуме 28 830 + клавиатура и мышь)
           if (r.min && !args.gpu_key && capB && r.min <= capB * 1.35) {
             const r3 = autoBuild(cat, { ...ao, budget: Math.ceil(r.min / 500) * 500 });
