@@ -897,7 +897,8 @@ async function consult1(env, cat, messages, build) {
         for (const s of [{ psu_w: spec.psu, ram_mhz: spec.mhz }, { psu_w: spec.psu }, { ram_mhz: spec.mhz }, {}, { quality: [] }]) { r = autoBuild(cat, { ...ao, ...s }); if (r.ok) { Object.assign(ao, s); break; } }
         // свои процессор и плата: 32 ГБ и большой SSD не помещаются — уступаем в объёме, а не выходим за бюджет
         if (!r.ok && ownOk && +ao.budget > 0) for (const s of [{ ram_gb: 16 }, { ram_gb: 16, ssd_gb: 512 }, { ram_gb: 16, ssd_gb: 256 }]) { const r2 = autoBuild(cat, { ...ao, ...s }); if (r2.ok) { r = r2; Object.assign(ao, s); log.push(`чтобы уложиться: память 16 ГБ${s.ssd_gb ? `, SSD ${s.ssd_gb} ГБ` : ''}`); break; } }
-        if (!r.ok && autoMon) { const r2 = autoBuild(cat, { ...ao, monitor: 'fhd' }); if (r2.ok || (r2.min && r2.min < (r.min || Infinity))) { r = r2; ao.monitor = 'fhd'; } } // впритык к бюджету — монитор попроще, но сборка есть
+        // монитор 144 Гц мог попросить не клиент, а модель — тогда впритык к бюджету тоже берём попроще (было 27.12: комплект за 25 000 и 30 000 → «минимум 28 970» вместо 28 080)
+        if (!r.ok && (autoMon || (ao.monitor === 'fhd144' && !gameMon && !monInch && !monHz))) { const r2 = autoBuild(cat, { ...ao, monitor: 'fhd' }); if (r2.ok || (r2.min && r2.min < (r.min || Infinity))) { r = r2; ao.monitor = 'fhd'; } } // впритык к бюджету — монитор попроще, но сборка есть
         // денег не хватает на видеокарту для 2K — с монитором Full HD выходит играбельная сборка; говорим об этом прямо и называем цену настоящего 2K
         // (было 26.12: CS2 в 2K, комплект за 50 000 → монитор 2K 300 Гц и GT 1030, ~49 fps, хотя с Full HD помещается GTX 1660 Ti и ~198 fps; за 40 000 — Full HD без объяснения)
         monNote = null;
