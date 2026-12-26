@@ -231,7 +231,8 @@ export function autoBuild(cat, o) {
   // а при близкой силе — с новой видеокартой (было 25.12: CS2 за 200 000 → 161 980 с б/у RTX 3080 при новых RTX 5070 в каталоге)
   if (cands.length && left - best.total > Math.max(5000, left * 0.06)) {
     const usedG = x => !!(x.parts.gpu.f.used || x.parts.gpu.f.oldGpu);
-    const pool = cands.filter(x => x.total <= left && x.score >= best.score * 0.95);
+    // кадры в самом CS2 при этом не теряем, пока их меньше ~300 (было 26.12: за 65 000 — 275 fps, а за 60 000 — 292)
+    const pool = cands.filter(x => x.total <= left && x.score >= best.score * 0.95 && x.fpsE >= Math.min(best.fpsE, 300) * 0.98);
     let top = pool.reduce((a, x) => !a || x.fpsA > a.fpsA || (x.fpsA === a.fpsA && (x.score > a.score || (x.score === a.score && x.total < a.total))) ? x : a, null);
     if (top && usedG(top) && left >= 100000) { const nw = pool.filter(x => !usedG(x) && x.fpsA >= top.fpsA * 0.92).sort((a, b) => b.fpsA - a.fpsA || b.score - a.score || a.total - b.total)[0]; if (nw) top = nw; }
     if (top && top.fpsA > best.fpsA * 1.05) best = top; // заметно сильнее, а не +1 fps за лишние тысячи

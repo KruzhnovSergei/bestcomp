@@ -552,7 +552,7 @@ export function ownParts(texts) {
   return cpu === null && mb === null ? null : { cpu, mb, last };
 }
 // игра из слов клиента: название и насколько она тяжёлая
-const GAMES = [['Minecraft', /minecraft|майн\s?крафт|майнкравт/i, 0], ['Roblox', /roblox|роблокс/i, 0], ['CS2', /(?<![a-z])cs\s?(2|go)(?![a-z\d])|counter|(?<![а-яё])кс\s?(2|го)(?![а-яё\d])|(?<![а-яё])контр/i, 0], ['Valorant', /valorant|валорант/i, 0], ['Dota 2', /dota|(?<![а-яё])дот[аыуе]/i, 0], ['Мира танков', /мир\s+танков|world\s+of\s+tanks|(?<![a-z])wot(?![a-z])|танки/i, 0], ['Fortnite', /fortnite|фортнайт/i, 0], ['GTA V', /gta\s?(5|v)(?!i)|гта\s?5/i, 0],
+const GAMES = [['Minecraft', /minecraft|майн\s?крафт|майнкравт/i, 0], ['Roblox', /roblox|роблокс/i, 0], ['CS2', /(?<![a-z])cs\s?(2|go)(?![a-z\d])|counter|(?<![а-яё])кс\s?(2|го)(?![а-яё\d])|(?<![а-яё])контр/i, 0], ['Valorant', /valorant|валорант/i, 0], ['Dota 2', /dota|(?<![а-яё])дот[аыуе]/i, 0], ['Мира танков', /мир\s+танков|world\s+of\s+tanks|(?<![a-z])wot(?![a-z])|танки/i, 0], ['Fortnite', /fortnite|фортнайт/i, 0], ['GTA V', /gta\s?(5|v)(?!i)|гта\s?5/i, 0], ['EA FC', /ea\s?fc|(?<![a-z])fc\s?2\d|(?<![a-z])fifa|(?<![а-яё])фифа/i, 0],
   ['Cyberpunk 2077', /cyberpunk|киберпанк/i, 1], ['RDR 2', /rdr|red\s+dead|рдр/i, 1], ['Battlefield 6', /battlefield|батлфилд|(?<![a-z])bf\s?6/i, 1], ['Warzone', /warzone|варзон/i, 1], ['PUBG', /pubg|пабг|пубг/i, 1], ['Stalker 2', /stalker|сталкер/i, 1]];
 export const gameOf = texts => { for (const t of [...texts].reverse()) { const g = GAMES.filter(([, re]) => re.test(String(t))).sort((a, b) => b[2] - a[2])[0]; if (g) return { n: g[0], heavy: !!g[2] }; } return null; };
 // цель по кадрам из слов клиента: «для CS2, фпс 300», «чтобы было 240 fps» — последнее названное
@@ -597,7 +597,7 @@ async function consult1(env, cat, messages, build) {
   { const kit = shownKit(cat, messages, build); if (kit) hist[hist.length - 1].parts[0].text += `\n[Вместе со сборкой клиенту показаны: ${kit.items.map(x => `${x.n.slice(0, 60)} [${x.k}] — ${money(x.p)}`).join('; ')}. Всё вместе ${money(kit.all)} — когда говоришь об общей сумме, называй её]`; }
   // «без б/у» раньше само включало б/у (в нём есть «бу») — теперь решает последнее сказанное клиентом про б/у или новизну
   const { allowUsed, wantNew } = usedWish(newWishes(messages));
-  let warned = false, fallback = null, near = null, auto = null, searches = 0, nudged = false, nbKeys = [], exKeys = [], pcNudged = false, replyFixed = 0, overNoted = false, turnBudget = 0, seen = ''; let newOffer = null, airCap = 0, caseSwap = null, caseNoted = false, periphNoted = false, lookR = null, lookNoted = false, monNote = null, stepD = 0;
+  let warned = false, fallback = null, near = null, auto = null, searches = 0, nudged = false, nbKeys = [], exKeys = [], pcNudged = false, replyFixed = 0, overNoted = false, turnBudget = 0, seen = ''; let newOffer = null, airCap = 0, caseSwap = null, caseNoted = false, periphNoted = false, lookR = null, lookNoted = false, monNote = null, stepD = 0, lightNote = null;
   const nClient = hist.length;
   // бюджет, частота и диагональ монитора — прямо из слов клиента (модель иногда урезает бюджет сама)
   const userMsgs = userWishes(messages), skipU = skipWish(userMsgs), own = ownPlat(cat, userMsgs), ownOk = own && !own.ask.length && !own.bad && !own.ddr ? { cpu: own.cpu, mb: own.mb } : null;
@@ -705,6 +705,7 @@ async function consult1(env, cat, messages, build) {
   const addOffer = res => { const o = addOffer0(res); if (!o || !o.reply || kyrgyz) return o; let t = o.reply;
     if (stepD) t = t.replace(new RegExp(`(добав[а-яё]+)\\s+(?:к\\s+(?:этой\\s+)?сборке\\s+)?(?:ещ[её]\\s+)?(${money(stepD).replace(/\s*сом$/, '').replace(/\s/g, '[\\s\\u00a0\\u202f]?')})\\s*сом(?:ов|а)?(\\s+к\\s+(?:этой\\s+)?сборке)?(?!\\s+к\\s+бюджет)`, 'gi'), '$1 к бюджету $2 сом');
     const m = o.build && o.build.mon && cat.byK.get(o.build.mon); if (monNote && m && !/2k|2к|1440|qhd/i.test(m.f.res || '') && !/(а\s+не|вместо)\s+(2\s?[kк]|4\s?[kк])/i.test(t)) { const g = o.build.gpu && cat.byK.get(o.build.gpu), u = g && (g.f.used || g.f.hid) && !tellsUsed(t, g.f.chip) ? ` Видеокарта в этой сборке${g.f.chip ? ` (${g.f.chip})` : ''} — б/у.` : ''; t = `${t.trim()}${u} ${monNote}`; log.push('дописано: почему монитор Full HD'); }
+    if (lightNote && o.build && o.build.gpu === lightNote.gpu && new RegExp(`(?<!\\d)${lightNote.fps}(?!\\d)`).test(t) && !/легче|кадров\s+(в\s+не[йм]\s+)?будет\s+(заметно\s+)?больше|заметно\s+выше/i.test(t)) { t = `${t.trim()} ${lightNote.line}`; log.push('дописано: игра легче тяжёлых'); }
     return t === o.reply ? o : { ...o, reply: t }; };
   const addOffer0 = res => { if (!newOffer || kyrgyz || !res || !res.build || res.build.gpu !== newOffer.from || noOffer(res.reply) !== res.reply) return res;
     log.push('дописано: другой вариант видеокарты');
@@ -955,6 +956,9 @@ async function consult1(env, cat, messages, build) {
           const v = validate(cat, { ...r.build, budget: 0 }, { allowUsed: true }); auto = { r, v };
           text = `Лучший вариант (${r.profile}) за ${money(r.total)}:\n` + buildLines(v.b) + `\nОриентировочно (${RESL[r.res] || 'FHD'}): CS2/Valorant в среднем ~${r.fps.esports} fps на низких-средних (в тяжёлые моменты ниже), тяжёлые игры ~${r.fps.aaa} fps на высоких. Это грубая оценка ±20%.\nЧтобы показать клиенту, вызови propose_build с этими ключами (ram_qty: ${r.build.ram_qty}${r.build.fan ? ', fan_qty: ' + r.build.fan_qty : ''}); можешь заменить отдельные детали по пожеланиям клиента.`;
           text += relaxed;
+          // GTA V, Minecraft, EA FC намного легче «тяжёлых игр» — их оценку на них не переносим (было 26.12: RTX 2060 — «в GTA V примерно 55 fps»)
+          { const g = gameOf(userMsgs); lightNote = g && /^(GTA V|Minecraft|Roblox|EA FC|Мира танков)$/.test(g.n) && r.build.gpu ? { fps: r.fps.aaa, gpu: r.build.gpu, line: `Оценка около ${r.fps.aaa} fps — для тяжёлых новых игр; ${({ 'Мира танков': '«Мир танков»' })[g.n] || g.n} заметно легче, кадров в ${/Minecraft|танков/.test(g.n) ? 'нём' : 'ней'} будет больше.` } : null;
+            if (lightNote) text += `\nЭта игра намного легче тяжёлых: число ${r.fps.aaa} fps на неё не переноси. Скажи так: «${lightNote.line}»`; }
           if (monNote) text += `\nКлиент хотел 2K. Обязательно скажи: «${monNote}» Кадры называй для Full HD.`;
           if (ssdCut) text += `\nДиск здесь попроще (${ssdCut}): с диском получше сборка с этой видеокартой в бюджет не помещается. Скажи об этом клиенту одной фразой, назови объём диска как в сборке.`;
           log.push(`подбор ${args.profile} ${money(+args.budget || 0)} → ${money(r.total)}`);
