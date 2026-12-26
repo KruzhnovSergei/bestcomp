@@ -107,7 +107,7 @@ window.BCPCD=(()=>{const box=document.getElementById('pc');
       <ul class="trust">${trust.map(t=>`<li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${t[1]}</svg>${esc(t[0])}</li>`).join('')}</ul>
       ${x.desc?`<p class="pcd-desc">${esc(x.desc)}</p>`:''}
       ${parts.length?`<div class="pcd-parts"><h2>Комплектующие</h2><ul>${parts.map(p=>`<li>${esc(p.n)}${p.q>1?` <span class="qty-b">×${p.q}</span>`:''}</li>`).join('')}</ul></div>`:''}
-      <p style="margin:0;font-size:15px"><b>Гарантия: 12 месяцев</b>${parts.some(p=>/б\/у|gtx\s?-?(9|10|16)\d\d|rtx\s?-?20[5-8]0|rtx\s?-?30(60\s?ti|70|80|90)|rtx\s?-?40\d0|rx\s?-?[56]\d{3}/i.test(p.n))?', на б/у видеокарты — от 1 месяца':''}. <a href="/garantiya-dostavka.html">Гарантия и доставка в регионы</a></p>
+      <p style="margin:0;font-size:15px"><b>Гарантия: ${x.w?esc(String(x.w).replace(/\.$/,'')):'12 месяцев'}</b>${parts.some(p=>/б\/у|gtx\s?-?(9|10|16)\d\d|rtx\s?-?20[5-8]0|rtx\s?-?30(60\s?ti|70|80|90)|rtx\s?-?40\d0|rx\s?-?[56]\d{3}/i.test(p.n))?', на б/у видеокарты — от 1 месяца':''}. <a href="/garantiya-dostavka.html">Гарантия и доставка в регионы</a></p>
       <p style="margin:0;color:var(--muted);font-size:15px">Забрать можно в магазине: Бишкек, ул. Сыдыкова 178, Пн–Сб 8:00–18:00 (обед 13:00–14:00).</p>
     </div></div>
     ${sim.length?`<section class="sim"><h2 class="spec-h">Похожие сборки</h2><div class="pcs-grid">${sim.map(card).join('')}</div></section>`:''}`;

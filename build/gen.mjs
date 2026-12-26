@@ -111,7 +111,7 @@ const items = (data.rows || []).filter(r => r && r.n && r.p > 0 && CATS[r.c]).ma
   const v = CLS[h6(String(r.n))];
   if (v && CODES.has(v[0])) { [cat, sub] = CODES.get(v[0]); c = CATS.indexOf(cat); if (c < 0) { CATS.push(cat); c = CATS.length - 1; } }
   let s = slug(clean(r.n)) + '-' + h6(String(r.n)); while (seen.has(s)) s += 'x'; seen.add(s);
-  return { n, raw: r.n, p: r.p, c, cat, sub, st: !!r.st, s, code: v && CODES.has(v[0]) ? v[0] : '' };
+  return { n, raw: r.n, w: r.w, p: r.p, c, cat, sub, st: !!r.st, s, code: v && CODES.has(v[0]) ? v[0] : '' };
 });
 const catSlug = c => slug(CATS[c], 40);
 const subSlug = (c, sub) => catSlug(c) + '--' + slug(sub, 40);
@@ -350,11 +350,11 @@ const instLine = (p, n) => p >= INST_MIN ? `<p class="g-more" style="margin:0;li
     ['Комплектующие, мониторы, ноутбуки и готовые ПК', '12 месяцев', 'Кроме товаров, где указан другой срок. Он написан на странице товара.'],
     ['Б/у видеокарты', 'от 1 месяца', 'Проверяем перед продажей. Точный срок по выбранной карте скажет менеджер.'],
     ['ИБП, инверторы, стабилизаторы', 'от 6 месяцев', 'Точный срок зависит от модели.'],
-    ['Клавиатуры, мыши, наушники, колонки, охлаждение', 'по модели', 'Срок у каждой модели свой, уточните у менеджера.']];
+    ['Клавиатуры, мыши, наушники, колонки, охлаждение', 'по модели', 'Срок у каждой модели свой. Он написан на странице товара, или уточните у менеджера.']];
   const faq = [
     ['Какая гарантия на комплектующие и готовые компьютеры?', '12 месяцев, кроме товаров, где указан другой срок. Срок написан на странице товара.'],
     ['Есть ли гарантия на б/у видеокарты?', 'Да, от 1 месяца. Карту проверяем перед продажей, точный срок скажет менеджер.'],
-    ['Что нужно, чтобы обратиться по гарантии?', 'Чек и гарантийный талон, которые вы получили при покупке. Напишите в WhatsApp +996 707 198 806 или приходите в магазин: Бишкек, ул. Сыдыкова 178.'],
+    ['Что нужно, чтобы обратиться по гарантии?', 'Сам товар. Все продажи есть в нашей базе, поэтому чек искать не нужно. Напишите в WhatsApp +996 707 198 806 или приходите в магазин: Бишкек, ул. Сыдыкова 178.'],
     ['Отправляете ли вы в регионы?', 'Да, через курьерские службы «Ылдам Экспресс» и Amanat Road.'],
     ['Сколько стоит доставка в регион?', 'Напишите менеджеру город и товар, он подскажет стоимость и срок.']];
   const body = `<main><section class="cat-head" style="background:var(--dark);color:var(--paper);padding:40px 0"><div class="wrap">${crumbs(C)}
@@ -369,7 +369,7 @@ const instLine = (p, n) => p >= INST_MIN ? `<p class="g-more" style="margin:0;li
   <div class="sec-head"><h2 class="h2">Если товар сломался</h2></div>
   <ol class="steps-big">
     <li><b>Напишите менеджеру</b><span>Что купили и что случилось. WhatsApp <a target="_blank" rel="noopener" href="${wa}">+996 707 198 806</a>.</span></li>
-    <li><b>Возьмите чек и гарантийный талон</b><span>Без них гарантия не действует.</span></li>
+    <li><b>Мы найдём покупку в базе</b><span>Чек искать не нужно. Назовите имя или телефон либо серийный номер товара.</span></li>
     <li><b>Принесите товар в магазин</b><span>Бишкек, ул. Сыдыкова 178, Пн–Сб 8:00–18:00, обед 13:00–14:00. Если вы в другом городе, сначала напишите менеджеру.</span></li>
   </ol>
   <p style="margin-top:24px;max-width:760px"><b>Гарантия не действует</b>, если есть механические повреждения, следы вскрытия или жидкости, сорваны пломбы и гарантийные наклейки, товар повреждён скачком напряжения либо его неправильно установили или использовали. На расходные материалы гарантии нет.</p>
@@ -517,7 +517,7 @@ for (const x of pcs) {
   const C = [['Главная', ''], ['Игровые и офисные ПК', 'builds.html'], [nm, url]];
   const ld = [{ '@type': 'Product', name: nm === x.n ? `${x.n} ${x.cfg || ''}`.trim() : nm, sku: x.sn, brand: { '@type': 'Brand', name: 'Bestcomp' }, ...(img ? { image: img } : {}), description: x.desc || x.cfg || '',
     offers: { '@type': 'Offer', url: SITE + '/' + url, priceCurrency: 'KGS', price: x.p, availability: 'https://schema.org/InStock', ...((x.parts || []).some(p => /б\/у|\bref\b/i.test(p)) ? {} : { itemCondition: 'https://schema.org/NewCondition' }), seller: STORE } }, crumbLd(C)];
-  const pre = `<h1 style="font-family:var(--f-display);font-size:clamp(26px,3.6vw,38px);margin:12px 0 6px">${esc(nm)}</h1>${x.cfg ? `<p class="pc-cfg" style="font-size:18px">${esc(x.cfg)}</p>` : ''}<div class="pcd-price">${money(x.p)}</div>${instLine(x.p, 'готовый ПК ' + nm + ', S/N ' + x.sn)}<p class="g-more" style="margin:6px 0 0">Гарантия: 12 месяцев${parts.some(p => /б\/у/i.test(p) || OLD_GPU.test(p)) ? ', на б/у видеокарты — от 1 месяца' : ''}. <a href="${WAR_URL}">Гарантия и доставка в регионы</a></p>${img ? `<img src="pc/${encodeURIComponent(x.sn)}.jpg" alt="${esc(nm)}" style="max-width:420px;width:100%;border-radius:16px;margin:12px 0">` : ''}${parts.length ? `<h2>Комплектующие</h2><ul>${parts.map(p => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}`;
+  const pre = `<h1 style="font-family:var(--f-display);font-size:clamp(26px,3.6vw,38px);margin:12px 0 6px">${esc(nm)}</h1>${x.cfg ? `<p class="pc-cfg" style="font-size:18px">${esc(x.cfg)}</p>` : ''}<div class="pcd-price">${money(x.p)}</div>${instLine(x.p, 'готовый ПК ' + nm + ', S/N ' + x.sn)}<p class="g-more" style="margin:6px 0 0">Гарантия: ${x.w ? esc(String(x.w).replace(/\.$/, '')) : '12 месяцев'}${parts.some(p => /б\/у/i.test(p) || OLD_GPU.test(p)) ? ', на б/у видеокарты — от 1 месяца' : ''}. <a href="${WAR_URL}">Гарантия и доставка в регионы</a></p>${img ? `<img src="pc/${encodeURIComponent(x.sn)}.jpg" alt="${esc(nm)}" style="max-width:420px;width:100%;border-radius:16px;margin:12px 0">` : ''}${parts.length ? `<h2>Комплектующие</h2><ul>${parts.map(p => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}`;
   let h = pcSrc
     .replace(/<title>.*?<\/title>/, `<base href="/">\n<title>${esc(title)}</title>`)
     .replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${esc(desc)}">\n<link rel="canonical" href="${SITE}/${url}">\n<meta property="og:title" content="${esc(title)}">\n<meta property="og:description" content="${esc(desc)}">\n<meta property="og:url" content="${SITE}/${url}">\n` + ld.map(o => `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', ...o }).replace(/</g, '\\u003c')}</script>`).join('\n'))
