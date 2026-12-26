@@ -20,7 +20,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Exo+2:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Unbounded:wght@600;800&family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
 <script>/*NY*/window.BC_NY=function(){try{var L=localStorage,q=location.search,m=/[?&]ny=([01])/.exec(q);if(m)L.setItem('bc_ny',m[1]);var v=L.getItem('bc_ny'),on=new Date(Date.now()+216e5).toISOString().slice(0,10)<'2027-01-15'&&v!=='0'&&(0||v==='1');if(on){document.documentElement.setAttribute('data-ny','');var e=document.createElement('script');e.src='/ny.js?v=1';document.head.appendChild(e)}else if(L.getItem('bc_bg')==='ny')L.removeItem('bc_bg');return !!on}catch(e){return false}}()</script>
 <script>try{var t=localStorage.getItem('bc_th');if(/^(lava|toxic|cyber)$/.test(t)){t='';localStorage.removeItem('bc_th')}var g=localStorage.getItem('bc_bg');if(/^(crt|stars|speed|glow|iso|rings)$/.test(g)){g='';localStorage.removeItem('bc_bg')}document.documentElement.dataset.bg=g||(window.BC_NY?'ny':'circuit');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
-<link rel="stylesheet" href="bg.css?v=13">
+<link rel="stylesheet" href="bg.css?v=14">
 <style>
 :root,[data-theme=neon]{--bg:#0F0D18;--panel:#191627;--slot:#221E35;--line:#332D4B;--track:#2B2640;--text:#ECEAF4;--muted:#B0ABC8;--dim:#837E9E;--a1:#E8609A;--a2:#74D2CB;--a3:#E9C46A;--ok:#7FD9A4;--onA:#120A14;--glow1:rgba(232,96,154,.20);--glow2:rgba(116,210,203,.12);--grid:rgba(232,96,154,.35);--dot:rgba(255,255,255,.04);--bar:rgba(15,13,24,.6);--display:'Russo One',sans-serif;--body:'Exo 2',system-ui,sans-serif;--dw:400;--r:8px;--rb:14px}
 [data-theme=forest]{--bg:#121714;--panel:#1A211D;--slot:#222B26;--line:#2F3B34;--track:#28322C;--text:#ECF0EC;--muted:#B4C0B7;--dim:#829087;--a1:#8CC39B;--a2:#CFE0B4;--a3:#E3C27A;--ok:#8FD6A4;--onA:#0F1712;--glow1:rgba(140,195,155,.16);--glow2:rgba(207,224,180,.08);--grid:rgba(140,195,155,.30);--dot:transparent;--bar:rgba(18,23,20,.6);--r:10px;--rb:16px}
@@ -348,8 +348,14 @@ header.top:not(.open) nav.nav a:nth-child(n+4){display:none}
 
   <section class="wrap hero">
     <div class="hero-l">
-      <p class="ny-cd" id="nyCd"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M3.300 7l17.400 10M20.700 7 3.300 17M9.500 3.500 12 6l2.500-2.500M9.500 20.500 12 18l2.500 2.500"/></svg><span></span></p>
-      <script>if(window.BC_NY)(function(){var d=new Date(Date.now()+216e5),n=Math.round((Date.UTC(2027,0,1)-Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),d.getUTCDate()))/864e5),w=n%10===1&&n%100!==11?'день':n%10>1&&n%10<5&&(n%100<10||n%100>20)?'дня':'дней';document.querySelector('#nyCd span').innerHTML=n>1?'До Нового года <b>'+n+' '+w+'</b>':n===1?'<b>Завтра Новый год!</b>':'<b>С Новым 2027 годом!</b>'})()</script>
+      <div class="ny-cd" id="nyCd" role="timer" aria-label="До Нового года по бишкекскому времени"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v20M3.300 7l17.400 10M20.700 7 3.300 17M9.500 3.500 12 6l2.500-2.500M9.500 20.500 12 18l2.500 2.500"/></svg><span class="ny-t">До Нового года</span><span class="ny-n"><i><b>0</b><small>дней</small></i><i><b>00</b><small>часов</small></i><i><b>00</b><small>минут</small></i><i><b>00</b><small>секунд</small></i></span></div>
+      <script>if(window.BC_NY)(function(){ // полночь 1 января 2027 в Бишкеке (UTC+6) — одинаково для всех, где бы ни был посетитель
+        var E=Date.UTC(2026,11,31,18),box=document.getElementById('nyCd'),B=box.querySelectorAll('.ny-n b'),M=box.querySelectorAll('.ny-n small'),W=[['день','дня','дней'],['час','часа','часов'],['минута','минуты','минут'],['секунда','секунды','секунд']],tm;
+        function w(n,f){var a=n%10,b=n%100;return a===1&&b!==11?f[0]:a>1&&a<5&&(b<10||b>20)?f[1]:f[2]}
+        function tick(){var s=Math.ceil((E-Date.now())/1000);if(s<=0){box.classList.add('done');box.setAttribute('aria-label','С Новым 2027 годом!');box.querySelector('.ny-t').textContent='С Новым 2027 годом!';return}
+          [Math.floor(s/86400),Math.floor(s/3600)%24,Math.floor(s/60)%60,s%60].forEach(function(v,i){var t=i&&v<10?'0'+v:''+v;if(B[i].textContent!==t){B[i].textContent=t;M[i].textContent=w(v,W[i])}});
+          tm=setTimeout(tick,1000-(Date.now()%1000)+15)}
+        tick();document.addEventListener('visibilitychange',function(){if(!document.hidden&&!box.classList.contains('done')){clearTimeout(tm);tick()}})})()</script>
       <h1 class="mono" style="margin:0;font-size:13px;font-weight:500;color:var(--a2);letter-spacing:2px">// КОМПЬЮТЕРНЫЙ МАГАЗИН В БИШКЕКЕ · ИГРОВЫЕ ПК · СЫДЫКОВА 178</h1>
       <p class="disp hero-t">Собери<br>свой <em>сетап</em></p>
       <p class="muted" style="margin:0;font-size:19px;max-width:540px">Выбери игру или задачу и напиши бюджет — ИИ подберёт железо из нашего каталога (<span id="cnt">тысячи</span> товаров) и покажет примерный FPS. Мастер соберёт бесплатно.</p>
