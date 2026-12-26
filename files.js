@@ -63,10 +63,27 @@
       return { pages: pages, more: d.numPages > 3 };
     } finally { d.destroy(); }
   }
+  // фото уменьшаем прямо в браузере: длинная сторона до 1800 px, JPEG — быстро уходит и с телефона
+  async function shrink(file) {
+    var u = URL.createObjectURL(file), im = new Image(); try { await new Promise(function (ok, no) { im.onload = ok; im.onerror = no; im.src = u; }); } catch (e) { throw err('Не получилось открыть фото. Пришлите JPG или PNG.'); } finally { URL.revokeObjectURL(u); }
+    var draw = function (max, q) { var k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k)); var g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', q); };
+    var full = draw(1800, 0.86); if (full.length > 2.4e6) full = draw(1500, 0.75);
+    return { images: [full], thumb: draw(320, 0.7) };
+  }
   // → {text, lines} | {pages:[canvas]} | {image:Blob}
   window.BC_FILE = {
     accept: 'image/*,.pdf,.xlsx,.xls,.xlsm,.xlsb,.ods,.csv,.docx,.doc,.txt,application/pdf,text/plain,text/csv',
     isDoc: function (f) { return !/^image\//.test(f.type || '') && !/\.(jpe?g|png|webp|gif|bmp|heic|heif|avif)$/i.test(f.name || ''); },
+    // готово к отправке: {images:[dataURL], thumb} — фото; {doc, name, info, text | images} — файл. Ошибка — с понятным клиенту текстом
+    prepare: async function (f) {
+      if (!f.name || !this.isDoc(f)) return shrink(f);
+      var name = String(f.name).slice(0, 80), r; try { r = await this.read(f); } catch (e) { throw e && e.nice ? e : err('Не получилось открыть файл. Пришлите скриншот списка.'); }
+      if (r.image) return shrink(r.image);
+      if (r.text) return { doc: true, name: name, text: r.text, info: 'Файл прочитан, строк: ' + r.lines + '.' };
+      var jp = function (q, k) { return r.pages.map(function (c) { var d = document.createElement('canvas'); d.width = Math.round(c.width * k); d.height = Math.round(c.height * k); d.getContext('2d').drawImage(c, 0, 0, d.width, d.height); return d.toDataURL('image/jpeg', q); }); };
+      var im = jp(0.8, 1); if (im.join('').length > 2.5e6) im = jp(0.65, 0.8);
+      return { doc: true, name: name, images: im, info: r.more ? 'Возьму первые 3 страницы.' : 'Файл готов.' };
+    },
     read: async function (f) {
       if (f.size > MAXB) throw err('Файл больше 15 МБ. Пришлите только нужный список или скриншот.'); if (!f.size) throw err('Файл пустой.');
       var b = new Uint8Array(await f.arrayBuffer()), ext = ((f.name || '').match(/\.([a-z0-9]+)$/i) || [])[1] || ''; ext = ext.toLowerCase();

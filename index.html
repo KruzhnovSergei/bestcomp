@@ -98,6 +98,16 @@ nav.nav a.nav-cat svg{width:16px;height:16px;fill:none;stroke:currentColor;strok
 .ask input{flex:1 1 240px;min-width:0;min-height:52px;border:0;background:transparent;color:var(--text);font:500 17px 'Exo 2',sans-serif;padding:0 12px}
 .ask input:focus{outline:2px solid var(--a2);outline-offset:2px;border-radius:var(--r)}
 .ai-note{margin:0;font-size:14px;line-height:1.45;color:var(--muted)}.ai-note a{color:var(--a2)}
+.att{flex:1 1 100%;display:flex;align-items:center;justify-content:center;gap:10px;min-height:46px;padding:8px 14px;border:1.5px dashed var(--a2);border-radius:var(--r);background:transparent;color:var(--text);font:600 15px/1.35 'Exo 2',sans-serif;text-align:left;cursor:pointer}
+.att:hover{background:var(--slot)}.att svg,.att-i svg{width:20px;height:20px;flex:none;color:var(--a2)}
+.att-i{flex:none;width:46px;min-height:46px;display:grid;place-items:center;padding:0;border:1.5px solid var(--line);border-radius:var(--r);background:var(--bar);color:var(--text);cursor:pointer}
+.att-p{display:flex;align-items:center;gap:12px;padding:10px;border:1.5px solid var(--a2);border-radius:var(--r);background:var(--panel);font-size:15px;line-height:1.4}.att-p[hidden],.att-p [hidden]{display:none}
+.att-p img{width:60px;height:60px;object-fit:cover;border-radius:6px;background:#fff;flex:none}.att-p i{font-style:normal;font-size:30px;flex:none}.att-p span{flex:1;min-width:0;overflow-wrap:anywhere}
+.att-p button{flex:none;width:44px;height:44px;border:0;background:transparent;color:var(--text);font-size:24px;line-height:1;cursor:pointer}
+.msg img.att-m{display:block;max-width:min(220px,100%);max-height:200px;border-radius:6px;margin:0 0 6px}.msg b.att-n{display:block;overflow-wrap:anywhere}
+.ai .kit[hidden]{display:none}
+@media (max-width:640px){.ai .follow{flex-wrap:wrap}.ai .follow input{flex:1 1 100%;order:-1}.ai .follow .btn{flex:1}}
+.hero-l.drop .ask{outline:2px dashed var(--a2);outline-offset:3px}
 .ask .btn{min-height:52px;text-transform:uppercase;letter-spacing:1px}
 .hero-r{flex:1 1 400px;min-width:0;position:relative;margin-top:40px}
 /* картинка едет за прокруткой, только когда слева показана подобранная сборка: рядом с длинным списком. Пока подбора нет — стоит на месте */
@@ -339,16 +349,19 @@ header.top:not(.open) nav.nav a:nth-child(n+4){display:none}
         <div class="chips" id="chK"><span>КОМПЛЕКТ</span></div>
         <div class="chips" id="chW"><span>ЗАДАЧИ</span></div>
       </div>
+      <div class="att-p" id="atP" hidden><img id="atI" alt="Ваше фото"><i id="atK" aria-hidden="true">📄</i><span id="atT"></span><button type="button" id="atX" aria-label="Убрать">×</button></div>
+      <input type="file" id="atF" accept="image/*" hidden>
       <form class="card ask" id="askF">
         <label for="askQ" style="position:absolute;width:1px;height:1px;overflow:hidden">Бюджет или задача</label>
         <input id="askQ" placeholder="Бюджет, например 70 000 — или задача своими словами" autocomplete="off">
         <button class="btn btn-a" type="submit">Подобрать</button>
+        <button class="att" type="button" data-att="askF"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5l-8.1 8.1a5 5 0 0 1-7.1-7.1l8.4-8.4a3.3 3.3 0 0 1 4.7 4.7l-8.4 8.4a1.7 1.7 0 0 1-2.4-2.4l7.7-7.7"/></svg><span>Есть список деталей? Прикрепите фото, PDF, Excel или Word</span></button>
       </form>
       <p class="ai-note">ИИ-подбор мы постоянно улучшаем, и иногда он может ошибаться. Заранее приносим извинения. Заметили ошибку? <a href="https://wa.me/996707198806?text=%D0%97%D0%B4%D1%80%D0%B0%D0%B2%D1%81%D1%82%D0%B2%D1%83%D0%B9%D1%82%D0%B5%21%20%D0%98%D0%98-%D0%BF%D0%BE%D0%B4%D0%B1%D0%BE%D1%80%20%D0%BD%D0%B0%20%D1%81%D0%B0%D0%B9%D1%82%D0%B5%20%D0%BE%D1%88%D0%B8%D0%B1%D1%81%D1%8F%3A%20" target="_blank" rel="noopener">Напишите нам</a>, мастер подберёт сборку сам.</p>
       <div class="card ai" id="ai" aria-live="polite">
         <div id="log" style="display:flex;flex-direction:column;gap:10px"></div>
         <div class="kit" id="kit" hidden></div>
-        <form class="follow" id="folF"><label for="folQ" style="position:absolute;width:1px;height:1px;overflow:hidden">Уточнить</label><input id="folQ" placeholder="Уточнить: «а подешевле?», «белый корпус»…" autocomplete="off"><button class="btn btn-line" type="submit">Отправить</button></form>
+        <form class="follow" id="folF"><button class="att-i" type="button" data-att="folF" aria-label="Прикрепить фото или файл" title="Прикрепить фото или файл"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5l-8.1 8.1a5 5 0 0 1-7.1-7.1l8.4-8.4a3.3 3.3 0 0 1 4.7 4.7l-8.4 8.4a1.7 1.7 0 0 1-2.4-2.4l7.7-7.7"/></svg></button><label for="folQ" style="position:absolute;width:1px;height:1px;overflow:hidden">Уточнить</label><input id="folQ" placeholder="Уточнить: «а подешевле?», «белый корпус»…" autocomplete="off"><button class="btn btn-line" type="submit">Отправить</button></form>
       </div>
     </div>
     <div class="hero-r">
@@ -494,6 +507,7 @@ header.top:not(.open) nav.nav a:nth-child(n+4){display:none}
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="config.js?v=2"></script>
+<script src="files.js?v=2" defer></script>
 <script src="stats.js?v=2610232302"></script>
 <script src="pcs.js?v=2612241700"></script>
 <script>
@@ -558,7 +572,7 @@ header.top:not(.open) nav.nav a:nth-child(n+4){display:none}
     $('ai').classList.add('on');
     const lastA=[...hist].reverse().find(m=>m.role==='assistant'&&m.lines);
     $('log').innerHTML=hist.slice(-10).map(m=>{
-      if(m.role==='user')return `<div class="msg u">${esc(m.text)}</div>`;
+      if(m.role==='user')return `<div class="msg u">${m.img?`<img class="att-m" src="${esc(m.img)}" alt="Фото от вас">`:''}${m.file?`<b class="att-n">📄 ${esc(m.file)}</b>`:''}${esc(m.text)}</div>`;
       if(m.role==='err')return `<div class="msg e">${esc(m.text)}</div>`;
       let h=`<div class="msg a">${esc(m.text)}`;
       const isLast=m===lastA;
@@ -566,7 +580,7 @@ header.top:not(.open) nav.nav a:nth-child(n+4){display:none}
       if(m.lines&&isLast)h+=`<ul class="blist">${m.lines.map(l=>`<li><span>${esc(l[0])}</span><span>${esc(l[1])}</span><span>${l[2]}</span></li>`).join('')}</ul>
         <div class="btot"><b>${money(m.total)}</b><a class="btn btn-a" href="${esc(m.url)}">Открыть в конфигураторе</a><a class="btn btn-line" target="_blank" rel="noopener" data-order="${esc(JSON.stringify({items:m.items||[],total:m.total,note:'Сборка: https://bestcomp.kg/'+m.url}))}" href="https://wa.me/996707198806?text=${encodeURIComponent('Здравствуйте! Хочу такую сборку с сайта ('+money(m.total)+'): https://bestcomp.kg/'+m.url)}">В WhatsApp</a></div>`;
       if(m.laptops)h+=`<div class="nbs">${m.laptops.map(x=>{const on=kit.some(y=>y.k===x.k);return `<div class="nb"><a href="${esc(x.u)}" target="_blank" rel="noopener" style="display:flex;flex-direction:column;gap:4px;text-decoration:none">${PHOTO[x.k]?`<img src="${esc(PHOTO[x.k])}" alt="" loading="lazy">`:''}<span>${esc(x.n.slice(0,90))}</span><span class="muted" style="font-size:12.5px">${esc(x.spec||'')}</span><b>${money(x.p)}</b></a><button class="add" type="button" data-add="${esc(x.k)}" aria-pressed="${on}">${on?'✓ В наборе':'+ В набор'}</button></div>`}).join('')}</div>`;
-      return h+'</div>'}).join('')+(busy?'<div class="msg a"><span class="dots" aria-label="Подбираю"><i></i><i></i><i></i></span> Подбираю…</div>':'');
+      return h+'</div>'}).join('')+(busy?'<div class="msg a"><span class="dots" aria-label="Подбираю"><i></i><i></i><i></i></span> '+(aSent?'Читаю список и ищу детали в каталоге…':'Подбираю…')+'</div>':'');
     renderKit();
     const L=$('log'),ms=L.querySelectorAll('.msg'),lm=ms[ms.length-1],pu=ms[ms.length-2];
     if(lm)L.scrollTop=Math.max(0,(busy||!pu?lm:pu).offsetTop-L.offsetTop-6);
@@ -586,13 +600,26 @@ header.top:not(.open) nav.nav a:nth-child(n+4){display:none}
     if(a){const k=a.dataset.add,i=kit.findIndex(x=>x.k===k);if(i>=0)kit.splice(i,1);else if(CARDS.has(k))kit.push(CARDS.get(k));render()}
     if(d){kit=kit.filter(x=>x.k!==d.dataset.del);render()}
     if(r){hist=[];last=null;lastB=null;kit=[];$('ai').classList.remove('on');$('plB').textContent='ИИ-подбор';$('plS').textContent='совместимость проверит конфигуратор'}});
+  // фото или файл со списком (files.js готовит его прямо в браузере)
+  let aPic=null,aSent=false,aN=0,aForm='askF';
+  function aShow(){const p=aPic,F=$(aForm);$('atP').hidden=!p;if(!p)return;F.parentNode.insertBefore($('atP'),F);$('atI').hidden=!p.thumb;$('atK').hidden=!!p.thumb;if(p.thumb)$('atI').src=p.thumb;
+    const go=aForm==='askF'?'«Подобрать»':'«Отправить»';$('atT').textContent=p.wait?`Открываю «${p.name}»…`:(p.doc?`${p.name}. ${p.info}`:'Фото готово.')+` Нажмите ${go}. Можно дописать бюджет или пожелание.`}
+  function aDrop(){aPic=null;aN++;aShow()}
+  async function aPick(file,form){if(!file||busy)return;if(form)aForm=form;const n=++aN;aPic={doc:true,wait:true,name:String(file.name||'Фото').slice(0,80)};aShow();
+    try{const p=await BC_FILE.prepare(file);if(n!==aN)return;aPic=p;aShow();$(aForm==='askF'?'askQ':'folQ').focus({preventScroll:true})}
+    catch(e){if(n!==aN)return;aDrop();hist.push({role:'err',text:e.message});render()}finally{$('atF').value=''}}
+  document.querySelectorAll('[data-att]').forEach(b=>b.onclick=()=>{aForm=b.dataset.att;$('atF').accept=BC_FILE.accept;$('atF').click()});
+  $('atF').onchange=e=>aPick(e.target.files[0]);$('atX').onclick=aDrop;
+  [['askQ','askF'],['folQ','folF']].forEach(([i,f])=>$(i).addEventListener('paste',e=>{const x=e.clipboardData&&e.clipboardData.files[0];if(x&&!e.clipboardData.getData('text/plain')){e.preventDefault();aPick(x,f)}}));
+  {const Z=document.querySelector('.hero-l'),has=e=>e.dataTransfer&&[...e.dataTransfer.types].includes('Files');Z.addEventListener('dragover',e=>{if(has(e)){e.preventDefault();Z.classList.add('drop')}});Z.addEventListener('dragleave',e=>{if(!Z.contains(e.relatedTarget))Z.classList.remove('drop')});Z.addEventListener('drop',e=>{if(has(e)){e.preventDefault();Z.classList.remove('drop');aPick(e.dataTransfer.files[0],e.target.closest('#ai')?'folF':'askF')}})}
   async function ask(text){
-    if(!text||busy)return;
+    const pic=aPic;if((!text&&!pic)||busy||(pic&&pic.wait))return;
     if(!AI){hist.push({role:'err',text:'Подбор сейчас недоступен — напишите нам в WhatsApp.'});render();return}
-    hist.push({role:'user',text});busy=true;render();
+    const prev=hist.filter(m=>m.role!=='err');
+    hist.push({role:'user',text:text||(pic.doc?'Подберите по списку из файла':'Подберите такие же детали, как на фото'),...(pic?pic.doc?{file:pic.name}:{img:pic.thumb}:{})});busy=true;aSent=!!pic;aDrop();render();
     try{
-      const r=await fetch(AI.replace(/\/$/,'')+'/chat',{method:'POST',headers:{'content-type':'application/json'},
-        body:JSON.stringify({messages:hist.filter(m=>m.role!=='err').map(m=>({role:m.role,text:m.text,...(m.lines&&m.laptops?{ex:m.laptops.map(x=>x.k)}:m.lines?{ex:[]}:{})})),build:last,cid:(()=>{try{let c=localStorage.getItem('bc_cid');if(!c){c=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('bc_cid',c)}return c}catch(e){return ''}})(),ref:(()=>{try{let r=sessionStorage.getItem('bc_ref');if(r===null){r=document.referrer&&!/bestcomp\.kg/.test(document.referrer)?document.referrer:'';sessionStorage.setItem('bc_ref',r)}return r}catch(e){return ''}})(),page:location.pathname})});
+      const r=await fetch(AI.replace(/\/$/,'')+(pic?'/photo':'/chat'),{method:'POST',headers:{'content-type':'application/json'},
+        body:JSON.stringify({...(pic?{...(pic.text?{doc:{name:pic.name,text:pic.text}}:{images:pic.images}),text}:{}),messages:(pic?prev:hist.filter(m=>m.role!=='err')).map(m=>({role:m.role,text:m.text,...(m.lines&&m.laptops?{ex:m.laptops.map(x=>x.k)}:m.lines?{ex:[]}:{})})),build:last,cid:(()=>{try{let c=localStorage.getItem('bc_cid');if(!c){c=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('bc_cid',c)}return c}catch(e){return ''}})(),ref:(()=>{try{let r=sessionStorage.getItem('bc_ref');if(r===null){r=document.referrer&&!/bestcomp\.kg/.test(document.referrer)?document.referrer:'';sessionStorage.setItem('bc_ref',r)}return r}catch(e){return ''}})(),page:location.pathname})});
       const j=await r.json().catch(()=>({}));
       if(!r.ok||!j.reply)throw new Error(j.error||'Консультант не ответил — попробуйте ещё раз.');
       const m={role:'assistant',text:j.reply};
@@ -600,14 +627,15 @@ header.top:not(.open) nav.nav a:nth-child(n+4){display:none}
         m.lines=Object.keys(SN).filter(id=>j.build[id]).map(id=>{const x=P.get(j.build[id]);const q=j.build[id+'_qty']>1?' ×'+j.build[id+'_qty']:'';return [SN[id],(x?x.n:'—')+q,x?money(x.p*(j.build[id+'_qty']||1)):'']});
         m.items=Object.keys(SN).filter(id=>j.build[id]).map(id=>{const x=P.get(j.build[id]);return x?{n:x.n,p:x.p,q:j.build[id+'_qty']||1,st:x.st?1:0}:null}).filter(Boolean);
         m.total=j.total;m.url=cfgUrl(j.build);$('plB').textContent=money(j.total);$('plS').textContent='последний подбор';}
-      const cards=[].concat(j.laptops||[],j.items||[]).filter(x=>x&&/^p\/[\w.-]+$/.test(x.u)).slice(0,3);if(cards.length){m.laptops=cards;cards.forEach(x=>CARDS.set(x.k,x))}
+      const cards=[].concat(j.laptops||[],j.items||[]).filter(x=>x&&/^p\/[\w.-]+$/.test(x.u)).slice(0,pic?8:3);if(cards.length){m.laptops=cards;cards.forEach(x=>CARDS.set(x.k,x))}
       hist.push(m);
-    }catch(e){hist.push({role:'err',text:String(e.message||e)})}
-    busy=false;render();
+    }catch(e){hist.push({role:'err',text:String(e.message||e)});if(pic){aPic=pic;aShow()}}
+    busy=aSent=false;render();
   }
   $('askF').onsubmit=e=>{e.preventDefault();let v=$('askQ').value.trim();
-    if(!task&&!v){$('askQ').focus();return}
+    if(busy||(aPic&&aPic.wait))return;if(!task&&!v&&!aPic){$('askQ').focus();return}
     const num=/^\d[\d\s.,]*(к|тыс|т)?$/i.test(v)?v.replace(/[^\d]/g,'')*(/к|тыс|т/i.test(v)?1000:1):0;
+    if(aPic&&aForm==='askF'&&!task&&(!v||num)){$('askQ').value='';ask(num?'бюджет '+NF.format(num)+' сом':'');return}
     let text=task?task.q+(v?', '+(num?'бюджет '+NF.format(num)+' сом':v):''):(num?'компьютер, бюджет '+NF.format(num)+' сом':v);
     if(PK[pk][1]&&(task||num)&&!/ноутбук/i.test(text))text+=PK[pk][1];
     // раньше в этом разговоре был комплект, а теперь выбран «Системный блок» — говорим об этом прямо, иначе монитор и периферия останутся

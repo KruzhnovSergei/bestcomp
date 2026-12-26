@@ -240,7 +240,7 @@
 <script src="hide.js?v=7"></script>
 <script src="config.js?v=2"></script>
 <script src="cfg-lib.js?v=15"></script>
-<script src="files.js?v=1"></script>
+<script src="files.js?v=2"></script>
 <script>
 (function(){
   const C=window.CFG, WA='996707198806', PAGE=40;
@@ -403,33 +403,16 @@
   function applyBuild(b){const byK=new Map(ITEMS.filter(x=>x.f&&x.k).map(x=>[x.k,x]));let miss=0;const nb={};
     for(const s of C.SLOTS){const k=b[s.id];if(!k)continue;const x=byK.get(k);if(x&&inSlot(s.id,x))nb[s.id]={x,q:+b[s.id+'_qty']||1};else miss++}
     build=nb;render();return miss}
-  // фото уменьшаем прямо в браузере: длинная сторона до 1800 px, JPEG — быстро уходит и с телефона
+  // фото или файл клиента готовит files.js: фото уменьшает, из файла достаёт текст
   function aiShow(){const p=aiPic;$('aiPv').hidden=!p;if(!p)return;$('aiPi').hidden=!!p.doc;$('aiPk').hidden=!p.doc;if(p.thumb)$('aiPi').src=p.thumb;
     $('aiPt').textContent=p.wait?`Открываю «${p.name}»…`:p.doc?`${p.name}. ${p.info} Можно добавить подпись, например «до 100 000 сом»`:'Фото готово. Можно добавить подпись, например «сколько будет стоить?»'}
   let pickN=0;
-  async function aiDoc(file){
-    const name=String(file.name||'Файл').slice(0,80),n=++pickN;aiPic={doc:true,wait:true,name};aiShow();$('aiSend').disabled=true;
-    try{
-      const r=await BC_FILE.read(file);if(n!==pickN)return;
-      if(r.image){aiPic=null;return await aiPick(r.image)}
-      if(r.pages){const jp=(q,k)=>r.pages.map(c=>{const d=document.createElement('canvas');d.width=Math.round(c.width*k);d.height=Math.round(c.height*k);d.getContext('2d').drawImage(c,0,0,d.width,d.height);return d.toDataURL('image/jpeg',q)});let im=jp(.8,1);if(im.join('').length>2.5e6)im=jp(.65,.8);
-        aiPic={doc:true,name,images:im,info:r.more?'Возьму первые 3 страницы.':'Файл готов.'}}
-      else aiPic={doc:true,name,text:r.text,info:`Файл прочитан, строк: ${r.lines}.`};
-      aiShow();$('aiQ').focus({preventScroll:true});
-    }catch(e){if(n!==pickN)return;aiPic=null;aiShow();AIC.push({role:'err',text:e&&e.nice?e.message:'Не получилось открыть файл. Пришлите скриншот списка.'});aiRender()}
-    finally{$('aiFi').value='';$('aiSend').disabled=aiBusy}
-  }
   async function aiPick(file){
-    if(!file||aiBusy)return;
-    if(file.name&&BC_FILE.isDoc(file))return aiDoc(file);
-    pickN++;
-    try{
-      const u=URL.createObjectURL(file),im=new Image();try{await new Promise((ok,no)=>{im.onload=ok;im.onerror=no;im.src=u})}finally{URL.revokeObjectURL(u)}
-      const draw=(max,q)=>{const k=Math.min(1,max/Math.max(im.naturalWidth,im.naturalHeight)),c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.naturalWidth*k));c.height=Math.max(1,Math.round(im.naturalHeight*k));const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);return c.toDataURL('image/jpeg',q)};
-      let full=draw(1800,.86);if(full.length>2.4e6)full=draw(1500,.75);
-      aiPic={full,thumb:draw(320,.7)};aiShow();$('aiQ').focus({preventScroll:true});
-    }catch(e){aiPic=null;aiShow();AIC.push({role:'err',text:'Не получилось открыть фото. Пришлите JPG или PNG.'});aiRender()}
-    $('aiFi').value='';
+    if(!file||aiBusy)return;const n=++pickN;
+    if(BC_FILE.isDoc(file)){aiPic={doc:true,wait:true,name:String(file.name||'Файл').slice(0,80)};aiShow();$('aiSend').disabled=true}
+    try{const p=await BC_FILE.prepare(file);if(n!==pickN)return;aiPic=p;aiShow();$('aiQ').focus({preventScroll:true})}
+    catch(e){if(n!==pickN)return;aiPic=null;aiShow();AIC.push({role:'err',text:e.message});aiRender()}
+    finally{$('aiFi').value='';$('aiSend').disabled=aiBusy}
   }
   function aiUnpick(){aiPic=null;pickN++;aiShow();$('aiPi').removeAttribute('src')}
   async function aiSend(text){
@@ -439,7 +422,7 @@
     try{
       await ready;
       const r=await fetch(AI.replace(/\/$/,'')+(pic?'/photo':'/chat'),{method:'POST',headers:{'content-type':'application/json'},signal:ctl.signal,
-        body:JSON.stringify({...(pic?{...(pic.text?{doc:{name:pic.name,text:pic.text}}:{images:pic.images||[pic.full]}),text}:{}),messages:(pic?prev:AIC.filter(m=>m.role!=='err')).map(m=>({role:m.role,text:m.text,...(m.total?{ex:(m.laptops||[]).map(x=>x.k)}:{})})),build:curBuild(),cid:(()=>{try{let c=localStorage.getItem('bc_cid');if(!c){c=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('bc_cid',c)}return c}catch(e){return ''}})(),ref:(()=>{try{let r=sessionStorage.getItem('bc_ref');if(r===null){r=document.referrer&&!/bestcomp\.kg/.test(document.referrer)?document.referrer:'';sessionStorage.setItem('bc_ref',r)}return r}catch(e){return ''}})(),page:location.pathname})});
+        body:JSON.stringify({...(pic?{...(pic.text?{doc:{name:pic.name,text:pic.text}}:{images:pic.images}),text}:{}),messages:(pic?prev:AIC.filter(m=>m.role!=='err')).map(m=>({role:m.role,text:m.text,...(m.total?{ex:(m.laptops||[]).map(x=>x.k)}:{})})),build:curBuild(),cid:(()=>{try{let c=localStorage.getItem('bc_cid');if(!c){c=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('bc_cid',c)}return c}catch(e){return ''}})(),ref:(()=>{try{let r=sessionStorage.getItem('bc_ref');if(r===null){r=document.referrer&&!/bestcomp\.kg/.test(document.referrer)?document.referrer:'';sessionStorage.setItem('bc_ref',r)}return r}catch(e){return ''}})(),page:location.pathname})});
       const j=await r.json().catch(()=>({}));
       if(!r.ok||!j.reply)throw new Error(j.error||'Консультант не ответил — попробуйте ещё раз.');
       let note='';if(j.build){const miss=applyBuild(j.build);if(miss)note='\n\n(Часть позиций только что обновилась в каталоге — проверьте сборку ниже.)'}
