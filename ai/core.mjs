@@ -549,6 +549,8 @@ export function ownParts(texts) {
   }
   return cpu === null && mb === null ? null : { cpu, mb, last };
 }
+// цель по кадрам из слов клиента: «для CS2, фпс 300», «чтобы было 240 fps» — последнее названное
+export function fpsGoal(texts) { let g = 0; for (const t of texts) { const m = [...String(t).matchAll(/(?<!\d)(\d{2,3})\s*\+?\s*(?:fps|фпс|кадр)|(?:fps|фпс)[а-яё]*\s*(?:от|до|в|на|около|минимум|хотя\s+бы|был[оа]?|чтобы|:|-|–|=)*\s*(\d{2,3})(?!\d|[\s\u00a0]?(?:000|к(?![а-яё])|тыс|сом|гц|hz))/gi)].pop(); if (m) { const v = +(m[1] || m[2]); if (v >= 60 && v <= 600) g = v; } } return g; }
 // модели → характеристики; ask — чего не хватает, чтобы подобрать остальное; bad — процессор и плата не подходят друг к другу
 export function ownPlat(cat, texts) {
   const o = ownParts(texts); if (!o) return null;
@@ -608,7 +610,7 @@ async function consult1(env, cat, messages, build) {
   if (ownOk) hist[hist.length - 1].parts[0].text += `\n[У клиента уже есть ${[ownOk.cpu && 'процессор ' + ownOk.cpu.n, ownOk.mb && 'материнская плата ' + ownOk.mb.n].filter(Boolean).join(' и ')}: в сборку и в сумму они не входят, не ищи их и не предлагай. Сразу вызови auto_build — программа подберёт остальное под них в бюджет клиента — и скажи клиенту, что его детали учтены и в сумму не входят]`;
   if (skipU.includes('gpu')) hist[hist.length - 1].parts[0].text += `\n[Видеокарта${ownGpu ? ' ' + ownGpu.n : ''} у клиента своя: в сборку и в сумму она не входит, не ищи и не предлагай её; подбери остальной компьютер под неё в бюджет клиента и скажи об этом в ответе]`;
   const monW = [...userMsgs].reverse().map(monWish).find(x => x !== null), wantMon = monW === undefined ? !!(build && build.mon) : monW === true; // о мониторе не говорили, а в текущей сборке он есть — не теряем его
-  const fullSet = userMsgs.reduce((w, t) => /\n\([^)]*мышь\)$/.test(t) ? true : /только\s+(системн|пк|сам)|без\s+(клав|мыш)/i.test(t) ? false : w, false), spec = specWish(userMsgs); let specNoted = false, lastAuto = '', repeats = 0;
+  const fullSet = userMsgs.reduce((w, t) => /\n\([^)]*мышь\)$/.test(t) ? true : /только\s+(системн|пк|сам)|без\s+(клав|мыш)/i.test(t) ? false : w, false), spec = specWish(userMsgs); let specNoted = false, lastAuto = '', repeats = 0, goalMemo = {};
   if (fullSet) hist[hist.length - 1].parts[0].text += `\n[Клиент просит полный комплект: системный блок${wantMon ? ' + монитор' : ''} + клавиатура + мышь — всё вместе в его бюджет]`;
   else if (wantMon && !userMsgs.some(t => MONRE.test(t.replace(/\n\([^)]*\)$/, '')))) hist[hist.length - 1].parts[0].text += '\n[Клиент подтвердил, что монитор нужен — он входит в бюджет]';
   // «могу добавить 20к» — это прибавка, а не новый бюджет
@@ -827,6 +829,14 @@ async function consult1(env, cat, messages, build) {
         // (было 26.12: полный комплект за 1 000 000 — к RTX 5080 самый дешёвый Full HD за 8 280)
         { const RESRE = /(^|[^a-zа-яё0-9])([24]\s?[kк]|1440p?|2160p?|1080p?|qhd|uhd|fhd|full\s?hd|фул\s?хд)([^a-zа-яё0-9]|$)/i; let i0 = userMsgs.length - 1; while (i0 > 0 && !budgetOf(userMsgs[i0])) i0--;
           if (/^fhd/.test(ao.monitor) && ao.res === 'fhd' && !monHz && !monInch && Math.max(+ao.budget || 0, Math.min(capB || 0, (+ao.budget || 0) + 5000)) >= 250000 && /^(gaming|aaa|esports)$/.test(args.profile || '') && !userMsgs.slice(i0).some(t => RESRE.test(t))) { ao.monitor = 'qhd'; ao.res = 'qhd'; log.push('дорогой комплект — монитор 2K'); } }
+        // клиент назвал цель по кадрам, а бюджет — нет: берём самую дешёвую сборку с такой оценкой, а не бюджет, который придумала модель
+        // (было 26.12: «Для CS2, фпс 300» → 99 590 сом с RTX 3080, хотя 300 fps в среднем есть уже за 67 420)
+        const goal = fpsGoal(userMsgs), goalK = args.profile === 'aaa' ? 'aaa' : args.profile === 'esports' ? 'esports' : '', goalN = goalK === 'aaa' ? 'в тяжёлых играх' : 'в CS2';
+        // сначала проверяем, достижима ли цель вообще, потом ищем крупным шагом и уточняем мелким — чтобы не считать десятки сборок
+        const reach = (lo, hi) => { const at = b => { const z = autoBuild(cat, { ...ao, budget: b }); return z.ok && z.build.gpu && z.fps[goalK] >= goal ? z : null; }, big = Math.max(5000, Math.round((hi - lo) / 12)); if (!at(hi)) return null;
+          for (let b = lo; b < hi + big; b += big) { const z = at(b); if (!z) continue; for (let c = Math.max(lo, b - big + 1500); c < Math.min(b, z.total); c += Math.max(1500, big / 5)) { const y = at(c); if (y) return y; } return z; } return null; };
+        let goalMin = null;
+        if (goal && goalK && !askB && !prevB && !moreB && !args.gpu_key && !args.cpu_key && !skipU.includes('gpu')) { const gk = JSON.stringify({ ...ao, budget: 0 }); if (goalMemo.k !== gk) goalMemo = { k: gk, z: reach(40000, 160000) || reach(170000, 300000) }; goalMin = goalMemo.z; if (goalMin) { log.push(`цель ${goal} fps, бюджет не назван: ${money(+args.budget || 0)} → ${money(goalMin.total)}`); ao.budget = args.budget = goalMin.total; } }
         const aoKey = JSON.stringify(ao); // тот же подбор ещё раз ничего не изменит — просим показать результат (было: шесть одинаковых подборов подряд)
         if (aoKey === lastAuto && auto) { log.push('повтор подбора'); repeats++; results.push({ result: { name, id: p.call.id, text: `Это тот же подбор, результат не изменится: бюджет задаёт программа. Сейчас же вызови propose_build с этими ключами:\n${buildLines(auto.v.b)}\nИтого ${money(auto.r.total)}, ram_qty: ${auto.r.build.ram_qty}${auto.r.build.fan ? ', fan_qty: ' + auto.r.build.fan_qty : ''}.` } }); continue; }
         lastAuto = aoKey;
@@ -964,6 +974,13 @@ async function consult1(env, cat, messages, build) {
             }
           }
           if (!newOffer && upOffer) newOffer = upOffer;
+          if (goalMin) text += `\nБюджет клиент не назвал — это самая дешёвая сборка, где по оценке ${goalN} в среднем не меньше ${goal} fps (в тяжёлые моменты ниже). Скажи об этом и спроси, на какой бюджет он рассчитывает.`;
+          // в бюджет цель по кадрам не помещается — называем точную сумму, с которой она достигается (было 26.12: 60 000 → 292 fps «немного не дотягивает», а про 67 420 ни слова)
+          else if (goal && goalK && B0 && !args.gpu_key && !skipU.includes('gpu') && r.fps[goalK] < goal * 0.99) {
+            const z = reach(Math.ceil(B0 / 1000) * 1000 + 1000, Math.max(B0 * 1.6, B0 + 30000)), zg = z && cat.byK.get(z.build.gpu);
+            if (z) { newOffer = { from: r.build.gpu, total: z.total, line: `Чтобы ${goalN} было в среднем от ${goal} fps, нужна сборка за ${money(z.total)}${periphKinds.length && !skipU.length ? ' (без клавиатуры и мыши)' : ''} — с ${zg.f.chip || zg.n.slice(0, 40)}${zg.f.used || zg.f.hid || zg.f.oldGpu ? ' (б/у)' : ''}, там около ${z.fps[goalK]} fps.` };
+              text += `\nКлиент хочет ${goal} fps, а в его бюджет выходит около ${r.fps[goalK]}. Скажи об этом и назови точную сумму: «${newOffer.line}»`; log.push(`${goal} fps — от ${money(z.total)}`); }
+          }
           if (gpuCap && !args.gpu_key) {
             const g1 = r.build.gpu && cat.byK.get(r.build.gpu), c1 = (cat.bySlot.gpu || []).filter(x => (!wantNew || (!x.f.used && !x.f.oldGpu)) && x.p <= gpuCap * 1.03).sort((a, b) => (b.f.tier || 0) - (a.f.tier || 0) || a.p - b.p)[0];
             if (g1 && g1.p > gpuCap * 1.03) text += c1 ? `\nКлиент назвал цену видеокарты около ${money(gpuCap)}, а здесь ${g1.f.chip || g1.n.slice(0, 40)} за ${money(g1.p)}. ${c1.f.used || c1.f.hid ? 'Б/у видеокарта' : 'Видеокарта'} в его цену ЕСТЬ: ${c1.k} | ${c1.n.slice(0, 60)} | ${money(c1.p)} — не пиши, что таких нет. Если общий бюджет позволяет, оставь более мощную, но честно скажи, что она дороже названной цены, и назови ${c1.f.chip || 'карту подешевле'} за ${money(c1.p)} как вариант.`
