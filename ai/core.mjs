@@ -63,6 +63,13 @@ export const oldGpu = x => { const f = x.f || {}, c = String(f.chip || ''); if (
 // клиент просит новую видеокарту / «без б/у» (последнее, что он сказал про б/у или новизну, — решает)
 const USED_RE = /б\s?\/\s?у|(^|[^а-яё])бу([^а-яё]|$)|б\.у|used|подерж|не\s+нов/i;
 const NOUSED_RE = /(без|не|no|not)\s*(б\s?\/\s?у|б\.у|бу(?![а-яё])|used|подерж)|нов(ая|ую|ой|ые|ых|ыми|ое)\s+(\S+\s+){0,2}?(видео|карт|видюх|gpu|rtx|gtx|rx)|(видео\s?карт|видюх|карт)\S*\s+(\S+\s+){0,2}?нов(ая|ую|ой|ые|ых|ое)|только\s+нов(?!инк)|(все|всё|полностью)\s+(\S+\s+)?нов(?!инк)/i; // «все новинки на высоких» — про игры, а не про новые детали (было 25.12)
+// «давай с новой», «хочу новую» в ответ на предложенный вариант с новой видеокартой — это про видеокарту
+export function newWishes(messages) {
+  const out = []; let prevA = '';
+  for (const m of messages) { const t = String(m.text || ''); if (m.role === 'assistant') { prevA = t; continue; }
+    out.push(/нов(ой|ую|ая)\s+(видео\s?карт|rtx|rx\s?\d|geforce)/i.test(prevA) && t.length <= 60 && !/\?/.test(t) && /(?<![а-яё])нов(ой|ую|ая|ый)(?![а-яё])/i.test(t) && !/(?<![а-яё])(не|без|зачем)\s+(\S+\s+)?нов/i.test(t) && !/нов[а-яё]*\s+(корпус|проц|монитор|мыш|клав|ssd|диск|бюджет|сборк)/i.test(t) ? t + ' (новая видеокарта)' : t); prevA = ''; }
+  return out;
+}
 export function usedWish(texts) {
   for (const t of [...texts].reverse()) {
     // вопрос о состоянии («это всё новое?», «детали новые или бу?») — не просьба менять сборку
@@ -545,7 +552,7 @@ async function consult1(env, cat, messages, build) {
   hist[hist.length - 1].parts[0].text += `\n\n[Сейчас в конфигураторе у клиента: ${cur ? '\n' + cur : 'пусто'}]`;
   { const kit = shownKit(cat, messages, build); if (kit) hist[hist.length - 1].parts[0].text += `\n[Вместе со сборкой клиенту показаны: ${kit.items.map(x => `${x.n.slice(0, 60)} [${x.k}] — ${money(x.p)}`).join('; ')}. Всё вместе ${money(kit.all)} — когда говоришь об общей сумме, называй её]`; }
   // «без б/у» раньше само включало б/у (в нём есть «бу») — теперь решает последнее сказанное клиентом про б/у или новизну
-  const { allowUsed, wantNew } = usedWish(messages.filter(m => m.role !== 'assistant').map(m => String(m.text || '')));
+  const { allowUsed, wantNew } = usedWish(newWishes(messages));
   let warned = false, fallback = null, near = null, auto = null, searches = 0, nudged = false, nbKeys = [], exKeys = [], pcNudged = false, replyFixed = 0, overNoted = false, turnBudget = 0, seen = ''; let newOffer = null, airCap = 0, caseSwap = null, caseNoted = false, periphNoted = false;
   const nClient = hist.length;
   // бюджет, частота и диагональ монитора — прямо из слов клиента (модель иногда урезает бюджет сама)
@@ -640,7 +647,7 @@ async function consult1(env, cat, messages, build) {
   const noOffer = t => !newOffer ? t : String(t || '').split(/(?<=[.!?])\s+/).filter(q => !q.replace(/(\d)[\s\u00a0\u202f](?=\d{3}(?!\d))/g, '$1').includes(String(newOffer.total))).join(' ');
   // вариант с новой видеокартой модель могла не упомянуть — дописываем сами
   const addOffer = res => { if (!newOffer || kyrgyz || !res || !res.build || res.build.gpu !== newOffer.from || noOffer(res.reply) !== res.reply) return res;
-    log.push('дописано: вариант с новой видеокартой'); return { ...res, reply: `${String(res.reply || '').trim()} ${newOffer.line}` }; };
+    log.push('дописано: другой вариант видеокарты'); return { ...res, reply: `${String(res.reply || '').trim()} ${newOffer.line}` }; };
   const tidyItems = res => addOffer(tidyItems0(res));
   const tidyItems0 = res => { const al = alienItems(res); if (!al.length) return res;
     const keep = String(res.reply).split(/(?<=[.!?])\s+/).filter(q => { const s2 = new Set(toksOf(q)); return !al.some(a => s2.has(a.toLowerCase())); });
@@ -767,6 +774,10 @@ async function consult1(env, cat, messages, build) {
         // игровой комплект — монитор от 144 Гц: он дороже 100 Гц всего на пару сотен сом (решение владельца 26.12.2026); размер или частоту назвал клиент — ставим, как просил
         const autoMon = !gameMon && ao.monitor === 'fhd' && /^(gaming|aaa|esports)$/.test(args.profile || '') && !monInch && !monHz;
         if ((gameMon || autoMon) && ao.monitor === 'fhd') ao.monitor = 'fhd144';
+        // дорогой игровой комплект (от 200 000), разрешение вместе с этим бюджетом клиент не называл — монитор 2K, и кадры считаем для 2K
+        // (было 26.12: полный комплект за 1 000 000 — к RTX 5080 самый дешёвый Full HD за 8 280)
+        { const RESRE = /(^|[^a-zа-яё0-9])([24]\s?[kк]|1440p?|2160p?|1080p?|qhd|uhd|fhd|full\s?hd|фул\s?хд)([^a-zа-яё0-9]|$)/i; let i0 = userMsgs.length - 1; while (i0 > 0 && !budgetOf(userMsgs[i0])) i0--;
+          if (/^fhd/.test(ao.monitor) && ao.res === 'fhd' && !monHz && !monInch && +ao.budget >= 200000 && /^(gaming|aaa|esports)$/.test(args.profile || '') && !userMsgs.slice(i0).some(t => RESRE.test(t))) { ao.monitor = 'qhd'; ao.res = 'qhd'; log.push('дорогой комплект — монитор 2K'); } }
         const aoKey = JSON.stringify(ao); // тот же подбор ещё раз ничего не изменит — просим показать результат (было: шесть одинаковых подборов подряд)
         if (aoKey === lastAuto && auto) { log.push('повтор подбора'); repeats++; results.push({ result: { name, id: p.call.id, text: `Это тот же подбор, результат не изменится: бюджет задаёт программа. Сейчас же вызови propose_build с этими ключами:\n${buildLines(auto.v.b)}\nИтого ${money(auto.r.total)}, ram_qty: ${auto.r.build.ram_qty}${auto.r.build.fan ? ', fan_qty: ' + auto.r.build.fan_qty : ''}.` } }); continue; }
         lastAuto = aoKey;
@@ -861,6 +872,15 @@ async function consult1(env, cat, messages, build) {
           // большой остаток бюджета, а видеокарта б/у — одной фразой предлагаем и новую, если она помещается (решение владельца 26.12.2026)
           // (было: RDR 2 в 4K за 140 000 → 109 750 с б/у RTX 3080 и ни слова о новой RTX 5070 за 138 720)
           newOffer = null;
+          // в прошлом варианте была б/у видеокарта сильнее, а теперь программа ставит новую — объясняем и называем вариант с прежней
+          // (было 26.12: CS2, 100 000 → б/у RTX 3080, а на 120 000 — новая RTX 5060 Ti слабее, и ни слова об этом)
+          { const pg = build && build.gpu && cat.byK.get(build.gpu), ng0 = r.build.gpu && cat.byK.get(r.build.gpu), U = x => !!(x.f.used || x.f.hid || x.f.oldGpu);
+            if (pg && ng0 && U(pg) && !U(ng0) && !wantNew && !args.gpu_key && B0 && (pg.f.tier || 0) > (ng0.f.tier || 0) * 1.03) {
+              const w = autoBuild(cat, { ...ao, gpu_key: pg.k });
+              if (w.ok && w.fps.aaa > r.fps.aaa) { const same = Math.abs(w.fps.esports - r.fps.esports) <= r.fps.esports * 0.03, pn = pg.f.chip || pg.n.slice(0, 30), nn = ng0.f.chip || ng0.n.slice(0, 30);
+                newOffer = { from: r.build.gpu, total: w.total, line: `Вместо б/у ${pn} из прошлого варианта здесь новая ${nn}: ${same ? 'в CS2 кадров столько же, а ' : ''}в тяжёлых играх немного меньше — в среднем около ${r.fps.aaa} fps вместо ${w.fps.aaa}. Если новизна не важна, с б/у ${pn} сборка выйдет на ${money(w.total)}${periphKinds.length && !skipU.length ? ' (без клавиатуры и мыши)' : ''}.` };
+                text += `\nВ прошлом варианте у клиента была б/у ${pn} — она сильнее. Объясни замену и назови вариант с ней: «${newOffer.line}»`; log.push(`прошлая карта сильнее: с ней ${money(w.total)}`); }
+            } }
           const oldG = r.build.gpu && cat.byK.get(r.build.gpu), usedG = x => !!(x && (x.f.used || x.f.hid || x.f.oldGpu));
           if (usedG(oldG) && !args.gpu_key && !wantNew && B0 && B0 - r.total >= Math.max(10000, B0 * 0.1) && /^(gaming|aaa|esports|render3d|work)$/.test(args.profile || '')) {
             const n = autoBuild(cat, { ...ao, gpu_new: true, gpu_used: false }), ng = n.ok && n.build.gpu && cat.byK.get(n.build.gpu);
