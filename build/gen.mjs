@@ -11,6 +11,7 @@ import vm from 'node:vm';
 import { nbParse, isLaptop } from '../ai/laptop.mjs';
 import { SCHEME } from './scheme.mjs';
 import { specOf, dimsOf, rowsOf, noteOf, kitOf as caseKit } from './cases.mjs';
+import { warranty, OLD_GPU } from './warranty.mjs';
 import { ROOT, loadData, doc as loadDoc, clean, h6, short, used, brandOf, strongOf, markTwins, shortName, photoKey } from './lib.mjs';
 
 const OUT = path.join(ROOT, '_site');
@@ -297,6 +298,7 @@ const KITS = [
 ].filter(k => k.parts.every(p => kitPart[p])).map(k => ({ ...k, items: k.parts.map(p => kitPart[p]), total: k.parts.reduce((t, p) => t + kitPart[p].p, 0) }));
 const kitOf = new Map(); for (const k of KITS) for (const x of k.items) { if (!kitOf.has(x)) kitOf.set(x, []); kitOf.get(x).push(k); }
 // ---------- рассрочка: банки и сроки назвал владелец 26.12.2026; цену в рассрочку подтверждает менеджер ----------
+const WAR_URL = 'garantiya-dostavka.html';
 const INST_URL = 'rassrochka.html', INST_MIN = 5000;
 const INST = [
   { n: 'Pay,Da!', bank: 'Optima Bank', m: [3, 6], how: 'Оформляется в приложении Optima24, оплата по QR-коду в магазине.' },
@@ -341,6 +343,55 @@ const instLine = (p, n) => p >= INST_MIN ? `<p class="g-more" style="margin:0;li
     body, ld: [crumbLd(C), { '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) }] }));
   urls.push([INST_URL, 0.8]);
 }
+// ---------- гарантия и доставка: сроки и курьерские службы назвал владелец 26.12.2026; про доставку по Бишкеку пока не пишем ----------
+{
+  const C = [['Главная', ''], ['Гарантия и доставка', WAR_URL]], wa = 'https://wa.me/996707198806?text=' + encodeURIComponent('Здравствуйте! Вопрос по гарантии или доставке: ');
+  const W = [
+    ['Комплектующие, мониторы, ноутбуки и готовые ПК', '12 месяцев', 'Кроме товаров, где указан другой срок. Он написан на странице товара.'],
+    ['Б/у видеокарты', 'от 1 месяца', 'Проверяем перед продажей. Точный срок по выбранной карте скажет менеджер.'],
+    ['ИБП, инверторы, стабилизаторы', 'от 6 месяцев', 'Точный срок зависит от модели.'],
+    ['Клавиатуры, мыши, наушники, колонки, охлаждение', 'по модели', 'Срок у каждой модели свой, уточните у менеджера.']];
+  const faq = [
+    ['Какая гарантия на комплектующие и готовые компьютеры?', '12 месяцев, кроме товаров, где указан другой срок. Срок написан на странице товара.'],
+    ['Есть ли гарантия на б/у видеокарты?', 'Да, от 1 месяца. Карту проверяем перед продажей, точный срок скажет менеджер.'],
+    ['Что нужно, чтобы обратиться по гарантии?', 'Чек и гарантийный талон, которые вы получили при покупке. Напишите в WhatsApp +996 707 198 806 или приходите в магазин: Бишкек, ул. Сыдыкова 178.'],
+    ['Отправляете ли вы в регионы?', 'Да, через курьерские службы «Ылдам Экспресс» и Amanat Road.'],
+    ['Сколько стоит доставка в регион?', 'Напишите менеджеру город и товар, он подскажет стоимость и срок.']];
+  const body = `<main><section class="cat-head" style="background:var(--dark);color:var(--paper);padding:40px 0"><div class="wrap">${crumbs(C)}
+    <h1 style="font-family:var(--f-display);font-weight:700;font-size:clamp(28px,4.4vw,48px);line-height:1.1;max-width:900px;margin-top:14px">Гарантия и доставка</h1>
+    <p class="lead" style="margin:14px 0 0;color:var(--dmuted);max-width:640px">На комплектующие, мониторы, ноутбуки и готовые ПК — 12 месяцев. В регионы отправляем курьерской службой.</p>
+    <div class="row" style="margin-top:22px;gap:10px;flex-wrap:wrap"><a class="btn btn-accent btn-lg" target="_blank" rel="noopener" href="${wa}">Спросить в WhatsApp</a><a class="btn btn-line btn-lg" href="tel:+996707198806">Позвонить</a></div></div></section>
+<section class="sec" id="garantiya"><div class="wrap">
+  <div class="sec-head"><h2 class="h2">Сроки гарантии</h2></div>
+  <div class="grid">${W.map(([n, t, d]) => `<div class="card tier"><p style="font-size:17px;font-weight:700;margin:0 0 6px">${esc(n)}</p><h3 style="font-family:var(--f-display);font-size:26px;margin:0 0 10px">${esc(t)}</h3><p style="margin:0">${esc(d)}</p></div>`).join('')}</div>
+</div></section>
+<section class="sec alt"><div class="wrap">
+  <div class="sec-head"><h2 class="h2">Если товар сломался</h2></div>
+  <ol class="steps-big">
+    <li><b>Напишите менеджеру</b><span>Что купили и что случилось. WhatsApp <a target="_blank" rel="noopener" href="${wa}">+996 707 198 806</a>.</span></li>
+    <li><b>Возьмите чек и гарантийный талон</b><span>Без них гарантия не действует.</span></li>
+    <li><b>Принесите товар в магазин</b><span>Бишкек, ул. Сыдыкова 178, Пн–Сб 8:00–18:00, обед 13:00–14:00. Если вы в другом городе, сначала напишите менеджеру.</span></li>
+  </ol>
+  <p style="margin-top:24px;max-width:760px"><b>Гарантия не действует</b>, если есть механические повреждения, следы вскрытия или жидкости, сорваны пломбы и гарантийные наклейки, товар повреждён скачком напряжения либо его неправильно установили или использовали. На расходные материалы гарантии нет.</p>
+</div></section>
+<section class="sec" id="dostavka"><div class="wrap">
+  <div class="sec-head"><h2 class="h2">Доставка в регионы</h2></div>
+  <p style="max-width:760px;font-size:18px;margin:0 0 20px">Отправляем по Кыргызстану через курьерские службы <b>«Ылдам Экспресс»</b> и <b>Amanat Road</b>.</p>
+  <ol class="steps-big">
+    <li><b>Выберите товар</b><span><a href="builds.html">Готовый ПК</a>, <a href="configurator.html">своя сборка</a> или любая техника из <a href="catalog.html">каталога</a>.</span></li>
+    <li><b>Напишите менеджеру свой город</b><span>Он подскажет стоимость и срок доставки.</span></li>
+    <li><b>Получите посылку</b><span>Мы передадим заказ курьерской службе.</span></li>
+  </ol>
+</div></section>
+<section class="sec alt"><div class="wrap">
+  <div class="sec-head"><h2 class="h2">Частые вопросы</h2></div>
+  <div class="faq">${faq.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</div>
+</div></section></main>`;
+  write(WAR_URL, page({ url: WAR_URL, title: 'Гарантия и доставка по Кыргызстану | Bestcomp, Бишкек',
+    desc: 'Гарантия 12 месяцев на комплектующие, мониторы, ноутбуки и готовые ПК, на б/у видеокарты — от 1 месяца. Отправка в регионы Кыргызстана курьерской службой. Магазин Bestcomp, Бишкек, ул. Сыдыкова 178.',
+    body, ld: [crumbLd(C), { '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) }] }));
+  urls.push([WAR_URL, 0.7]);
+}
 const KIT_URL = 'rezervnoe-pitanie.html', KIT_CAT = 'Стабилизаторы, ИБП, инверторы';
 // картинка для ссылки в мессенджерах: с ценами, пока они совпадают с нарисованными, иначе вариант без цен
 const KIT_IMG = SITE + (KITS.map(k => k.total).join() === '22760,25180,52210' ? '/rezerv-link.jpg' : '/rezerv-link0.jpg');
@@ -357,14 +408,14 @@ for (const x of items) {
   const SPEC = specRows(x), CMP = compat(x), spS = SPEC.slice(0, 3).map(([n, v]) => n + ': ' + v).join(', ');
   const title = `${shortName(x)} — купить в Бишкеке, цена ${price(x)}`;
   const desc = `${short(x.n, 110)}.${spS ? ' ' + spS + '.' : ''} Цена ${price(x)}. ${x.st ? 'В наличии в магазине' : 'Привезём в магазин за 3–4 часа'} — Bestcomp, Бишкек, ул. Сыдыкова 178.`;
-  const br = brandOf(x.raw);
+  const br = brandOf(x.raw), WR = warranty(x);
   const prod = { '@type': 'Product', name: x.n, sku: 'BC-' + x.s.slice(-6).toUpperCase(), category: x.cat + (x.sub ? ' / ' + x.sub : ''),
     description: `${x.n}. Раздел: ${x.cat}${x.sub ? ' / ' + x.sub : ''}. ${x.st ? 'В наличии в магазине' : 'Под заказ: привезём в магазин за 3–4 часа'}. Bestcomp, Бишкек, ул. Сыдыкова 178.`,
     ...(br ? { brand: { '@type': 'Brand', name: br } } : {}),
     ...(SPEC.length ? { additionalProperty: SPEC.map(([n, v]) => ({ '@type': 'PropertyValue', name: n, value: v })) } : {}),
     ...(x.img ? { image: SITE + '/' + x.img } : {}),
     offers: { '@type': 'Offer', url: SITE + '/' + pUrl(x), priceCurrency: 'KGS', price: x.p, ...(PM(x) ? { priceSpecification: { '@type': 'UnitPriceSpecification', price: x.p, priceCurrency: 'KGS', unitCode: 'MTR', unitText: 'метр' } } : {}), availability: 'https://schema.org/' + (x.st ? 'InStock' : 'BackOrder'),
-      itemCondition: 'https://schema.org/' + (used(x.raw) ? 'UsedCondition' : 'NewCondition'), seller: STORE } };
+      itemCondition: 'https://schema.org/' + (used(x.raw) ? 'UsedCondition' : 'NewCondition'), seller: STORE, ...(WR.m ? { warranty: { '@type': 'WarrantyPromise', durationOfWarranty: { '@type': 'QuantitativeValue', value: WR.m, unitCode: 'MON' } } } : {}) } };
   const body = `<main class="wrap g-main">
   ${crumbs(C)}
   <div class="g-prod${x.img ? ' has-img' : ''}">
@@ -378,6 +429,7 @@ for (const x of items) {
       <ul class="g-facts">
         <li>${x.st ? 'Есть у нас на складе — можно забрать сегодня.' : 'Привезём в магазин в течение 3–4 часов после оформления заказа.'}</li>
         <li>Забрать: Бишкек, ул. Сыдыкова 178 (между Киевской и Токтогула), Пн–Сб 8:00–18:00, обед 13:00–14:00.</li>
+        <li>Гарантия: ${WR.t}. <a href="${WAR_URL}">Гарантия и доставка в регионы</a></li>
         <li>Цена обновлена ${ruDate(AT)}. Цены могут меняться — точную стоимость подтвердим при заказе.</li>
       </ul>
       <p class="g-more">Раздел: <a href="${catUrl(x.c)}">${esc(x.cat)}</a>${x.sub ? ` · <a href="${subUrl(x.c, x.sub)}">${esc(x.sub)}</a>` : ''}</p>
@@ -465,7 +517,7 @@ for (const x of pcs) {
   const C = [['Главная', ''], ['Игровые и офисные ПК', 'builds.html'], [nm, url]];
   const ld = [{ '@type': 'Product', name: nm === x.n ? `${x.n} ${x.cfg || ''}`.trim() : nm, sku: x.sn, brand: { '@type': 'Brand', name: 'Bestcomp' }, ...(img ? { image: img } : {}), description: x.desc || x.cfg || '',
     offers: { '@type': 'Offer', url: SITE + '/' + url, priceCurrency: 'KGS', price: x.p, availability: 'https://schema.org/InStock', ...((x.parts || []).some(p => /б\/у|\bref\b/i.test(p)) ? {} : { itemCondition: 'https://schema.org/NewCondition' }), seller: STORE } }, crumbLd(C)];
-  const pre = `<h1 style="font-family:var(--f-display);font-size:clamp(26px,3.6vw,38px);margin:12px 0 6px">${esc(nm)}</h1>${x.cfg ? `<p class="pc-cfg" style="font-size:18px">${esc(x.cfg)}</p>` : ''}<div class="pcd-price">${money(x.p)}</div>${instLine(x.p, 'готовый ПК ' + nm + ', S/N ' + x.sn)}${img ? `<img src="pc/${encodeURIComponent(x.sn)}.jpg" alt="${esc(nm)}" style="max-width:420px;width:100%;border-radius:16px;margin:12px 0">` : ''}${parts.length ? `<h2>Комплектующие</h2><ul>${parts.map(p => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}`;
+  const pre = `<h1 style="font-family:var(--f-display);font-size:clamp(26px,3.6vw,38px);margin:12px 0 6px">${esc(nm)}</h1>${x.cfg ? `<p class="pc-cfg" style="font-size:18px">${esc(x.cfg)}</p>` : ''}<div class="pcd-price">${money(x.p)}</div>${instLine(x.p, 'готовый ПК ' + nm + ', S/N ' + x.sn)}<p class="g-more" style="margin:6px 0 0">Гарантия: 12 месяцев${parts.some(p => /б\/у/i.test(p) || OLD_GPU.test(p)) ? ', на б/у видеокарты — от 1 месяца' : ''}. <a href="${WAR_URL}">Гарантия и доставка в регионы</a></p>${img ? `<img src="pc/${encodeURIComponent(x.sn)}.jpg" alt="${esc(nm)}" style="max-width:420px;width:100%;border-radius:16px;margin:12px 0">` : ''}${parts.length ? `<h2>Комплектующие</h2><ul>${parts.map(p => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}`;
   let h = pcSrc
     .replace(/<title>.*?<\/title>/, `<base href="/">\n<title>${esc(title)}</title>`)
     .replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${esc(desc)}">\n<link rel="canonical" href="${SITE}/${url}">\n<meta property="og:title" content="${esc(title)}">\n<meta property="og:description" content="${esc(desc)}">\n<meta property="og:url" content="${SITE}/${url}">\n` + ld.map(o => `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', ...o }).replace(/</g, '\\u003c')}</script>`).join('\n'))
