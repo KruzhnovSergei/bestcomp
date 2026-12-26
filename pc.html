@@ -102,7 +102,7 @@ window.BCPCD=(()=>{const box=document.getElementById('pc');
       <h1>${esc(title(x))}</h1>
       ${x.cfg?`<p class="pc-cfg" style="font-size:18px">${esc(x.cfg)}</p>`:''}
       <div class="pcd-price">${money(x.p)}</div>
-      <p class="pcd-inst" style="margin:0;font-size:16px"><a href="/rassrochka.html"><b>Можно в рассрочку</b></a>: Pay,Da! 3–6 мес., Тумар 6 мес., Zero 3–6 мес.</p>
+      <p class="pcd-inst" style="margin:0;font-size:16px"><a href="/rassrochka.html"><b>Можно в рассрочку</b></a>: Pay,Da! 3–6 мес., Тумар 6 мес., Zero 3–6 мес. <a style="white-space:nowrap" target="_blank" rel="noopener" href="https://wa.me/996707198806?text=${encodeURIComponent('Здравствуйте! Хочу купить в рассрочку готовый ПК: '+title(x)+(x.q>1?'':', S/N '+x.sn)+', цена на сайте '+money(x.p)+'. Какой будет платёж в месяц?')}">Узнать платёж у менеджера →</a></p>
       <div class="row" id="buyRow"><a class="btn btn-accent btn-lg" target="_blank" rel="noopener" data-order="${esc(JSON.stringify({items:[{n:(x.n+(x.cfg?' ('+x.cfg+')':'')+(x.q>1?'':', S/N '+x.sn)),p:x.p,q:1}],total:x.p,note:'Готовый ПК '+x.sn}))}" href="${buy(x)}">Купить в WhatsApp</a><a class="btn btn-line btn-lg" href="tel:+996707198806">Позвонить</a></div>
       <ul class="trust">${trust.map(t=>`<li><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${t[1]}</svg>${esc(t[0])}</li>`).join('')}</ul>
       ${x.desc?`<p class="pcd-desc">${esc(x.desc)}</p>`:''}

@@ -304,18 +304,19 @@ const INST = [
   { n: 'Zero', bank: 'Айыл Банк', m: [3, 6], how: 'Оформляется в приложении ZERO, для регистрации нужен паспорт.' }];
 const instMon = m => (m.length > 1 ? m.slice(0, -1).join(', ') + ' или ' : '') + m[m.length - 1] + ' месяцев';
 const instShort = INST.map(b => `${b.n} ${b.m.length > 1 ? b.m[0] + '–' + b.m[b.m.length - 1] : b.m[0]} мес.`).join(', ');
-const instLine = p => p >= INST_MIN ? `<p class="g-more" style="margin:0"><a href="${INST_URL}"><b>Можно в рассрочку</b></a>: ${instShort}</p>` : '';
+// проценты у банков разные, поэтому цену и платёж называет только менеджер (решение владельца 26.12.2026)
+const instLine = (p, n) => p >= INST_MIN ? `<p class="g-more" style="margin:0;line-height:1.6"><a href="${INST_URL}"><b>Можно в рассрочку</b></a>: ${instShort} <a style="white-space:nowrap" target="_blank" rel="noopener" href="${esc('https://wa.me/996707198806?text=' + encodeURIComponent(`Здравствуйте! Хочу купить в рассрочку: ${short(n, 140)}, цена на сайте ${money(p)}. Какой будет платёж в месяц?`))}">Узнать платёж у менеджера →</a></p>` : '';
 {
   const C = [['Главная', ''], ['Рассрочка', INST_URL]], wa = 'https://wa.me/996707198806?text=' + encodeURIComponent('Здравствуйте! Хочу купить в рассрочку: ');
   const faq = [
     ['На какой срок можно взять рассрочку?', INST.map(b => `${b.n} (${b.bank}) — ${instMon(b.m)}`).join('; ') + '.'],
     ['Что можно купить в рассрочку?', 'Готовый компьютер, сборку из конфигуратора, ноутбук, комплектующие и другую технику из каталога.'],
-    ['Сколько платить в месяц?', 'Напишите, какой товар выбрали и на какой срок. До оформления назовём цену в рассрочку и платёж в месяц.'],
+    ['Сколько платить в месяц?', 'У каждого банка и срока свои условия, поэтому цену в рассрочку и платёж считает менеджер. Напишите в WhatsApp +996 707 198 806, какой товар выбрали и на какой срок, — ответим до оформления.'],
     ['Кто одобряет рассрочку?', 'Банк. Он рассматривает заявку и устанавливает лимит. Если один банк отказал, можно попробовать другой.'],
     ['Нужно ли приезжать в магазин?', 'Лимит можно оформить заранее в приложении банка. Купить и забрать товар — в магазине: Бишкек, ул. Сыдыкова 178, Пн–Сб 8:00–18:00, обед 13:00–14:00.']];
   const body = `<main><section class="cat-head" style="background:var(--dark);color:var(--paper);padding:40px 0"><div class="wrap">${crumbs(C)}
     <h1 style="font-family:var(--f-display);font-weight:700;font-size:clamp(28px,4.4vw,48px);line-height:1.1;max-width:900px;margin-top:14px">Компьютеры и техника в рассрочку в Бишкеке</h1>
-    <p class="lead" style="margin:14px 0 0;color:var(--dmuted);max-width:640px">Работаем с тремя банками. Выберите товар и срок, а мы поможем оформить.</p>
+    <p class="lead" style="margin:14px 0 0;color:var(--dmuted);max-width:640px">Работаем с тремя банками. Выберите товар и срок, а менеджер посчитает платёж и поможет оформить.</p>
     <div class="row" style="margin-top:22px;gap:10px;flex-wrap:wrap"><a class="btn btn-accent btn-lg" target="_blank" rel="noopener" href="${wa}">Спросить про рассрочку в WhatsApp</a><a class="btn btn-line btn-lg" href="tel:+996707198806">Позвонить</a></div></div></section>
 <section class="sec"><div class="wrap">
   <div class="sec-head"><h2 class="h2">Банки и сроки</h2></div>
@@ -325,7 +326,7 @@ const instLine = p => p >= INST_MIN ? `<p class="g-more" style="margin:0"><a hre
   <div class="sec-head"><h2 class="h2">Как купить в рассрочку</h2></div>
   <ol class="steps-big">
     <li><b>Выберите товар</b><span><a href="builds.html">Готовый ПК</a>, <a href="configurator.html">своя сборка</a> или любая техника из <a href="catalog.html">каталога</a>.</span></li>
-    <li><b>Напишите нам срок</b><span>Назовём цену в рассрочку и платёж в месяц до оформления.</span></li>
+    <li><b>Напишите менеджеру</b><span>Какой товар и на какой срок. Он назовёт цену в рассрочку и платёж в месяц.</span></li>
     <li><b>Получите одобрение банка</b><span>Заявка подаётся в приложении банка.</span></li>
     <li><b>Заберите покупку</b><span>В магазине на Сыдыкова 178.</span></li>
   </ol>
@@ -372,7 +373,7 @@ for (const x of items) {
       <div class="row" style="gap:8px">${x.st ? STOCK : '<span class="g-order">Под заказ · привезём за 3–4 часа</span>'}${used(x.raw) ? '<span class="g-used">Б/у или уценка</span>' : ''}</div>
       <h1>${esc(x.n)}</h1>
       <div class="pcd-price"${PM(x) ? ' data-pm' : ''}>${money(x.p)}${unit(x) ? ` <small style="font:600 16px var(--f-body)">${unit(x)}</small>` : ''}</div>
-      ${PM(x) ? '' : instLine(x.p)}
+      ${PM(x) ? '' : instLine(x.p, x.n)}
       <div class="row" id="buyRow"><a class="btn btn-accent btn-lg" target="_blank" rel="noopener" data-order="${esc(JSON.stringify({ items: [{ n: x.raw, p: x.p, q: 1, st: x.st ? 1 : 0 }], total: x.p }))}" href="${waBuy(x)}">Заказать в WhatsApp</a><button class="btn btn-dark btn-lg" id="toCart" data-n="${esc(x.raw)}" data-p="${x.p}">В корзину</button><a class="btn btn-line btn-lg" href="tel:+996707198806">Позвонить</a></div>
       <ul class="g-facts">
         <li>${x.st ? 'Есть у нас на складе — можно забрать сегодня.' : 'Привезём в магазин в течение 3–4 часов после оформления заказа.'}</li>
@@ -464,7 +465,7 @@ for (const x of pcs) {
   const C = [['Главная', ''], ['Игровые и офисные ПК', 'builds.html'], [nm, url]];
   const ld = [{ '@type': 'Product', name: nm === x.n ? `${x.n} ${x.cfg || ''}`.trim() : nm, sku: x.sn, brand: { '@type': 'Brand', name: 'Bestcomp' }, ...(img ? { image: img } : {}), description: x.desc || x.cfg || '',
     offers: { '@type': 'Offer', url: SITE + '/' + url, priceCurrency: 'KGS', price: x.p, availability: 'https://schema.org/InStock', ...((x.parts || []).some(p => /б\/у|\bref\b/i.test(p)) ? {} : { itemCondition: 'https://schema.org/NewCondition' }), seller: STORE } }, crumbLd(C)];
-  const pre = `<h1 style="font-family:var(--f-display);font-size:clamp(26px,3.6vw,38px);margin:12px 0 6px">${esc(nm)}</h1>${x.cfg ? `<p class="pc-cfg" style="font-size:18px">${esc(x.cfg)}</p>` : ''}<div class="pcd-price">${money(x.p)}</div>${instLine(x.p)}${img ? `<img src="pc/${encodeURIComponent(x.sn)}.jpg" alt="${esc(nm)}" style="max-width:420px;width:100%;border-radius:16px;margin:12px 0">` : ''}${parts.length ? `<h2>Комплектующие</h2><ul>${parts.map(p => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}`;
+  const pre = `<h1 style="font-family:var(--f-display);font-size:clamp(26px,3.6vw,38px);margin:12px 0 6px">${esc(nm)}</h1>${x.cfg ? `<p class="pc-cfg" style="font-size:18px">${esc(x.cfg)}</p>` : ''}<div class="pcd-price">${money(x.p)}</div>${instLine(x.p, 'готовый ПК ' + nm + ', S/N ' + x.sn)}${img ? `<img src="pc/${encodeURIComponent(x.sn)}.jpg" alt="${esc(nm)}" style="max-width:420px;width:100%;border-radius:16px;margin:12px 0">` : ''}${parts.length ? `<h2>Комплектующие</h2><ul>${parts.map(p => `<li>${esc(p)}</li>`).join('')}</ul>` : ''}`;
   let h = pcSrc
     .replace(/<title>.*?<\/title>/, `<base href="/">\n<title>${esc(title)}</title>`)
     .replace(/<meta name="description" content="[^"]*">/, `<meta name="description" content="${esc(desc)}">\n<link rel="canonical" href="${SITE}/${url}">\n<meta property="og:title" content="${esc(title)}">\n<meta property="og:description" content="${esc(desc)}">\n<meta property="og:url" content="${SITE}/${url}">\n` + ld.map(o => `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', ...o }).replace(/</g, '\\u003c')}</script>`).join('\n'))
