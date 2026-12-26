@@ -114,6 +114,19 @@
 .ai-f textarea{flex:1;min-width:0;min-height:48px;max-height:140px;resize:none;padding:12px 14px;border-radius:12px;border:1.5px solid var(--dline);background:#16191D;color:var(--paper);font:500 16px/1.4 var(--f-body)}
 .ai-f textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
 .ai-f .btn{flex:none;min-height:48px}
+.ai-ph{flex:none;width:48px;height:48px;padding:0;border-radius:12px;border:1.5px solid var(--dline);background:#16191D;color:var(--paper);cursor:pointer;display:grid;place-items:center}
+.ai-ph:hover{border-color:var(--accent)}.ai-ph:disabled{opacity:.5;cursor:default}
+.ai-ph svg{width:22px;height:22px}
+.ai-pv{display:flex;align-items:center;gap:12px;padding:8px;border:1.5px solid var(--dline);border-radius:12px;background:#16191D;color:var(--paper);font-size:14.5px;line-height:1.4}
+.ai-pv[hidden]{display:none}
+.ai-pv img{width:64px;height:64px;object-fit:cover;border-radius:8px;background:#fff;flex:none}
+.ai-pv span{flex:1;min-width:0}
+.ai-pv button{flex:none;width:44px;height:44px;border:0;background:transparent;color:var(--paper);font-size:24px;line-height:1;cursor:pointer}
+.ai-m img.ai-im{display:block;max-width:min(220px,100%);max-height:200px;border-radius:8px;margin:0 0 6px}
+.ai-fn{display:block;font-weight:700;overflow-wrap:anywhere;margin:0 0 4px}
+.ai-pv .ic{width:64px;height:64px;display:grid;place-items:center;font-size:32px;flex:none}.ai-pv [hidden]{display:none}
+.ai.drop{outline:2px dashed var(--accent);outline-offset:4px}
+@media (max-width:430px){.ai-f{flex-wrap:wrap}.ai-f textarea{flex:1 1 calc(100% - 56px);order:0}.ai-ph{order:-1}.ai-f .btn{flex:1 1 100%}}
 .ai-foot{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;justify-content:space-between}
 .ai-foot small{color:var(--dmuted);font-size:13px}
 .ai-foot .lnk{color:var(--paper);padding:0}
@@ -169,7 +182,7 @@
 
 <div class="wrap cfg">
   <section class="ai" id="ai" hidden aria-label="Подбор с помощью ИИ">
-    <div class="ai-h"><span class="ai-badge">ИИ</span><div><b>Подберём компьютер под вашу задачу</b><small>Напишите, для чего он нужен и какой бюджет. Нейросеть соберёт его из наших комплектующих, а конфигуратор проверит совместимость. Можно уточнять: «а подешевле?», «а с белым корпусом?».</small></div></div>
+    <div class="ai-h"><span class="ai-badge">ИИ</span><div><b>Подберём компьютер под вашу задачу</b><small>Напишите, для чего он нужен и какой бюджет. Нейросеть соберёт его из наших комплектующих, а конфигуратор проверит совместимость. Можно уточнять: «а подешевле?», «а с белым корпусом?». Есть готовый список деталей? Пришлите фото, скриншот или файл: PDF, Excel, Word, Блокнот.</small></div></div>
     <div class="ai-log" id="aiLog" aria-live="polite"></div>
     <div class="ai-ex" id="aiEx">
       <button type="button">Для CS2 на 300 fps в Full HD, бюджет 70 000 сом</button>
@@ -178,7 +191,8 @@
       <button type="button">Для монтажа видео, бюджет 150 000 сом</button>
       <button type="button">Ноутбук для учёбы до 45 000 сом</button>
     </div>
-    <form class="ai-f" id="aiF"><textarea id="aiQ" rows="1" maxlength="600" placeholder="Например: для Valorant и учёбы, до 60 000 сом" aria-label="Ваша задача и бюджет"></textarea><button class="btn btn-accent" type="submit" id="aiSend">Подобрать</button></form>
+    <div class="ai-pv" id="aiPv" hidden><img id="aiPi" alt="Ваше фото"><i class="ic" id="aiPk" aria-hidden="true" hidden>📄</i><span id="aiPt"></span><button type="button" id="aiPx" aria-label="Убрать">×</button></div>
+    <form class="ai-f" id="aiF"><button class="ai-ph" id="aiPh" type="button" aria-label="Прикрепить фото или файл" title="Прикрепить фото или файл: PDF, Excel, Word, Блокнот"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5l-8.1 8.1a5 5 0 0 1-7.1-7.1l8.4-8.4a3.3 3.3 0 0 1 4.7 4.7l-8.4 8.4a1.7 1.7 0 0 1-2.4-2.4l7.7-7.7"/></svg></button><input type="file" id="aiFi" accept="image/*" hidden><textarea id="aiQ" rows="1" maxlength="600" placeholder="Например: для Valorant и учёбы, до 60 000 сом" aria-label="Ваша задача и бюджет"></textarea><button class="btn btn-accent" type="submit" id="aiSend">Подобрать</button></form>
     <div class="ai-foot"><small>Подбор ориентировочный: цены и наличие уточним при заказе.</small><button class="lnk" id="aiNew" type="button" hidden>Начать заново</button></div>
   </section>
   <div class="slots" id="slots" aria-live="polite"></div>
@@ -225,7 +239,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script src="hide.js?v=7"></script>
 <script src="config.js?v=2"></script>
-<script src="cfg-lib.js?v=15"></script>
+<script src="cfg-lib.js?v=16"></script>
+<script src="files.js?v=2"></script>
 <script>
 (function(){
   const C=window.CFG, WA='996707198806', PAGE=40;
@@ -374,42 +389,58 @@
     try{if(navigator.share&&matchMedia('(max-width:700px)').matches){await navigator.share({title:'Моя сборка ПК — Bestcomp',url:u});return}await navigator.clipboard.writeText(u);$('shareMsg').hidden=false;setTimeout(()=>$('shareMsg').hidden=true,3000)}catch(e){prompt('Ссылка на сборку:',u)}};
 
   // ---------- ИИ-консультант ----------
-  const AI=(window.SK_CONFIG||{}).ai;let AIC=[],aiBusy=false;
+  const AI=(window.SK_CONFIG||{}).ai;let AIC=[],aiBusy=false,aiPhoto=false,aiPic=null;
   try{AIC=JSON.parse(sessionStorage.getItem('bc_ai')||'[]')}catch(e){AIC=[]}
   function aiSave(){try{sessionStorage.setItem('bc_ai',JSON.stringify(AIC.slice(-20)))}catch(e){}}
   function aiRender(){
-    $('aiLog').innerHTML=AIC.map((m,i)=>m.role==='user'?`<div class="ai-m u">${esc(m.text)}</div>`:
+    $('aiLog').innerHTML=AIC.map((m,i)=>m.role==='user'?`<div class="ai-m u">${m.img&&/^data:image\/jpeg;base64,[\w+/=]+$/.test(m.img)?`<img class="ai-im" src="${m.img}" alt="Фото от вас">`:''}${m.file?`<span class="ai-fn">📄 ${esc(m.file)}</span>`:''}${esc(m.text)}</div>`:
       `<div class="ai-m ${m.role==='err'?'e':'a'}">${esc(m.text)}${m.laptops&&m.laptops.length?`<div class="ai-nb">${m.laptops.map(x=>`<a class="ai-card" href="${esc(x.u)}" target="_blank" rel="noopener">${x.k&&PHOTO[x.k]?`<img src="${esc(PHOTO[x.k])}" alt="" loading="lazy">`:''}<span>${esc(x.n.slice(0,90))}</span><span class="s">${esc(x.spec||'')}</span><b>${money(x.p)}</b><span class="s">${x.st?'в наличии':'под заказ, 3–4 часа'}</span></a>`).join('')}</div>`:''}${m.total?`<div class="ai-b"><span>Сборка</span><b>${money(m.total)}</b><button type="button" data-aiview>Посмотреть сборку</button></div>`:''}</div>`).join('')+
-      (aiBusy?'<div class="ai-m a"><span class="ai-dots" aria-label="Подбираю"><span></span><span></span><span></span></span> Подбираю…</div>':'');
-    $('aiEx').hidden=AIC.length>0;$('aiNew').hidden=!AIC.length;$('aiSend').disabled=aiBusy;
+      (aiBusy?'<div class="ai-m a"><span class="ai-dots" aria-label="Подбираю"><span></span><span></span><span></span></span> '+(aiPhoto?'Читаю список и ищу детали в каталоге…':'Подбираю…')+'</div>':'');
+    $('aiEx').hidden=AIC.length>0;$('aiNew').hidden=!AIC.length;$('aiSend').disabled=$('aiPh').disabled=aiBusy;
     const L=$('aiLog');L.scrollTop=L.scrollHeight;
   }
   function curBuild(){const o={};for(const [id,v] of Object.entries(build))if(v&&v.x.k)o[id]=v.x.k;if(build.ram)o.ram_qty=build.ram.q||1;if(build.fan)o.fan_qty=build.fan.q||1;return o}
   function applyBuild(b){const byK=new Map(ITEMS.filter(x=>x.f&&x.k).map(x=>[x.k,x]));let miss=0;const nb={};
     for(const s of C.SLOTS){const k=b[s.id];if(!k)continue;const x=byK.get(k);if(x&&inSlot(s.id,x))nb[s.id]={x,q:+b[s.id+'_qty']||1};else miss++}
     build=nb;render();return miss}
+  // фото или файл клиента готовит files.js: фото уменьшает, из файла достаёт текст
+  function aiShow(){const p=aiPic;$('aiPv').hidden=!p;if(!p)return;$('aiPi').hidden=!!p.doc;$('aiPk').hidden=!p.doc;if(p.thumb)$('aiPi').src=p.thumb;
+    $('aiPt').textContent=p.wait?`Открываю «${p.name}»…`:p.doc?`${p.name}. ${p.info} Можно добавить подпись, например «до 100 000 сом»`:'Фото готово. Можно добавить подпись, например «сколько будет стоить?»'}
+  let pickN=0;
+  async function aiPick(file){
+    if(!file||aiBusy)return;const n=++pickN;
+    if(BC_FILE.isDoc(file)){aiPic={doc:true,wait:true,name:String(file.name||'Файл').slice(0,80)};aiShow();$('aiSend').disabled=true}
+    try{const p=await BC_FILE.prepare(file);if(n!==pickN)return;aiPic=p;aiShow();$('aiQ').focus({preventScroll:true})}
+    catch(e){if(n!==pickN)return;aiPic=null;aiShow();AIC.push({role:'err',text:e.message});aiRender()}
+    finally{$('aiFi').value='';$('aiSend').disabled=aiBusy}
+  }
+  function aiUnpick(){aiPic=null;pickN++;aiShow();$('aiPi').removeAttribute('src')}
   async function aiSend(text){
-    text=text.trim();if(!text||aiBusy)return;
-    AIC.push({role:'user',text});aiBusy=true;aiRender();aiSave();
+    text=text.trim();const pic=aiPic;if((!text&&!pic)||aiBusy||(pic&&pic.wait))return;const prev=AIC.filter(m=>m.role!=='err');
+    AIC.push({role:'user',text:text||(pic&&pic.doc?'Подберите по списку из файла':'Подберите такие же детали, как на фото'),...(pic?pic.doc?{file:pic.name}:{img:pic.thumb}:{})});aiBusy=true;aiPhoto=!!pic;aiUnpick();aiRender();aiSave();
     const ctl=new AbortController(),tm=setTimeout(()=>ctl.abort(),90000);
     try{
       await ready;
-      const r=await fetch(AI.replace(/\/$/,'')+'/chat',{method:'POST',headers:{'content-type':'application/json'},signal:ctl.signal,
-        body:JSON.stringify({messages:AIC.filter(m=>m.role!=='err').map(m=>({role:m.role,text:m.text,...(m.total?{ex:(m.laptops||[]).map(x=>x.k)}:{})})),build:curBuild(),cid:(()=>{try{let c=localStorage.getItem('bc_cid');if(!c){c=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('bc_cid',c)}return c}catch(e){return ''}})(),ref:(()=>{try{let r=sessionStorage.getItem('bc_ref');if(r===null){r=document.referrer&&!/bestcomp\.kg/.test(document.referrer)?document.referrer:'';sessionStorage.setItem('bc_ref',r)}return r}catch(e){return ''}})(),page:location.pathname})});
+      const r=await fetch(AI.replace(/\/$/,'')+(pic?'/photo':'/chat'),{method:'POST',headers:{'content-type':'application/json'},signal:ctl.signal,
+        body:JSON.stringify({...(pic?{...(pic.text?{doc:{name:pic.name,text:pic.text}}:{images:pic.images}),text}:{}),messages:(pic?prev:AIC.filter(m=>m.role!=='err')).map(m=>({role:m.role,text:m.text,...(m.total?{ex:(m.laptops||[]).map(x=>x.k)}:{})})),build:curBuild(),cid:(()=>{try{let c=localStorage.getItem('bc_cid');if(!c){c=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('bc_cid',c)}return c}catch(e){return ''}})(),ref:(()=>{try{let r=sessionStorage.getItem('bc_ref');if(r===null){r=document.referrer&&!/bestcomp\.kg/.test(document.referrer)?document.referrer:'';sessionStorage.setItem('bc_ref',r)}return r}catch(e){return ''}})(),page:location.pathname})});
       const j=await r.json().catch(()=>({}));
       if(!r.ok||!j.reply)throw new Error(j.error||'Консультант не ответил — попробуйте ещё раз.');
       let note='';if(j.build){const miss=applyBuild(j.build);if(miss)note='\n\n(Часть позиций только что обновилась в каталоге — проверьте сборку ниже.)'}
       const tot=j.build?Object.values(build).reduce((a,v)=>a+v.x.p*(v.q||1),0):0;
-      AIC.push({role:'assistant',text:j.reply+note,total:tot,laptops:[].concat(j.laptops||[],j.items||[]).filter(x=>x&&/^p\/[\w.-]+$/.test(x.u)).slice(0,3)});
-    }catch(e){AIC.push({role:'err',text:e.name==='AbortError'?'Консультант думает слишком долго — попробуйте ещё раз.':String(e.message||e)})}
-    clearTimeout(tm);aiBusy=false;aiRender();aiSave();
+      AIC.push({role:'assistant',text:j.reply+note,total:tot,laptops:[].concat(j.laptops||[],j.items||[]).filter(x=>x&&/^p\/[\w.-]+$/.test(x.u)).slice(0,pic?8:3)});
+    }catch(e){AIC.push({role:'err',text:e.name==='AbortError'?'Консультант думает слишком долго — попробуйте ещё раз.':String(e.message||e)});if(pic){aiPic=pic;aiShow()}}
+    clearTimeout(tm);aiBusy=aiPhoto=false;aiRender();aiSave();
   }
   if(AI){$('ai').hidden=false;aiRender();
     $('aiF').onsubmit=e=>{e.preventDefault();const q=$('aiQ');const t=q.value;q.value='';q.style.height='';aiSend(t)};
     $('aiQ').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('aiF').requestSubmit()}};
     $('aiQ').oninput=e=>{const t=e.target;t.style.height='';t.style.height=Math.min(t.scrollHeight,140)+'px'};
+    if(innerWidth<600)$('aiQ').placeholder='Задача, фото или файл';
+    $('aiFi').accept=BC_FILE.accept;$('aiPh').onclick=()=>$('aiFi').click();$('aiFi').onchange=e=>aiPick(e.target.files[0]);$('aiPx').onclick=()=>{aiUnpick();$('aiQ').focus()};
+    $('aiQ').addEventListener('paste',e=>{const f=[...(e.clipboardData&&e.clipboardData.files||[])][0];if(f&&!e.clipboardData.getData('text/plain')){e.preventDefault();aiPick(f)}});
+    {const A=$('ai'),has=e=>e.dataTransfer&&[...e.dataTransfer.types].includes('Files');A.addEventListener('dragover',e=>{if(has(e)){e.preventDefault();A.classList.add('drop')}});A.addEventListener('dragleave',e=>{if(!A.contains(e.relatedTarget))A.classList.remove('drop')});A.addEventListener('drop',e=>{if(has(e)){e.preventDefault();A.classList.remove('drop');aiPick(e.dataTransfer.files[0])}})}
     $('aiEx').onclick=e=>{const b=e.target.closest('button');if(b)aiSend(b.textContent)};
-    $('aiNew').onclick=()=>{AIC=[];aiSave();aiRender();$('aiQ').focus()};
+    $('aiNew').onclick=()=>{AIC=[];aiUnpick();aiSave();aiRender();$('aiQ').focus()};
     $('aiLog').onclick=e=>{if(e.target.closest('[data-aiview]'))$('slots').scrollIntoView({behavior:'smooth',block:'start'})};
   }
 

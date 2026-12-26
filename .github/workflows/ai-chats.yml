@@ -1,8 +1,13 @@
 name: ИИ-консультант — журнал разговоров
+# Репозиторий публичный: журналы и файлы задач видят все. Поэтому переписка печатается ТОЛЬКО зашифрованной, файлов задача не прикладывает.
+# Запускать так: node ai/chats-get.mjs 24 — программа сама создаёт одноразовый ключ, запускает задачу и расшифровывает ответ.
+run-name: журнал разговоров ${{ inputs.id }}
 on:
   workflow_dispatch:
     inputs:
       hours: { description: 'за сколько часов', default: '24' }
+      pub: { description: 'открытый ключ (создаёт ai/chats-get.mjs)', required: true }
+      id: { description: 'метка запуска', default: '' }
 permissions:
   contents: read
 jobs:
@@ -10,15 +15,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Выгрузить разговоры
+      - name: Выгрузить и зашифровать разговоры
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           HOURS: ${{ inputs.hours }}
+          PUB: ${{ inputs.pub }}
         run: |
           K=$(printf 'bestcomp-log:%s' "$CLOUDFLARE_API_TOKEN" | sha256sum | cut -c1-48)
           echo "::add-mask::$K"
-          curl -s -m 60 -H "x-log-key: $K" "https://bestcomp-ai.bestcomp.workers.dev/chats?hours=${HOURS:-24}" -o chats.json
-          node ai/chats-print.mjs chats.json
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with: { name: chats, path: chats.json, if-no-files-found: ignore }
+          curl -s -m 60 -G --data-urlencode "hours=${HOURS:-24}" -H "x-log-key: $K" "https://bestcomp-ai.bestcomp.workers.dev/chats" -o "$RUNNER_TEMP/chats.json"
+          rc=0; node ai/chats-print.mjs "$RUNNER_TEMP/chats.json" > "$RUNNER_TEMP/out.txt" 2>&1 || rc=$?
+          node ai/seal.mjs "$RUNNER_TEMP/out.txt"
+          rm -f "$RUNNER_TEMP/chats.json" "$RUNNER_TEMP/out.txt"
+          exit $rc

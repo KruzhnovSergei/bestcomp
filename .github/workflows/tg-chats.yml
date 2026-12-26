@@ -1,9 +1,13 @@
 name: 'Telegram: кто нажал Start'
 # Показывает, кто написал боту заявок (нажал Start): имя и chat id — их вписывают в TG_CHATS (ai/wrangler.toml).
 # test=yes — отправить каждому из TG_CHATS тестовое сообщение.
+# Репозиторий публичный, поэтому имена печатаются только зашифрованными. Список: node ai/chats-get.mjs tg
+run-name: Telegram Start ${{ inputs.id }}
 on:
   workflow_dispatch:
     inputs:
+      pub: { description: 'открытый ключ (создаёт ai/chats-get.mjs)', default: '' }
+      id: { description: 'метка запуска', default: '' }
       test: { description: 'отправить тестовое сообщение (yes/no)', default: 'no' }
 permissions:
   contents: read
@@ -15,6 +19,7 @@ jobs:
       - env:
           T: ${{ secrets.TG_BOT_TOKEN }}
           TEST: ${{ inputs.test }}
+          PUB: ${{ inputs.pub }}
         run: |
           if [ -z "$T" ]; then echo "Нет секрета TG_BOT_TOKEN"; exit 1; fi
           echo "Бот:"; curl -s "https://api.telegram.org/bot$T/getMe" | jq -c '.result | {username, first_name}'
@@ -22,7 +27,9 @@ jobs:
           curl -s "https://api.telegram.org/bot$T/getWebhookInfo" | jq -c '.result | {url, pending_update_count}'
           U=$(curl -s "https://api.telegram.org/bot$T/getUpdates?allowed_updates=%5B%22message%22%2C%22my_chat_member%22%5D")
           echo "$U" | jq -c '{ok, n: (.result|length), description}'
-          echo "$U" | jq -r '[.result[] | (.message // .my_chat_member) | select(.chat) | .chat] | unique_by(.id)[] | "\(.id)  \(.first_name // "") \(.last_name // "") @\(.username // "-")"'
+          echo "$U" | jq -r '[.result[] | (.message // .my_chat_member) | select(.chat) | .chat] | unique_by(.id)[] | "\(.id)  \(.first_name // "") \(.last_name // "") @\(.username // "-")"' > "$RUNNER_TEMP/out.txt"
+          if [ -n "$PUB" ]; then node ai/seal.mjs "$RUNNER_TEMP/out.txt"; else echo "Список скрыт (журнал публичный). Посмотреть: node ai/chats-get.mjs tg"; fi
+          rm -f "$RUNNER_TEMP/out.txt"
           if [ "$TEST" = yes ]; then
             C=$(grep -oP '^TG_CHATS\s*=\s*"\K[^"]*' ai/wrangler.toml)
             for id in ${C//,/ }; do curl -s -X POST "https://api.telegram.org/bot$T/sendMessage" -d chat_id=$id --data-urlencode "text=✅ Бот подключён: сюда будут приходить заявки с сайта bestcomp.kg (форма «Заказать онлайн»)" | jq -c '{ok, description}'; done
