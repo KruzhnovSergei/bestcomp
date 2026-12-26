@@ -7,7 +7,8 @@ window.BC_HIDE = [
   'gigabyte gs32q',   // 2026-12-14: монитор, 1 шт с браком
 ];
 // слово ищется целиком: «gs32q» не скроет «gs32qc»
-window.BC_HIDDEN = function (n) { var l = ' ' + String(n || '').toLowerCase().replace(/[^a-zа-яё0-9]+/g, ' ') + ' '; return window.BC_HIDE.some(function (q) { return q.toLowerCase().split(/\s+/).every(function (w) { return l.indexOf(' ' + w + ' ') >= 0; }); }); };
+window.BC_HIDDEN = function (n) { if (/^\s*#(REF|N\/A|VALUE|NAME|DIV|ССЫЛКА|Н\/Д|ЗНАЧ|ИМЯ)/i.test(n || '')) return true;   // ошибка Excel вместо названия
+  var l = ' ' + String(n || '').toLowerCase().replace(/[^a-zа-яё0-9]+/g, ' ') + ' '; return window.BC_HIDE.some(function (q) { return q.toLowerCase().split(/\s+/).every(function (w) { return l.indexOf(' ' + w + ' ') >= 0; }); }); };
 
 /* Кабель в бухтах продаётся метрами: цена в прайсе — за 1 метр (решение владельца 25.12.2026).
    Готовые шнуры и патч-корды сюда не попадают; бухта целиком стоит тысячи сомов — её отсекает цена. */
