@@ -120,26 +120,25 @@ html.nd:is([data-bg=arena],[data-bg=tactic],[data-bg=fantasy],[data-bg=race],[da
 @keyframes pln{from{transform:translate(-110%,9vh) rotate(-7deg)}to{transform:translate(104vw,-3vh) rotate(-7deg)}}
 @media (prefers-reduced-motion:reduce){.decor i,.decor i::before,.decor i::after{animation:none!important}:is([data-bg=race],[data-bg=tactic],[data-bg=space],[data-bg=tanks]) .decor :is(.floor,.g2){display:none!important}[data-bg=tanks] .decor .bgy::before{opacity:0}}
 
-/* ==== Новый год (html[data-ny], включает загрузчик в <head>: см. BC_NY). Рисунки свои, bg/ny-*.svg ==== */
-/* фон «Новый год»: горы, ёлки из дорожек платы, огоньки-светодиоды, снег на земле */
-[data-bg=ny] .decor .bgx{z-index:1;background:linear-gradient(0deg,var(--a3) 10%,#CFE6FF 75%);opacity:.24;-webkit-mask:url(/bg/ny-far.svg?v=1) 50% 100%/cover no-repeat;mask:url(/bg/ny-far.svg?v=1) 50% 100%/cover no-repeat}
-[data-bg=ny] .decor::before{content:"";position:absolute;inset:0;z-index:2;background:linear-gradient(0deg,var(--ok) 5%,var(--a2) 75%);opacity:.62;-webkit-mask:url(/bg/ny-near.svg?v=1) 50% 100%/cover no-repeat;mask:url(/bg/ny-near.svg?v=1) 50% 100%/cover no-repeat}
-[data-bg=ny] .decor .bgy{display:block;z-index:3;background:url(/bg/ny-lit.svg?v=1) 50% 100%/cover no-repeat}
-[data-bg=ny] .decor .bgy::before,[data-bg=ny] .decor .bgy::after{content:"";position:absolute;inset:0;background:url(/bg/ny-led1.svg?v=1) 50% 100%/cover no-repeat;animation:nytw 5s ease-in-out infinite alternate}
-[data-bg=ny] .decor .bgy::after{background-image:url(/bg/ny-led2.svg?v=1);animation-direction:alternate-reverse}
-[data-bg=ny] .decor::after{content:"";position:absolute;inset:0;z-index:5;background:radial-gradient(44% 80% at 29% 58%,var(--bg) 62%,transparent);opacity:.84}
-html.nd[data-bg=ny] .decor::after{background:linear-gradient(90deg,transparent 3%,var(--bg) 19%,var(--bg) 81%,transparent 97%);opacity:.72}
-@media(max-width:1180px){html[data-bg=ny] .decor::after{background:var(--bg);opacity:.42}}
-@media(max-width:760px){html[data-bg=ny] .decor::after{background:var(--bg);opacity:.7}html[data-ny]::before{display:none}[data-bg=ny] .decor .bgy::before,[data-bg=ny] .decor .bgy::after{animation:none;opacity:.75}}
+/* ==== Новый год (html[data-ny], включает загрузчик в <head>: см. BC_NY). Сцена — свой 3D-рендер (build/ny-scene), живой снег и огни — ny.js ==== */
+[data-bg=ny] .decor :is(.g1,.g2){display:none}
+[data-bg=ny] .decor .bgx{z-index:1;opacity:1;background:#0b1020 url(/bg/ny-d.webp?v=1) 50% 100%/cover no-repeat;-webkit-mask:none;mask:none}
+@media(max-aspect-ratio:8/10){[data-bg=ny] .decor .bgx{background-image:url(/bg/ny-m.webp?v=1)}}
+[data-bg=ny] .decor::after{content:"";position:absolute;inset:0;z-index:3;background:radial-gradient(48% 82% at 30% 62%,var(--bg) 58%,transparent);opacity:.7}
+html.nd[data-bg=ny] .decor::after{background:linear-gradient(90deg,transparent 2%,var(--bg) 18%,var(--bg) 82%,transparent 98%);opacity:.6}
+@media(max-width:1180px){html[data-bg=ny][data-ny] .decor::after{background:var(--bg);opacity:.46}}
+@media(max-width:760px){html[data-bg=ny][data-ny] .decor::after{background:var(--bg);opacity:.6}}
+html[data-bg=ny]:is([data-theme=light],[data-theme=sand])[data-ny] .decor::after{background:var(--bg);opacity:.8}
+html[data-bg=ny][data-ny][data-theme]{--bar:color-mix(in srgb,var(--bg) 82%,transparent)}
+html[data-bg=ny][data-ny]:not([data-theme=light]):not([data-theme=sand]){--dim:var(--muted)}
+html[data-bg=ny][data-ny]:not([data-theme=light]):not([data-theme=sand]) :is(.hero-l label,.hero-l .mono,.s a,.hero-l>p,.hero-l>h1,.s>h2,.h2,.cat-head h1,.sec>.wrap>p,.crumbs){text-shadow:0 0 14px var(--bg),0 1px 3px var(--bg)}
+.decor .ny-cv{position:absolute;inset:0;width:100%;height:100%;z-index:4}
+.ny-fr{position:fixed;inset:0;width:100%;height:100%;z-index:55;pointer-events:none;opacity:.75}
+html[data-ny]:is([data-theme=light],[data-theme=sand]) :is(.ny-cv,.ny-fr){filter:drop-shadow(0 0 1px rgba(40,80,130,.9))}
 @keyframes nytw{from{opacity:1}to{opacity:.3}}
-/* снег: две плитки 900×720, сдвиг ровно на плитку — шва нет; лежит позади текста и карточек */
-html[data-ny]::before,html[data-ny]::after{content:"";position:fixed;z-index:-1;inset:-760px -8% -40px -8%;rotate:7deg;pointer-events:none;background:url(/bg/ny-snow1.svg?v=1);opacity:.55;will-change:transform;animation:nysn 46s linear infinite}
-html[data-ny]::after{background-image:url(/bg/ny-snow2.svg?v=1);opacity:.7;animation-duration:27s}
-@keyframes nysn{to{transform:translate3d(0,720px,0)}}
-html[data-ny]:is([data-theme=light],[data-theme=sand])::before,html[data-ny]:is([data-theme=light],[data-theme=sand])::after{filter:brightness(.72) sepia(1) hue-rotate(175deg) saturate(1.6)}
 /* гирлянда над шапкой */
 html[data-ny] header.top::before,html[data-ny] header.top::after{content:"";position:absolute;left:0;right:0;top:0;height:40px;background:url(/bg/ny-gar1.svg?v=1) 50% 0 repeat-x;pointer-events:none;z-index:1}
-html[data-ny] header.top::after{background-image:url(/bg/ny-gar2.svg?v=1);animation:nytw 2.6s ease-in-out infinite alternate}
+html[data-ny] header.top::after{background-image:url(/bg/ny-gar2.svg?v=1);animation:nytw 1.7s ease-in-out infinite alternate}
 html[data-ny] header.top>.wrap{padding-top:36px}
 /* колпак на логотипе, снег на окне со сборкой */
 html[data-ny] .logo i{position:relative}
@@ -148,4 +147,3 @@ html[data-ny] .hero-r::before{content:"";position:absolute;z-index:2;left:-3px;r
 .ny-cd{display:none}
 html[data-ny] .ny-cd{display:inline-flex;align-self:flex-start;align-items:center;gap:10px;margin:0;padding:8px 14px;border:1.5px solid var(--a2);border-radius:var(--r);background:var(--panel);font:700 15px var(--body)}
 .ny-cd b{color:var(--a2);font-size:17px}.ny-cd svg{width:18px;height:18px;flex:none;stroke:var(--a2);fill:none;stroke-width:2;stroke-linecap:round}
-@media (prefers-reduced-motion:reduce){html[data-ny]::before,html[data-ny]::after,html[data-ny] header.top::after{animation:none!important}[data-bg=ny] .decor .bgy::before,[data-bg=ny] .decor .bgy::after{opacity:.8}}
