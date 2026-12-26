@@ -556,10 +556,6 @@ async function consult1(env, cat, messages, build) {
   if (skipU.includes('gpu')) hist[hist.length - 1].parts[0].text += `\n[Видеокарта${ownGpu ? ' ' + ownGpu.n : ''} у клиента своя: в сборку и в сумму она не входит, не ищи и не предлагай её; подбери остальной компьютер под неё в бюджет клиента и скажи об этом в ответе]`;
   const monW = [...userMsgs].reverse().map(monWish).find(x => x !== null), wantMon = monW === undefined ? !!(build && build.mon) : monW === true; // о мониторе не говорили, а в текущей сборке он есть — не теряем его
   const fullSet = userMsgs.reduce((w, t) => /\n\([^)]*мышь\)$/.test(t) ? true : /только\s+(системн|пк|сам)|без\s+(клав|мыш)/i.test(t) ? false : w, false), spec = specWish(userMsgs); let specNoted = false, lastAuto = '', repeats = 0;
-  // клиент второй раз прислал тот же запрос, не ответив на уточняющий вопрос, — больше не переспрашиваем (было 26.12: «ноутбук, бюджет 80 000 сом» дважды — дважды вопрос «для чего?»)
-  const repeatAsk = (() => { const m = messages, n = m.length, norm = t => String(t || '').toLowerCase().replace(/\s+/g, ' ').trim();
-    return n >= 3 && m[n - 1].role !== 'assistant' && m[n - 2].role === 'assistant' && m[n - 3].role !== 'assistant' && norm(m[n - 1].text) === norm(m[n - 3].text) && /\?/.test(String(m[n - 2].text || '')) && !m[n - 2].build; })();
-  if (repeatAsk) hist[hist.length - 1].parts[0].text += '\n[Клиент повторил тот же запрос, не ответив на твой вопрос, — не спрашивай снова: сразу подбери инструментами вариант по умолчанию (ноутбук — для учёбы, офиса и повседневных задач: find_laptops с purpose study, затем show_laptops; компьютер — универсальный игровой) и в конце одной фразой предложи уточнить задачу]';
   if (fullSet) hist[hist.length - 1].parts[0].text += `\n[Клиент просит полный комплект: системный блок${wantMon ? ' + монитор' : ''} + клавиатура + мышь — всё вместе в его бюджет]`;
   else if (wantMon && !userMsgs.some(t => MONRE.test(t.replace(/\n\([^)]*\)$/, '')))) hist[hist.length - 1].parts[0].text += '\n[Клиент подтвердил, что монитор нужен — он входит в бюджет]';
   // «могу добавить 20к» — это прибавка, а не новый бюджет
@@ -570,6 +566,10 @@ async function consult1(env, cat, messages, build) {
     if (!b) for (const m of t.matchAll(/(?:^|[^а-яё])(?:до|за|бюджет[а-яё]*|около|примерно|максимум|в\s+пределах)\s*(\d{2,3})(?![\d.,]|\s*(?:fps|фпс|кадр|гц|hz|вт|w\b|ватт|гб|gb|тб|tb|мм|см|дюйм|"|%|к|тыс|сом|мгц|mhz|ядер|поток|лет|год|дн|час|мин|шт|порт|м\b|метр))/gi)) { const v = +m[1] * 1000; if (v >= 15000 && v <= 999000) b = v; }
     return b; };
   const lastU = userMsgs[userMsgs.length - 1] || '', askB = budgetOf(lastU);
+  // клиент второй раз прислал тот же запрос, не ответив на уточняющий вопрос, — больше не переспрашиваем (было 26.12: «ноутбук, бюджет 80 000 сом» дважды — дважды вопрос «для чего?»)
+  const repeatAsk = (() => { const m = messages, n = m.length, norm = t => String(t || '').toLowerCase().replace(/\s+/g, ' ').trim();
+    return n >= 3 && m[n - 1].role !== 'assistant' && m[n - 2].role === 'assistant' && m[n - 3].role !== 'assistant' && norm(m[n - 1].text) === norm(m[n - 3].text) && /\?/.test(String(m[n - 2].text || '')) && !m[n - 2].build; })() && askB > 0; // с бюджетом — иначе переспросить его разумно
+  if (repeatAsk) hist[hist.length - 1].parts[0].text += '\n[Клиент повторил тот же запрос, не ответив на твой вопрос, — не спрашивай снова: сразу подбери инструментами вариант по умолчанию (ноутбук — для учёбы, офиса и повседневных задач: find_laptops с purpose study, затем show_laptops; компьютер — универсальный игровой) и в конце одной фразой предложи уточнить задачу]';
   // бюджет, названный раньше в разговоре (клиент написал «GeForce 5070» после «бюджет 71 000») — только если сейчас бюджет не передан
   const prevB = (() => { for (let i = userMsgs.length - 1; i >= 0; i--) { const b = budgetOf(userMsgs[i]); if (b) return b; } return 0; })();
   const sumsOf = t0 => { const t = noPlus(t0), o = []; for (const m of t.matchAll(/(\d{1,3}(?:[\s\u00a0]\d{3})+|\d{2,7})\s*(к(?![а-яё])|тыс|минг|миң)?/gi)) { let v = +m[1].replace(/\D/g, ''); if (m[2] && v < 1000) v *= 1000; if (v >= 15000 && v <= 2000000) o.push(v); } return o; };
