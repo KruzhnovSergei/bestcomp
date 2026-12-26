@@ -433,6 +433,7 @@
     $('aiF').onsubmit=e=>{e.preventDefault();const q=$('aiQ');const t=q.value;q.value='';q.style.height='';aiSend(t)};
     $('aiQ').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('aiF').requestSubmit()}};
     $('aiQ').oninput=e=>{const t=e.target;t.style.height='';t.style.height=Math.min(t.scrollHeight,140)+'px'};
+    if(innerWidth<600)$('aiQ').placeholder='Задача, бюджет или фото';
     $('aiPh').onclick=()=>$('aiFi').click();$('aiFi').onchange=e=>aiPick(e.target.files[0]);$('aiPx').onclick=()=>{aiUnpick();$('aiQ').focus()};
     $('aiQ').addEventListener('paste',e=>{const f=[...(e.clipboardData&&e.clipboardData.files||[])].find(x=>/^image\//.test(x.type));if(f){e.preventDefault();aiPick(f)}});
     {const A=$('ai'),has=e=>e.dataTransfer&&[...e.dataTransfer.types].includes('Files');A.addEventListener('dragover',e=>{if(has(e)){e.preventDefault();A.classList.add('drop')}});A.addEventListener('dragleave',e=>{if(!A.contains(e.relatedTarget))A.classList.remove('drop')});A.addEventListener('drop',e=>{if(has(e)){e.preventDefault();A.classList.remove('drop');aiPick([...e.dataTransfer.files].find(x=>/^image\//.test(x.type)))}})}

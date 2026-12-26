@@ -50,14 +50,15 @@ export async function readPhoto(env, image) {
 // единицы и слова по-русски → как в прайсе: «1000 ГБ» → 1000GB, «ссд 500» → SSD 500GB
 const RU = (slot, n) => { let t = String(n).replace(/(\d)\s*гб(?![а-яё])/gi, '$1GB').replace(/(\d)\s*тб(?![а-яё])/gi, '$1TB').replace(/(\d)\s*мгц/gi, '$1MHz').replace(/(\d)\s*гц/gi, '$1Hz').replace(/(\d)\s*(вт|ватт)(?![а-яё])/gi, '$1W').replace(/ссд/gi, 'SSD').replace(/райзен/gi, 'Ryzen');
   if (slot === 'ssd' && !/ssd|hdd/i.test(t)) t = 'SSD ' + t; if (slot === 'ssd' && !/\d\s*(gb|tb)/i.test(t)) t = t.replace(/(^|\s)(120|128|240|250|256|480|500|512|960|1000|1024|2000)(?=\s|$)/, '$1$2GB');
-  if (slot === 'psu' && !/\dw/i.test(t)) t = t.replace(/(^|\s)([3-9]\d0|1[0-6]\d0)(?=\s|$)/, '$1$2W'); return t; };
+  if (slot === 'psu' && !/\dw/i.test(t)) { const m = t.match(/(?:^|[\sa-z-])([3-9][05]0|1[0-6][05]0)(?=[a-z]?(\s|$))/i); if (m) t += ` ${m[1]}W`; } return t; };
 const COLOR = [['white', /(^|[^a-zа-яё])(white|wh|wht|бел[а-яё]*)(?![a-zа-яё])/i], ['black', /(^|[^a-zа-яё])(black|bk|blk|ч[её]рн[а-яё]*)(?![a-zа-яё])/i]];
 const colorOf = t => { const c = COLOR.filter(([, re]) => re.test(t)).map(([k]) => k); return c.length === 1 ? c[0] : ''; };
 const CYR = { а: 'a', в: 'b', с: 'c', е: 'e', н: 'h', к: 'k', м: 'm', о: 'o', р: 'p', т: 't', х: 'x', у: 'y' };
 // слова названия; «AG 620» и «AG620», «245 KF» и «245KF» — одно и то же
 export function toks(n) {
   const w = String(n).toLowerCase().replace(/[а-яё]*\d[a-zа-яё\d]*/g, s => s.replace(/[авсенкмортху]/g, c => CYR[c])).replace(/[®™©]/g, ' ').split(/[^a-zа-яё0-9]+/i).filter(Boolean), out = new Set();
-  w.forEach((t, i) => { if (t.length > 1) out.add(t); const nx = w[i + 1]; if (nx && ((/^[a-z]{1,4}$/.test(t) && !/^(gb|tb|lga|ddr|usb|atx|rtx|gtx|rx|am|pc|no|to|x|cl|tdp|plus|gold|rgb|argb|type|gen|ver|pro|max|fan|up|of|dp|bit|cpu|ram|ssd|hdd|nvme|sata|pcie)$/.test(t) && /^\d/.test(nx) && !(SPEC.test(nx) && /[a-z]/.test(nx))) || (/^\d{3,5}$/.test(t) && /^[a-z]{1,3}$/.test(nx) && !SPEC.test(t + nx) && !/^(to|no|pc|in)$/.test(nx)))) out.add(t + nx); });
+  let skip = -1;
+  w.forEach((t, i) => { const nx = w[i + 1]; if (nx && ((/^[a-z]{1,4}$/.test(t) && !/^(gb|tb|lga|ddr|usb|atx|rtx|gtx|rx|am|pc|no|to|x|cl|tdp|plus|gold|rgb|argb|type|gen|ver|pro|max|fan|up|of|dp|bit|cpu|ram|ssd|hdd|nvme|sata|pcie)$/.test(t) && /^\d/.test(nx) && !(SPEC.test(nx) && /[a-z]/.test(nx))) || (/^\d{3,5}$/.test(t) && /^[a-z]{1,3}$/.test(nx) && !SPEC.test(t + nx) && !/^(to|no|pc|in)$/.test(nx)) || (/^[a-z]{1,2}\d{3}[a-z]?$/.test(t) && /^[a-z]$/.test(nx)))) { out.add(t + nx); skip = i + 1; } else if (t.length > 1 && i !== skip) out.add(t); });
   return out;
 }
 const SPEC = /^(\d+([x]\d+)*(gb|tb|mb|mm|w|mhz|ghz|hz|v|a|pin|rpm|bit|mbps|hp|in|ms)?|\d+x\w*|ddr\d\w*|gddr\w+|usb\w*|lga\w*|am\d|pcie\w*|sata\w*|atx\w*|\d+(cores?|threads?|fans?)|m2|nvme\w*|80plus|rtx\w*|gtx\w*|rx\d\w*|ryzen\w*|core\w*|ultra\w*|[abhxzqw]\d{3}[a-z]?|fhd|qhd|uhd|hdmi\w*|\d?dp\w*)$/;
@@ -96,6 +97,7 @@ function compare(slot, q, x, text, qty) {
   }
   return { fit: true, eq: true };
 }
+const ver = t => (String(t).toLowerCase().match(/(?:^|[\s-])v\s?([2-9])(?![\d.])/) || [])[1] || ''; const sameVer = (a, b) => !ver(a) || !ver(b) || ver(a) === ver(b); // CC560 V2 и V3 — разные товары
 const EQ_SIM = { cpu: 0, gpu: 0.3, ram: 0.35 };
 // позиция с фото → { same: товар | null, alts: [замены] }
 export function findPart(cat, it) {
@@ -104,10 +106,10 @@ export function findPart(cat, it) {
   const txt = RU(slot, it.name);
   let q = C.parse({ n: txt, cat: SLOT[slot].cat }); if (q && q.slot !== (slot === 'ssd' || slot === 'hdd' ? 'disk' : slot)) q = null;
   const R = rank(list, txt).filter(r => used || !r.x.f.used).map(r => ({ ...r, ...compare(slot, q, r.x, txt, it.qty) }));
-  const need = EQ_SIM[slot] != null ? EQ_SIM[slot] : 0.6;
-  const eq = R.filter(r => r.eq && !r.clash && r.sim >= need && (['cpu', 'gpu', 'ram'].includes(slot) || r.model)), one = eq[0] || null;
+  const br = brandOf(txt), need = EQ_SIM[slot] != null ? EQ_SIM[slot] : 0.6;
+  const eq = R.filter(r => r.eq && !r.clash && r.sim >= need && (['cpu', 'gpu', 'ram'].includes(slot) || r.model || (r.sim >= 0.75 && !!br)) && sameVer(txt, r.x.n)), one = eq[0] || null;
   // замена: сначала тот же производитель и близкое название; у видеокарт — тот же чип, потом близкая мощность; у процессоров — соседняя модель
-  const br = brandOf(txt), model = !!br || [...toks(txt)].some(isModel), hard = ['cpu', 'gpu', 'ram', 'ssd', 'hdd', 'psu', 'mon'].includes(slot);
+  const model = !!br || [...toks(txt)].some(isModel), hard = ['cpu', 'gpu', 'ram', 'ssd', 'hdd', 'psu', 'mon'].includes(slot);
   const pts = r => slot === 'gpu' ? (r.chip ? 100 : 50 - 20 * Math.abs((q.tier || 0) - (r.x.f.tier || 0))) - r.x.p / 1e5 : slot === 'cpu' ? -Math.abs((q.md && +q.md.num || 0) - (r.x.f.md && +r.x.f.md.num || 0)) / 1000 - r.x.p / 1e7 : r.sim + (br && brandOf(r.x.n) === br ? 0.3 : 0) + (q && q.cert && q.cert === r.x.f.cert ? 0.15 : 0);
   const alts = (hard ? q : (q && (model || slot === 'mb')) || R.some(r => r.model)) ? R.filter(r => r.fit && r !== one).sort((a, b) => pts(b) - pts(a)).slice(0, 24) : [];
   return { same: one && one.x, alts: alts.map(r => r.x), model: model || slot === 'cpu' || slot === 'gpu' };
