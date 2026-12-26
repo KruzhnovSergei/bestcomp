@@ -636,8 +636,10 @@ async function consult1(env, cat, messages, build) {
   const alienItems = res => { const own = new Set((res.items || []).flatMap(x => toksOf(x.n))), said = new Set(toksOf(res.reply)), out = [];
     for (const [k, n] of offered) if (!(res.items || []).some(x => x.k === k)) for (const t of toksOf(n)) if (said.has(t) && !own.has(t)) out.push(t.toUpperCase());
     return [...new Set(out)]; };
+  // фраза про вариант с новой видеокартой — не про показанную сборку: из проверки «не называй б/у карту новой» её убираем
+  const noOffer = t => !newOffer ? t : String(t || '').split(/(?<=[.!?])\s+/).filter(q => !q.replace(/(\d)[\s\u00a0\u202f](?=\d{3}(?!\d))/g, '$1').includes(String(newOffer.total))).join(' ');
   // вариант с новой видеокартой модель могла не упомянуть — дописываем сами
-  const addOffer = res => { if (!newOffer || kyrgyz || !res || !res.build || res.build.gpu !== newOffer.from || String(res.reply || '').replace(/\D/g, ' ').replace(/ /g, '').includes(String(newOffer.total))) return res;
+  const addOffer = res => { if (!newOffer || kyrgyz || !res || !res.build || res.build.gpu !== newOffer.from || noOffer(res.reply) !== res.reply) return res;
     log.push('дописано: вариант с новой видеокартой'); return { ...res, reply: `${String(res.reply || '').trim()} ${newOffer.line}` }; };
   const tidyItems = res => addOffer(tidyItems0(res));
   const tidyItems0 = res => { const al = alienItems(res); if (!al.length) return res;
@@ -959,7 +961,7 @@ async function consult1(env, cat, messages, build) {
               results.push({ result: { name, id: p.call.id, text: `Клиент просил ${miss.join('; ')}. В каталоге есть подходящее: ${fix.join('; ')}. Вызови propose_build ещё раз с этой заменой и исправленным reply; если не помещается в бюджет — оставь как было и прямо скажи клиенту об отличии.` } }); continue; }
           }
           if (miss.length && !miss.every(m => m.match(/\d+/g).every(n => res.reply.includes(n)))) res.reply = tellMiss(res.reply, miss);
-          const alien = alienItems(res), rIssue = alien.length ? `в тексте названы товары, которых клиент рядом не видит (${alien.join(', ')}). Рядом со сборкой: ${(res.items || []).map(x => `«${x.n.slice(0, 60)}» — ${money(x.p)}`).join('; ') || 'товаров нет'}; передай extra_keys=${JSON.stringify((res.items || []).map(x => x.k))} и называй только эти модели` : replyIssues(res.reply, { total: v.total, extra: (res.items || []).reduce((s2, x) => s2 + x.p, 0), b: v.b, budgets: [askB, prevB, +args.budget || 0, capB, gpuCap], cap: kyrgyz ? 0 : capB, gpuCap, cat, seen: seen + '\n' + userMsgs.join('\n'), client: userMsgs.join('\n'), gpuKnown: cat.gpuKnown || (cat.gpuKnown = new Set((cat.bySlot.gpu || []).flatMap(x => [...gpuModels(x.n)]))) });
+          const alien = alienItems(res), rIssue = alien.length ? `в тексте названы товары, которых клиент рядом не видит (${alien.join(', ')}). Рядом со сборкой: ${(res.items || []).map(x => `«${x.n.slice(0, 60)}» — ${money(x.p)}`).join('; ') || 'товаров нет'}; передай extra_keys=${JSON.stringify((res.items || []).map(x => x.k))} и называй только эти модели` : replyIssues(noOffer(res.reply), { total: v.total, extra: (res.items || []).reduce((s2, x) => s2 + x.p, 0), b: v.b, budgets: [askB, prevB, +args.budget || 0, capB, gpuCap], cap: kyrgyz ? 0 : capB, gpuCap, cat, seen: seen + '\n' + userMsgs.join('\n'), client: userMsgs.join('\n'), gpuKnown: cat.gpuKnown || (cat.gpuKnown = new Set((cat.bySlot.gpu || []).flatMap(x => [...gpuModels(x.n)]))) });
           // корпус заменила программа — текст модели мог описывать старый корпус: один раз просим переписать ответ
           if (caseSwap && !caseNoted) {
             const airOver = airCap && capB && v.total > capB;
@@ -973,7 +975,7 @@ async function consult1(env, cat, messages, build) {
           }
           if (rIssue && airCap && /больше бюджета клиента|сумма|корпус/i.test(rIssue)) res.reply = airText(res, v);
           else if (rIssue && /больше бюджета клиента/.test(rIssue)) { const all = v.total + (res.items || []).reduce((s2, x) => s2 + x.p, 0); res.reply += ` Обратите внимание: ${res.items ? 'всё вместе' : 'сборка'} стоит ${money(all)} — это на ${money(all - capB)} больше вашего бюджета.`; }
-          if (v.b.gpu && v.b.gpu.f.oldGpu) res.reply = res.reply.replace(/(^|[^а-яё])нов(?:ая|ую|ой|ые|ых)\s+(?=(?:видеокарт[а-яё]*\s+)?(?:nvidia\s+)?(?:geforce|rtx|gtx|radeon|rx)\b)/gi, '$1');
+          if (v.b.gpu && v.b.gpu.f.oldGpu && noOffer(res.reply) === res.reply) res.reply = res.reply.replace(/(^|[^а-яё])нов(?:ая|ую|ой|ые|ых)\s+(?=(?:видеокарт[а-яё]*\s+)?(?:nvidia\s+)?(?:geforce|rtx|gtx|radeon|rx)\b)/gi, '$1');
           if (!v.warns.length || warned) return tidyItems(res);
           warned = true; fallback = res; // один раз даём модели шанс убрать предупреждения
           text = 'Сборка совместима и в бюджете, но есть предупреждения:\n- ' + v.warns.join('\n- ') + '\nЕсли можешь устранить их в рамках бюджета — предложи исправленную сборку через propose_build. Если нет — вызови propose_build с той же сборкой ещё раз (в reply можно упомянуть предупреждение).';
