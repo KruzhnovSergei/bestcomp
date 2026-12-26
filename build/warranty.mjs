@@ -5,7 +5,7 @@
 // Срок приходит сам: «Склад и касса» берёт его из колонки «Гарантия» при загрузке прайса (или из карточки своего товара) и кладёт в каталог — поле w:
 //   месяцы; отрицательное — дни (меньше месяца); 0 — колонка есть, а срок не указан; нет поля — в прайсе гарантии нет или он загружен до 26.12.2026.
 // Если поставщик даёт 24 или 36 месяцев, показываем полный срок (решение владельца 26.12.2026).
-// build/warranty.json — сроки из прайсов от 22–25.12.2026 (срок → ключи товаров), работает, пока прайс не загрузили заново.
+// build/warranty.json — сроки из 11 прайсов от 04–25.12.2026 (срок → ключи товаров), работает, пока прайс не загрузили заново.
 import fs from 'node:fs'; import path from 'node:path'; import { ROOT, clean, h6, used } from './lib.mjs';
 const EX = new Map(); for (const [w, ks] of Object.entries(JSON.parse(fs.readFileSync(path.join(ROOT, 'build', 'warranty.json'), 'utf8')))) for (const k of ks.split(' ')) EX.set(k, +w);
 const key = s => clean(s).toLowerCase().replace(/[^a-zа-яё0-9]+/g, ' ').trim();
@@ -20,7 +20,7 @@ export function warranty(x) {
   const n = String(x.raw || x.n), c = x.code || '', ask = { m: 0, t: 'срок подскажет менеджер' };
   const gpu = /^gpu\.(nv|amd|arc)/.test(c), ex = EX.get(h6(key(n))), w = typeof x.w === 'number' ? x.w : ex === undefined ? null : ex;
   if (typeof x.w === 'number' && w > 0 && x.st && !(gpu && used(n))) return { m: w, t: mon(w) };   // свой товар: срок из карточки
-  if (used(n)) return gpu ? { m: 0, t: 'от 1 месяца, проверяем перед продажей' } : ask;
+  if (used(n)) return gpu ? { m: 0, t: 'от 1 месяца, проверяем перед продажей' } : w > 0 ? { m: w, t: mon(w) } : ask;
   const inName = n.match(/\((?:гарантия\s*)?(\d{1,2})\s*(мес|год|лет)[а-я]*\.?\s*\)/i);
   if (w !== null && !(w === 0 && inName)) {
     if (gpu && OLD_GPU.test(n) && w < 12) return { m: 0, t: 'от 1 месяца, точный срок подскажет менеджер' };
