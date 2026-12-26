@@ -117,7 +117,7 @@ export function findPart(cat, it) {
   let q = C.parse({ n: txt, cat: SLOT[slot].cat }); if (q && q.slot !== (slot === 'ssd' || slot === 'hdd' ? 'disk' : slot)) q = null;
   const R = rank(list, txt).filter(r => used || !r.x.f.used).map(r => ({ ...r, ...compare(slot, q, r.x, txt, it.qty) }));
   const br = brandOf(txt), need = EQ_SIM[slot] != null ? EQ_SIM[slot] : 0.6;
-  const eq = R.filter(r => r.eq && !r.clash && r.sim >= need && (['cpu', 'gpu', 'ram'].includes(slot) || r.model || (r.sim >= 0.75 && !!br)) && sameVer(txt, r.x.n)), one = eq[0] || null;
+  const eq = R.filter(r => r.eq && !r.clash && r.sim >= need && (['cpu', 'gpu', 'ram'].includes(slot) || r.model || (r.sim >= 0.75 && !!br)) && (!br || !brandOf(r.x.n) || brandOf(r.x.n) === br) && sameVer(txt, r.x.n)), one = eq[0] || null;
   // замена: сначала тот же производитель и близкое название; у видеокарт — тот же чип, потом близкая мощность; у процессоров — соседняя модель
   const model = !!br || [...toks(txt)].some(isModel), hard = ['cpu', 'gpu', 'ram', 'ssd', 'hdd', 'psu', 'mon'].includes(slot);
   const pts = r => slot === 'gpu' ? (r.chip ? 100 : 50 - 20 * Math.abs((q.tier || 0) - (r.x.f.tier || 0))) - r.x.p / 1e5 : slot === 'cpu' ? -Math.abs((q.md && +q.md.num || 0) - (r.x.f.md && +r.x.f.md.num || 0)) / 1000 - r.x.p / 1e7 : r.sim + (br && brandOf(r.x.n) === br ? 0.3 : 0) + (q && q.cert && q.cert === r.x.f.cert ? 0.15 : 0);
