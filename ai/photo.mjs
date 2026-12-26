@@ -137,8 +137,8 @@ export function matchPhoto(cat, seen, cur) {
   // остальные товары (мышь, клавиатура, ноутбук) — карточками
   const cards = [], miss = [];
   for (const it of extra) {
-    const pool = it.slot === 'laptop' ? (cat.nb && cat.nb.items || []) : (cat.ex && cat.ex.items || []), top = pool.length ? rank(pool, it.name)[0] : null;
-    if (top && top.model && !top.clash && top.sim >= 0.5) { if (!cards.some(c => c.x === top.x)) cards.push({ it, x: top.x }); } else miss.push(it);
+    const pool = it.slot === 'laptop' ? (cat.nb && cat.nb.items || []) : (cat.ex && cat.ex.items || []), tops = pool.length ? rank(pool, it.name).slice(0, 3) : [], top = tops[0];
+    if (top && top.model && !top.clash && top.sim >= 0.5) { for (const t of it.slot === 'laptop' && seen.items.length === 1 ? tops.filter(t => t.model && !t.clash && t.sim >= Math.max(0.5, top.sim - 0.15)) : [top]) if (!cards.some(c => c.x === t.x)) cards.push({ it, x: t.x }); } else miss.push(it);
   }
   return { rows, build: n ? build : null, total: n ? v.total : 0, errs: v.errs, warns: v.warns, cards, miss, merged: Object.keys(base).length > 0 };
 }
@@ -152,8 +152,8 @@ export function photoReply(cat, seen, m) {
   const pr = r => { const q = r.it.slot === 'ram' && m.build && m.build.ram_qty > 1 ? m.build.ram_qty : 1; return (q > 1 ? q + ' × ' : '') + money(r.x.p); };
   if (A.length) L.push('Точно таких нет, поставлена ближайшая замена:\n' + A.map(r => `• ${NAME[r.it.slot]}: на фото ${cut(r.it.name, 60)} → у нас ${cut(r.x.n, 70)}, ${pr(r)}`).join('\n'));
   if (P.length) L.push('Модель на фото не указана, подобрано по характеристикам:\n' + P.map(r => `• ${NAME[r.it.slot]}: ${cut(r.x.n, 70)}, ${pr(r)}`).join('\n'));
-  if (m.cards.length) L.push(`Ещё с фото: ${m.cards.slice(0, 3).map(c => `${cut(c.x.n, 60)} — ${money(c.x.p)}`).join('; ')}.`);
-  const no = N.map(r => r.it).concat(m.miss, m.cards.slice(3).map(c => c.it)); if (no.length) L.push(`Не нашлось в каталоге: ${no.slice(0, 6).map(i => cut(i.name, 50)).join('; ')}. Уточните в WhatsApp +996 707 198 806.`);
+  if (m.cards.length) L.push(`${m.rows.length ? 'Ещё с фото есть' : 'Есть в каталоге'}: ${m.cards.slice(0, 3).map(c => `${cut(c.x.n, 60)} — ${money(c.x.p)}`).join('; ')}.${m.cards.some(c => c.it.slot === 'laptop') ? ' Сверьте память и диск: они могут отличаться от фото.' : ''}`);
+  const no = N.map(r => r.it).concat(m.miss, m.cards.slice(3).filter(c => c.it.slot !== 'laptop').map(c => c.it)); if (no.length) L.push(`Не нашлось в каталоге: ${no.slice(0, 6).map(i => cut(i.name, 50)).join('; ')}. Уточните в WhatsApp +996 707 198 806.`);
   if (G.length) L.push(`Без точной модели не подобрать: ${G.map(r => cut(r.it.name, 40)).join('; ')}. Напишите, какой нужен.`);
   if (D.length) L.push(`Повторы в списке, в сборку вошла первая позиция: ${D.slice(0, 4).map(r => cut(r.it.name, 45)).join('; ')}.`);
   if (m.build) {
@@ -161,7 +161,7 @@ export function photoReply(cat, seen, m) {
     if (m.errs.length) L.push('Обратите внимание, детали не подходят друг к другу: ' + m.errs.slice(0, 3).map(e => e.replace(/\s*Возьми case=.*$/, '').replace(/[.\s]*$/, '.')).join(' '));
     else if (m.rows.filter(r => r.x).length > 1 || m.merged) L.push('Детали между собой совместимы.' + (m.warns.length ? ' ' + m.warns.slice(0, 2).join(' ') : ''));
     const lack = C.required(validate(cat, { ...m.build, budget: 0 }).b).filter(id => !m.build[id]).map(id => id === 'ssd' ? 'SSD' : NAME[id].toLowerCase());
-    if (lack.length && m.rows.filter(r => r.x).length >= 4) L.push(`Для готового компьютера не хватает: ${lack.join(', ')}. Напишите, и подберём.`); else if (!lack.length) L.push('Сборка в магазине бесплатная. Нужно дешевле или мощнее — напишите.');
+    if (lack.length && m.rows.filter(r => r.x).length >= 4) L.push(`Для готового компьютера не хватает: ${lack.join(', ')}. Напишите, и подберём.`); else if (lack.length && !m.merged) L.push('Остальное тоже подберём: напишите, для чего компьютер и какой бюджет.'); else if (!lack.length) L.push('Сборка в магазине бесплатная. Нужно дешевле или мощнее — напишите.');
   }
   return L.join('\n\n');
 }
