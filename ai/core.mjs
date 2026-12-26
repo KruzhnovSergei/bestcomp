@@ -777,7 +777,7 @@ async function consult1(env, cat, messages, build) {
         // дорогой игровой комплект (от 200 000), разрешение вместе с этим бюджетом клиент не называл — монитор 2K, и кадры считаем для 2K
         // (было 26.12: полный комплект за 1 000 000 — к RTX 5080 самый дешёвый Full HD за 8 280)
         { const RESRE = /(^|[^a-zа-яё0-9])([24]\s?[kк]|1440p?|2160p?|1080p?|qhd|uhd|fhd|full\s?hd|фул\s?хд)([^a-zа-яё0-9]|$)/i; let i0 = userMsgs.length - 1; while (i0 > 0 && !budgetOf(userMsgs[i0])) i0--;
-          if (/^fhd/.test(ao.monitor) && ao.res === 'fhd' && !monHz && !monInch && +ao.budget >= 200000 && /^(gaming|aaa|esports)$/.test(args.profile || '') && !userMsgs.slice(i0).some(t => RESRE.test(t))) { ao.monitor = 'qhd'; ao.res = 'qhd'; log.push('дорогой комплект — монитор 2K'); } }
+          if (/^fhd/.test(ao.monitor) && ao.res === 'fhd' && !monHz && !monInch && Math.max(+ao.budget || 0, Math.min(capB || 0, (+ao.budget || 0) + 5000)) >= 200000 && /^(gaming|aaa|esports)$/.test(args.profile || '') && !userMsgs.slice(i0).some(t => RESRE.test(t))) { ao.monitor = 'qhd'; ao.res = 'qhd'; log.push('дорогой комплект — монитор 2K'); } }
         const aoKey = JSON.stringify(ao); // тот же подбор ещё раз ничего не изменит — просим показать результат (было: шесть одинаковых подборов подряд)
         if (aoKey === lastAuto && auto) { log.push('повтор подбора'); repeats++; results.push({ result: { name, id: p.call.id, text: `Это тот же подбор, результат не изменится: бюджет задаёт программа. Сейчас же вызови propose_build с этими ключами:\n${buildLines(auto.v.b)}\nИтого ${money(auto.r.total)}, ram_qty: ${auto.r.build.ram_qty}${auto.r.build.fan ? ', fan_qty: ' + auto.r.build.fan_qty : ''}.` } }); continue; }
         lastAuto = aoKey;
