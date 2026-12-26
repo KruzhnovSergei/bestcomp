@@ -99,7 +99,7 @@ function compare(slot, q, x, text, qty) {
     case 'gpu': { const g = t => +(String(t).match(/(\d{1,2})\s?(gb|гб)/i) || [])[1] || 0, chip = q.chip === f.chip && near(g(text), g(x.n), 0); return { fit: chip || (!!q.tier && !!f.tier && !f.oldGpu && !f.hid && Math.abs(q.tier - f.tier) <= 0.7), eq: chip && sb, chip }; }
     case 'mb': return { fit: same(q.socket, f.socket) && same(q.ddr, f.ddr) && same(q.chipset, f.chipset), eq: q.chipset === f.chipset && same(q.ddr, f.ddr) && varOk };
     case 'ram': { const cap = near((q.gb || 0) * qty, f.gb * Math.max(1, Math.round((q.gb || 0) * qty / f.gb) || 1), 0) && f.gb <= (q.gb || 0) * qty; return { fit: q.ddr === f.ddr && cap, eq: q.ddr === f.ddr && q.gb === f.gb && same(q.sticks, f.sticks) && q.mhz === f.mhz && sb && varOk }; }
-    case 'ssd': case 'hdd': return { fit: near(q.gb, f.gb, 0.08) && (q.type === 'HDD') === (f.type === 'HDD') && (!/NVMe/.test(q.type || '') || /NVMe/.test(f.type)), eq: near(q.gb, f.gb, 0.03) && same(q.type, f.type) };
+    case 'ssd': case 'hdd': return { fit: near(q.gb, f.gb, 0.08) && (q.type === 'HDD') === (f.type === 'HDD') && (!/NVMe/.test(q.type || '') || /NVMe/.test(f.type)), eq: near(q.gb, f.gb, 0.03) && (!/nvme|m\.?2|sata|pcie|2[.,]5/i.test(text) || same(q.type, f.type)) };
     case 'psu': return { fit: !q.w || (f.w >= q.w && f.w <= q.w * 1.25), eq: q.w === f.w };
     case 'cooler': return { fit: !!q.aio === !!f.aio && (!q.aio || same(q.rad, f.rad)), eq: !!q.aio === !!f.aio && same(q.rad, f.rad) && varOk };
     case 'case': return { fit: same(q.ff, f.ff), eq: same(q.ff, f.ff) && varOk };
