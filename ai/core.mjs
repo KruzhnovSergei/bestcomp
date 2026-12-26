@@ -556,6 +556,10 @@ async function consult1(env, cat, messages, build) {
   if (skipU.includes('gpu')) hist[hist.length - 1].parts[0].text += `\n[Видеокарта${ownGpu ? ' ' + ownGpu.n : ''} у клиента своя: в сборку и в сумму она не входит, не ищи и не предлагай её; подбери остальной компьютер под неё в бюджет клиента и скажи об этом в ответе]`;
   const monW = [...userMsgs].reverse().map(monWish).find(x => x !== null), wantMon = monW === undefined ? !!(build && build.mon) : monW === true; // о мониторе не говорили, а в текущей сборке он есть — не теряем его
   const fullSet = userMsgs.reduce((w, t) => /\n\([^)]*мышь\)$/.test(t) ? true : /только\s+(системн|пк|сам)|без\s+(клав|мыш)/i.test(t) ? false : w, false), spec = specWish(userMsgs); let specNoted = false, lastAuto = '', repeats = 0;
+  // клиент второй раз прислал тот же запрос, не ответив на уточняющий вопрос, — больше не переспрашиваем (было 26.12: «ноутбук, бюджет 80 000 сом» дважды — дважды вопрос «для чего?»)
+  const repeatAsk = (() => { const m = messages, n = m.length, norm = t => String(t || '').toLowerCase().replace(/\s+/g, ' ').trim();
+    return n >= 3 && m[n - 1].role !== 'assistant' && m[n - 2].role === 'assistant' && m[n - 3].role !== 'assistant' && norm(m[n - 1].text) === norm(m[n - 3].text) && /\?/.test(String(m[n - 2].text || '')) && !m[n - 2].build; })();
+  if (repeatAsk) hist[hist.length - 1].parts[0].text += '\n[Клиент повторил тот же запрос, не ответив на твой вопрос, — не спрашивай снова: сразу подбери инструментами вариант по умолчанию (ноутбук — для учёбы, офиса и повседневных задач: find_laptops с purpose study, затем show_laptops; компьютер — универсальный игровой) и в конце одной фразой предложи уточнить задачу]';
   if (fullSet) hist[hist.length - 1].parts[0].text += `\n[Клиент просит полный комплект: системный блок${wantMon ? ' + монитор' : ''} + клавиатура + мышь — всё вместе в его бюджет]`;
   else if (wantMon && !userMsgs.some(t => MONRE.test(t.replace(/\n\([^)]*\)$/, '')))) hist[hist.length - 1].parts[0].text += '\n[Клиент подтвердил, что монитор нужен — он входит в бюджет]';
   // «могу добавить 20к» — это прибавка, а не новый бюджет
@@ -647,6 +651,11 @@ async function consult1(env, cat, messages, build) {
       const empty = !/\?/.test(text) && text.length < 90;
       // вопрос о том, что уже показано («б/у — насколько изношены?»), — нужен ответ, а не новая сборка (было 25.12: вместо ответа пришла ещё одна сборка)
       const asksOnly = !!build && !askB && /\?\s*$|^\s*(а\s+)?(насколько|сколько|почему|зачем|как(ой|ая|ие|ое)?|что\s+за|есть\s+ли|можно\s+ли)(?![а-яё])/i.test(lastU) && !/подбер|подобр|собер|собра|подешев|дешевл|дороже|мощн|вариант|друг(ой|ую|ие)|замен|постав|помен|добав|убер|покаж/i.test(lastU);
+      if (repeatAsk && !nudged && !auto && !nbKeys.length && !exKeys.length && /\?/.test(text)) { // снова только вопрос — подбираем
+        nudged = true; log.push('проверка: повтор запроса — подбираем');
+        hist.push({ role: 'user', parts: [{ text: '[Служебное] Клиент уже второй раз пишет тот же запрос и на вопрос не ответил. Не переспрашивай: ноутбук — вызови find_laptops (purpose study, бюджет клиента), затем show_laptops; компьютер — auto_build (профиль gaming, бюджет клиента), затем propose_build. В ответе одной фразой предложи уточнить задачу, если нужен другой вариант.' }] });
+        continue;
+      }
       if ((claims || empty) && !nudged && !(asksOnly && !empty)) {
         nudged = true; log.push(claims ? 'проверка: «подобрал», но не показал' : 'проверка: ответ без вопроса');
         hist.push({ role: 'user', parts: [{ text: claims
