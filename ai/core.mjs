@@ -546,7 +546,7 @@ async function consult1(env, cat, messages, build) {
   { const kit = shownKit(cat, messages, build); if (kit) hist[hist.length - 1].parts[0].text += `\n[Вместе со сборкой клиенту показаны: ${kit.items.map(x => `${x.n.slice(0, 60)} [${x.k}] — ${money(x.p)}`).join('; ')}. Всё вместе ${money(kit.all)} — когда говоришь об общей сумме, называй её]`; }
   // «без б/у» раньше само включало б/у (в нём есть «бу») — теперь решает последнее сказанное клиентом про б/у или новизну
   const { allowUsed, wantNew } = usedWish(messages.filter(m => m.role !== 'assistant').map(m => String(m.text || '')));
-  let warned = false, fallback = null, near = null, auto = null, searches = 0, nudged = false, nbKeys = [], exKeys = [], pcNudged = false, replyFixed = 0, overNoted = false, turnBudget = 0, seen = ''; let airCap = 0, caseSwap = null, caseNoted = false, periphNoted = false;
+  let warned = false, fallback = null, near = null, auto = null, searches = 0, nudged = false, nbKeys = [], exKeys = [], pcNudged = false, replyFixed = 0, overNoted = false, turnBudget = 0, seen = ''; let newOffer = null, airCap = 0, caseSwap = null, caseNoted = false, periphNoted = false;
   const nClient = hist.length;
   // бюджет, частота и диагональ монитора — прямо из слов клиента (модель иногда урезает бюджет сама)
   const userMsgs = userWishes(messages), skipU = skipWish(userMsgs);
@@ -636,7 +636,11 @@ async function consult1(env, cat, messages, build) {
   const alienItems = res => { const own = new Set((res.items || []).flatMap(x => toksOf(x.n))), said = new Set(toksOf(res.reply)), out = [];
     for (const [k, n] of offered) if (!(res.items || []).some(x => x.k === k)) for (const t of toksOf(n)) if (said.has(t) && !own.has(t)) out.push(t.toUpperCase());
     return [...new Set(out)]; };
-  const tidyItems = res => { const al = alienItems(res); if (!al.length) return res;
+  // вариант с новой видеокартой модель могла не упомянуть — дописываем сами
+  const addOffer = res => { if (!newOffer || kyrgyz || !res || !res.build || res.build.gpu !== newOffer.from || String(res.reply || '').replace(/\D/g, ' ').replace(/ /g, '').includes(String(newOffer.total))) return res;
+    log.push('дописано: вариант с новой видеокартой'); return { ...res, reply: `${String(res.reply || '').trim()} ${newOffer.line}` }; };
+  const tidyItems = res => addOffer(tidyItems0(res));
+  const tidyItems0 = res => { const al = alienItems(res); if (!al.length) return res;
     const keep = String(res.reply).split(/(?<=[.!?])\s+/).filter(q => { const s2 = new Set(toksOf(q)); return !al.some(a => s2.has(a.toLowerCase())); });
     log.push('из текста убраны чужие товары: ' + al.join(', '));
     return { ...res, reply: (keep.join(' ') + ((res.items || []).length ? ` Вместе со сборкой: ${res.items.map(x => `${x.n.slice(0, 60).trim()} — ${money(x.p)}`).join('; ')}. Всё вместе ${money((res.total || 0) + res.items.reduce((s2, x) => s2 + x.p, 0))}.` : '')).trim() }; };
@@ -852,6 +856,21 @@ async function consult1(env, cat, messages, build) {
             }
           }
           if (!/следующий шаг/.test(log[log.length - 1] || '')) text += stepUp(r, B0);
+          // большой остаток бюджета, а видеокарта б/у — одной фразой предлагаем и новую, если она помещается (решение владельца 26.12.2026)
+          // (было: RDR 2 в 4K за 140 000 → 109 750 с б/у RTX 3080 и ни слова о новой RTX 5070 за 138 720)
+          newOffer = null;
+          const oldG = r.build.gpu && cat.byK.get(r.build.gpu), usedG = x => !!(x && (x.f.used || x.f.hid || x.f.oldGpu));
+          if (usedG(oldG) && !args.gpu_key && !wantNew && B0 && B0 - r.total >= Math.max(10000, B0 * 0.1) && /^(gaming|aaa|esports|render3d|work)$/.test(args.profile || '')) {
+            const n = autoBuild(cat, { ...ao, gpu_new: true, gpu_used: false }), ng = n.ok && n.build.gpu && cat.byK.get(n.build.gpu);
+            if (ng && !usedG(ng) && n.total <= B0 && n.fps.aaa >= r.fps.aaa * 0.93 && (args.profile !== 'esports' || n.fps.esports >= r.fps.esports * 0.93)) {
+              const gb = z => { const x = z.build.ram && cat.byK.get(z.build.ram); return x ? (x.f.gb || 0) * (z.build.ram_qty || 1) : 0; }, sz = z => { const x = z.build.ssd && cat.byK.get(z.build.ssd); return x ? x.f.gb || 0 : 0; };
+              const dg = v2 => v2 >= 960 ? `${Math.round(v2 / 1000)} ТБ` : `${v2} ГБ`, cn = z => ((cat.byK.get(z.build.cpu) || {}).n || '').match(/(?:ryzen\s?\d\s?\d{4}\w*|i\d-\d{4,5}\w*|xeon\s?\S+|ultra\s?\d\s?\d{3}\w*)/i);
+              const less = [gb(n) < gb(r) ? `памяти ${gb(n)} ГБ вместо ${gb(r)}` : '', sz(n) < sz(r) * 0.9 ? `SSD ${dg(sz(n))} вместо ${dg(sz(r))}` : '', n.build.cpu !== r.build.cpu && cn(n) && n.fps.esports < r.fps.esports * 0.97 ? `процессор попроще (${cn(n)[0]})` : ''].filter(Boolean);
+              newOffer = { from: r.build.gpu, total: n.total, line: `Есть и вариант с новой видеокартой ${ng.f.chip || ng.n.slice(0, 40)} — ${money(n.total)}${periphKinds.length && !skipU.length ? ' (без клавиатуры и мыши)' : ''}: в тяжёлых играх в среднем около ${n.fps.aaa} fps вместо ${r.fps.aaa}${less.length ? ', но ' + less.join(' и ') : ''}.` };
+              text += `\nВ бюджет помещается и сборка с НОВОЙ видеокартой. Покажи основную сборку и одной фразой предложи этот вариант: «${newOffer.line}» Клиент решит сам. Не говори, что новая видеокарта в бюджет не помещается.`;
+              log.push(`есть с новой видеокартой: ${money(n.total)}`);
+            }
+          }
           if (gpuCap && !args.gpu_key) {
             const g1 = r.build.gpu && cat.byK.get(r.build.gpu), c1 = (cat.bySlot.gpu || []).filter(x => (!wantNew || (!x.f.used && !x.f.oldGpu)) && x.p <= gpuCap * 1.03).sort((a, b) => (b.f.tier || 0) - (a.f.tier || 0) || a.p - b.p)[0];
             if (g1 && g1.p > gpuCap * 1.03) text += c1 ? `\nКлиент назвал цену видеокарты около ${money(gpuCap)}, а здесь ${g1.f.chip || g1.n.slice(0, 40)} за ${money(g1.p)}. ${c1.f.used || c1.f.hid ? 'Б/у видеокарта' : 'Видеокарта'} в его цену ЕСТЬ: ${c1.k} | ${c1.n.slice(0, 60)} | ${money(c1.p)} — не пиши, что таких нет. Если общий бюджет позволяет, оставь более мощную, но честно скажи, что она дороже названной цены, и назови ${c1.f.chip || 'карту подешевле'} за ${money(c1.p)} как вариант.`
@@ -1005,7 +1024,7 @@ async function consult1(env, cat, messages, build) {
       if (pres.items) res.items = pres.items;
       const all = auto.r.total + (pres.items || []).reduce((s2, x) => s2 + x.p, 0);
       if (capB && all > capB * 1.02 && !kyrgyz) res.reply += ` Обратите внимание: ${pres.items ? 'всё вместе' : 'сборка'} стоит ${money(all)} — это на ${money(all - capB)} больше вашего бюджета.`;
-      return res;
+      return addOffer(res);
     } catch (e) {}
   }
   if (near) return { ...near, tokens, cached, log };
