@@ -126,7 +126,8 @@ export function autoBuild(cat, o) {
   // видеокарта названа, а бюджет нет («На RTX 3080») — к мощной (от RTX 3060 Ti) SSD 512 ГБ, а не самый дешёвый (решение владельца 26.12.2026)
   const strongNoB = !B && o.gpu_key && ((((cat.byK.get(o.gpu_key) || {}).f || {}).tier || 0) >= 5.5);
   const ssdGb = +o.ssd_gb || (o.profile === 'work' ? 1000 : o.profile === 'office' || (left < 50000 && !strongNoB) ? 256 : 512);
-  const ssdAny = cheapest(S('ssd'), x => x.f.gb >= ssdGb * 0.9), ssdSata = cheapest(S('ssd'), x => x.f.gb >= ssdGb * 0.9 && !/^(NVMe|M\.2)/.test(x.f.type));
+  // ssd_cheap — самый дешёвый диск этого объёма, любого типа (обычно SATA); клиент назвал 512 ГБ — 480 вместо них не ставим
+  const ssdAny = cheapest(S('ssd'), x => x.f.gb >= (o.ssd_cheap && +o.ssd_gb === 512 ? 500 : ssdGb * 0.9)), ssdSata = cheapest(S('ssd'), x => x.f.gb >= ssdGb * 0.9 && !/^(NVMe|M\.2)/.test(x.f.type));
   const ssdNvme = cheapest(S('ssd'), x => x.f.gb >= ssdGb * 0.9 && /^NVMe/.test(x.f.type));
   // корпуса: по формату платы; цвет; в дорогой сборке — не самый дешёвый
   const good = left >= 100000;
@@ -178,7 +179,7 @@ export function autoBuild(cat, o) {
       const chk = C.check({ cpu: { f: cf }, mb: { f: mb.f } });
       if (chk.some(c => c.lvl === 'err' && !/видеокарт|Кулер/.test(c.t))) continue;
       const ram = SK.has('ram') ? { x: null, q: 0, cost: 0, sticks: 0 } : RAM[mb.f.ddr + '|' + (/^AM/i.test(mb.f.socket || '') ? 'amd' : 'intel')]; if (!ram || (mb.f.ramSlots && ram.sticks > mb.f.ramSlots)) continue;
-      const ssd = SK.has('ssd') ? null : mb.f.m2 === 'no' ? ssdSata : mb.f.m2 === '?' ? (ssdSata || ssdAny) : (o.profile === 'office' ? ssdAny : ssdNvme || ssdAny); if (!ssd && !SK.has('ssd')) continue;
+      const ssd = SK.has('ssd') ? null : mb.f.m2 === 'no' ? ssdSata : mb.f.m2 === '?' ? (ssdSata || ssdAny) : (o.profile === 'office' || o.ssd_cheap ? ssdAny : ssdNvme || ssdAny); if (!ssd && !SK.has('ssd')) continue;
       const cost = val(mb) + ram.cost + (ssd ? val(ssd) : 0) + chk.filter(c => c.lvl === 'warn').length * 1500;
       if (!plat || cost < plat.cost) plat = { mb, ram, ssd, cost };
     }
