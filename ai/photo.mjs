@@ -51,7 +51,7 @@ export async function readPhoto(env, src) {
 
 // ---------- поиск товара по названию с фото ----------
 // единицы и слова по-русски → как в прайсе: «1000 ГБ» → 1000GB, «ссд 500» → SSD 500GB
-const RU = (slot, n) => { let t = String(n).replace(/(\d)\s*гб(?![а-яё])/gi, '$1GB').replace(/(\d)\s*тб(?![а-яё])/gi, '$1TB').replace(/(\d)\s*мгц/gi, '$1MHz').replace(/(\d)\s*гц/gi, '$1Hz').replace(/(\d)\s*(вт|ватт)(?![а-яё])/gi, '$1W').replace(/ссд/gi, 'SSD').replace(/райзен/gi, 'Ryzen');
+const RU = (slot, n) => { let t = String(n).replace(/(\d)\s*гб(?![а-яё])/gi, '$1GB').replace(/(\d)\s*тб(?![а-яё])/gi, '$1TB').replace(/(\d)\s*мгц/gi, '$1MHz').replace(/(\d)\s*гц/gi, '$1Hz').replace(/(\d)\s*(вт|ватт)(?![а-яё])/gi, '$1W').replace(/ссд/gi, 'SSD').replace(/ддр\s*-?\s*(?=[2-6])/gi, 'DDR').replace(/ртх(?=\s?\d)/gi, 'RTX').replace(/гтх(?=\s?\d)/gi, 'GTX').replace(/райзен/gi, 'Ryzen');
   if (slot === 'ssd' && !/ssd|hdd/i.test(t)) t = 'SSD ' + t; if (slot === 'ssd' && !/\d\s*(gb|tb)/i.test(t)) t = t.replace(/(^|\s)(120|128|240|250|256|480|500|512|960|1000|1024|2000)(?=\s|$)/, '$1$2GB');
   if (slot === 'psu' && !/\dw/i.test(t)) { const m = t.match(/(?:^|[\sa-z-])([3-9][05]0|1[0-6][05]0)(?=[a-z]?(\s|$))/i); if (m) t += ` ${m[1]}W`; } return t; };
 const COLOR = [['white', /(^|[^a-zа-яё])(white|wh|wht|бел[а-яё]*)(?![a-zа-яё])/i], ['black', /(^|[^a-zа-яё])(black|bk|blk|ч[её]рн[а-яё]*)(?![a-zа-яё])/i]];
@@ -93,7 +93,8 @@ const VAR = { mb: [/wi-?fi|\bwf\d/i], ram: [/rgb/i], gpu: [], case: [/argb/i, /\
 // что должно совпасть, чтобы товар подошёл как замена (fit) и чтобы считался таким же (eq)
 function compare(slot, q, x, text, qty) {
   const f = x.f, sb = !brandOf(text) || !brandOf(x.n) || brandOf(text) === brandOf(x.n), varOk = (VAR[slot] || []).every(re => re.test(text) === re.test(x.n));
-  if (!q) return { fit: true, eq: true };
+  // деталь не распознана по характеристикам («VIA C3 800») — «таким же» её не считаем (было 26.12: на неизвестный процессор — Xeon за 1 960)
+  if (!q) return ['cpu', 'gpu', 'ram', 'ssd', 'hdd', 'psu', 'mon'].includes(slot) ? { fit: false, eq: false } : { fit: true, eq: true };
   switch (slot) {
     case 'cpu': { const a = q.md, b = f.md, eq = !!(a && b && a.brand === b.brand && a.line === b.line && String(a.num) === String(b.num) && String(a.sfx || '') === String(b.sfx || '')); return { fit: eq || (same(q.socket, f.socket) && !!a && !!b && a.line === b.line), eq }; }
     case 'gpu': { const g = t => +(String(t).match(/(\d{1,2})\s?(gb|гб)/i) || [])[1] || 0, chip = q.chip === f.chip && near(g(text), g(x.n), 0); return { fit: chip || (!!q.tier && !!f.tier && !f.oldGpu && !f.hid && Math.abs(q.tier - f.tier) <= 0.7), eq: chip && sb, chip }; }
@@ -152,7 +153,7 @@ export function matchPhoto(cat, seen, cur) {
   const cards = [], miss = [];
   for (const it of extra) {
     const pool = it.slot === 'laptop' ? (cat.nb && cat.nb.items || []) : (cat.ex && cat.ex.items || []), tops = pool.length ? rankModel(pool, it.name).slice(0, 3) : [], top = tops[0];
-    if (top && !top.clash && top.sim >= 0.5) { for (const t of it.slot === 'laptop' && seen.items.length === 1 ? tops.filter(t => !t.clash && t.sim >= Math.max(0.5, top.sim - 0.15)) : [top]) if (!cards.some(c => c.x === t.x)) cards.push({ it, x: t.x }); } else miss.push({ ...it, vague: !brandOf(it.name) && ![...toks(it.name)].some(isModel) });
+    if (top && !top.clash && top.sim >= 0.5) { for (const t of it.slot === 'laptop' && seen.items.length === 1 ? tops.filter(t => !t.clash && t.sim >= Math.max(0.5, top.sim - 0.15)) : [top]) if (!cards.some(c => c.x === t.x)) cards.push({ it, x: t.x }); } else miss.push({ ...it, vague: !brandOf(it.name) && ![...toks(it.name)].some(isModel) && !/[a-z][a-z-]{0,5}\d{2,}(?!\s*(gb|hz|w|mm|см|мм))/i.test(it.name) });
   }
   return { rows, build: n ? build : null, total: n ? v.total : 0, errs: v.errs, warns: v.warns, cards, miss, kits, merged: Object.keys(base).length > 0 };
 }
