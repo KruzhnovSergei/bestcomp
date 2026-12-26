@@ -63,6 +63,13 @@ export const oldGpu = x => { const f = x.f || {}, c = String(f.chip || ''); if (
 // клиент просит новую видеокарту / «без б/у» (последнее, что он сказал про б/у или новизну, — решает)
 const USED_RE = /б\s?\/\s?у|(^|[^а-яё])бу([^а-яё]|$)|б\.у|used|подерж|не\s+нов/i;
 const NOUSED_RE = /(без|не|no|not)\s*(б\s?\/\s?у|б\.у|бу(?![а-яё])|used|подерж)|нов(ая|ую|ой|ые|ых|ыми|ое)\s+(\S+\s+){0,2}?(видео|карт|видюх|gpu|rtx|gtx|rx)|(видео\s?карт|видюх|карт)\S*\s+(\S+\s+){0,2}?нов(ая|ую|ой|ые|ых|ое)|только\s+нов(?!инк)|(все|всё|полностью)\s+(\S+\s+)?нов(?!инк)/i; // «все новинки на высоких» — про игры, а не про новые детали (было 25.12)
+// «давай с новой», «хочу новую» в ответ на предложенный вариант с новой видеокартой — это про видеокарту
+export function newWishes(messages) {
+  const out = []; let prevA = '';
+  for (const m of messages) { const t = String(m.text || ''); if (m.role === 'assistant') { prevA = t; continue; }
+    out.push(/нов(ой|ую|ая)\s+(видео\s?карт|rtx|rx\s?\d|geforce)/i.test(prevA) && t.length <= 60 && !/\?/.test(t) && /(?<![а-яё])нов(ой|ую|ая|ый)(?![а-яё])/i.test(t) && !/(?<![а-яё])(не|без|зачем)\s+(\S+\s+)?нов/i.test(t) && !/нов[а-яё]*\s+(корпус|проц|монитор|мыш|клав|ssd|диск|бюджет|сборк)/i.test(t) ? t + ' (новая видеокарта)' : t); prevA = ''; }
+  return out;
+}
 export function usedWish(texts) {
   for (const t of [...texts].reverse()) {
     // вопрос о состоянии («это всё новое?», «детали новые или бу?») — не просьба менять сборку
@@ -545,7 +552,7 @@ async function consult1(env, cat, messages, build) {
   hist[hist.length - 1].parts[0].text += `\n\n[Сейчас в конфигураторе у клиента: ${cur ? '\n' + cur : 'пусто'}]`;
   { const kit = shownKit(cat, messages, build); if (kit) hist[hist.length - 1].parts[0].text += `\n[Вместе со сборкой клиенту показаны: ${kit.items.map(x => `${x.n.slice(0, 60)} [${x.k}] — ${money(x.p)}`).join('; ')}. Всё вместе ${money(kit.all)} — когда говоришь об общей сумме, называй её]`; }
   // «без б/у» раньше само включало б/у (в нём есть «бу») — теперь решает последнее сказанное клиентом про б/у или новизну
-  const { allowUsed, wantNew } = usedWish(messages.filter(m => m.role !== 'assistant').map(m => String(m.text || '')));
+  const { allowUsed, wantNew } = usedWish(newWishes(messages));
   let warned = false, fallback = null, near = null, auto = null, searches = 0, nudged = false, nbKeys = [], exKeys = [], pcNudged = false, replyFixed = 0, overNoted = false, turnBudget = 0, seen = ''; let newOffer = null, airCap = 0, caseSwap = null, caseNoted = false, periphNoted = false;
   const nClient = hist.length;
   // бюджет, частота и диагональ монитора — прямо из слов клиента (модель иногда урезает бюджет сама)
