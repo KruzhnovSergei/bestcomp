@@ -1,7 +1,9 @@
 // Cloudflare Worker: посредник между сайтом и нейросетью. Ключ API хранится здесь (секрет), а не на сайте.
+// POST /photo {images:[dataURL] или doc:{name,text}, text, messages, build} →  то же самое; список с фото превращается в сборку (photo.mjs)
 // POST /chat  {messages:[{role,text}], build:{slot:key}}  →  {reply, build, total, warns}
 import { DurableObject } from 'cloudflare:workers';
 import { indexParts, indexLaptops, indexExtras, consult } from './core.mjs';
+import { consultPhoto } from './photo.mjs';
 
 let CAT = null, CAT_AT = 0;
 async function catalog(env) {
@@ -40,16 +42,19 @@ export class Limits extends DurableObject {
   }
 }
 const sha = async t => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].slice(0, 8).map(b => b.toString(16).padStart(2, '0')).join('');
-async function overLimit(env, ip, cid) {
+async function overLimit(env, ip, cid, photo) {
   if (!env.LIM) return '';
   try {
     const day = new Date(Date.now() + 6 * 3600e3).toISOString().slice(0, 10);
     const keys = [['all', +env.DAILY_LIMIT || 1500], ['ip:' + await sha(ip), +env.IP_LIMIT || 150]];
     if (/^[a-z0-9]{8,40}$/i.test(cid || '')) keys.push(['cid:' + cid, +env.CLIENT_LIMIT || 30]);
+    if (photo) { keys.push(['phall', +env.PHOTO_DAILY || 300], ['phip:' + await sha(ip), +env.PHOTO_IP || 40]); }
     return await env.LIM.get(env.LIM.idFromName('global')).hit(day, keys);
   } catch (e) { console.log('limits error', String(e && e.message || e)); return ''; } // счётчик недоступен — не мешаем клиентам
 }
 const LIMIT_MSG = {
+  phall: 'Подбор по фото на сегодня исчерпан — напишите список текстом или пришлите фото в WhatsApp: +996 707 198 806.',
+  phip: 'Сегодня с вашей сети прислано очень много фото. Напишите список текстом или пришлите фото в WhatsApp: +996 707 198 806.',
   all: 'Консультант сегодня перегружен — напишите нам в WhatsApp или Telegram: +996 707 198 806, подберём вручную.',
   ip: 'Сегодня с вашей сети задано очень много вопросов консультанту. Напишите нам в WhatsApp или Telegram: +996 707 198 806 — подберём вручную.',
   cid: 'Вы сегодня уже задали много вопросов консультанту — продолжим завтра. А сейчас можно написать нам в WhatsApp или Telegram: +996 707 198 806, подберём вручную.',
@@ -139,7 +144,7 @@ async function saveChat(env, cat, body, messages, out, err, who) {
     const parts = b ? Object.keys(SN).filter(id => b[id]).map(id => { const x = cat.byK.get(b[id]); const q = +b[id + '_qty'] || 1; return { s: SN[id], n: String(x ? x.n : b[id]).slice(0, 160), p: x ? x.p : 0, q }; }).slice(0, 14) : [];
     const cards = [].concat(out && out.laptops || [], out && out.items || []).slice(0, 3).map(x => ({ n: String(x.n).slice(0, 160), p: +x.p || 0, u: String(x.u || '').slice(0, 120) }));
     const reply = String(out ? out.reply : err || '');
-    const flags = [];
+    const flags = out && out.seenText != null || body.photo ? [body.doc ? 'файл' : 'фото'] : [];
     if (b) flags.push('сборка'); if (out && out.laptops) flags.push('ноутбуки'); if (out && out.items) flags.push('товары');
     if (log.some(x => /резерв/.test(x))) flags.push('резерв');
     if (log.some(x => /^проверка/.test(x))) flags.push('исправлено');
@@ -229,10 +234,21 @@ export default {
       if (what && cid.length >= 6) ctx.waitUntil(saveClick(env, cid, what, String(b.page || '').slice(0, 120)));
       return json({ ok: true }, 200, h);
     }
-    if (req.method !== 'POST' || url.pathname !== '/chat') return json({ error: 'not found' }, 404, h);
+    const photo = url.pathname === '/photo';
+    if (req.method !== 'POST' || (url.pathname !== '/chat' && !photo)) return json({ error: 'not found' }, 404, h);
     const ip = req.headers.get('cf-connecting-ip') || 'x';
     if (env.RL) { const { success } = await env.RL.limit({ key: ip }); if (!success) return json({ error: 'Слишком много запросов — подождите минуту.' }, 429, h); }
+    if (+(req.headers.get('content-length') || 0) > 3e6) return json({ error: 'Фото слишком большое — пришлите поменьше.' }, 413, h);
     let body; try { body = await req.json(); } catch (e) { return json({ error: 'bad json' }, 400, h); }
+    let src = null;
+    if (photo) { // подпись к фото становится последним сообщением клиента, само фото нигде не сохраняется
+      const imgs = (Array.isArray(body.images) ? body.images : body.image ? [body.image] : []).slice(0, 3).map(String), file = body.doc && typeof body.doc === 'object' ? { name: String(body.doc.name || '').replace(/[\u0000-\u001f<>]/g, '').slice(0, 80), text: String(body.doc.text || '').replace(/[\u0000-\u0008\u000b-\u001f]/g, ' ').trim() } : null; const cap = String(body.text || '').trim().slice(0, 600); delete body.image; delete body.images; body.photo = 1; body.doc = file;
+      if (file && file.text.length > 15000) return json({ error: 'Файл слишком большой — пришлите только нужный список.' }, 413, h);
+      if (!file && imgs.join('').length > 2.8e6) return json({ error: 'Фото слишком большое — пришлите поменьше.' }, 413, h);
+      if (file ? file.text.length < 4 : !imgs.length || !imgs.every(x => /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/]{100,}={0,2}$/.test(x))) return json({ error: file ? 'В файле не нашлось текста — пришлите фото списка.' : 'Не получилось открыть фото — пришлите JPG или PNG.' }, 400, h);
+      src = file ? { text: file.text } : { images: imgs };
+      body.caption = cap; body.messages = (Array.isArray(body.messages) ? body.messages : []).concat({ role: 'user', text: cap || (file ? 'Подберите по файлу' : 'Подберите по фото') });
+    }
     const allMsgs = Array.isArray(body.messages) ? body.messages.filter(m => m && typeof m.text === 'string' && m.text.trim()) : [], messages = allMsgs.slice(-14);
     // длинный разговор: слова клиента из начала (бюджет, «комплект», «монитор», «своя видеокарта») нужны программе, модель их не получает
     // (было 25.12: на 13-м вопросе из комплекта пропал монитор)
@@ -241,11 +257,14 @@ export default {
       for (const m of early.reverse()) { if (sum + m.text.length > 7900) break; sum += m.text.length; messages.unshift(m); } }
     if (!messages.length || messages[messages.length - 1].role !== 'user') return json({ error: 'empty' }, 400, h);
     if (messages.reduce((s, m) => s + m.text.length, 0) > 8000) return json({ error: 'Слишком длинный разговор — начните заново.' }, 400, h);
-    const over = await overLimit(env, ip, String(body.cid || ''));
+    const over = await overLimit(env, ip, String(body.cid || ''), photo);
     if (over) { console.log('limit', over); return json({ error: LIMIT_MSG[over] || LIMIT_MSG.all, limit: over }, 429, h); }
     try {
       const cat = await catalog(env);
-      const out = await consult(env, cat, messages, body.build && typeof body.build === 'object' ? body.build : null);
+      const cur = body.build && typeof body.build === 'object' ? body.build : null;
+      const penv = /^claudetest/.test(String(body.cid || '')) ? { ...env, AI_FALLBACK: 'off' } : env; // наши проверки не тратят запасную платную модель
+      const out = photo ? await consultPhoto(penv, cat, src, body.caption, messages.slice(0, -1), cur) : await consult(penv, cat, messages, cur);
+      if (photo) messages[messages.length - 1].text = `${body.doc ? '📄 ' + (body.doc.name || 'Файл') + (body.caption ? '\n' + body.caption : '') + '\nВ файле:' : '📷 ' + (body.caption || 'Фото без подписи') + '\nНа фото:'}\n${out.seenText || 'не прочитано'}`.slice(0, 1900); // в журнал — то, что прочитано с фото
       console.log(JSON.stringify({ q: messages[messages.length - 1].text.slice(0, 200), log: out.log, tokens: out.tokens }));
       if (ctx && ctx.waitUntil) ctx.waitUntil(saveChat(env, cat, body, messages, out, null, whoOf(req, body)));
       return json({ reply: out.reply, build: out.build, total: out.total || 0, warns: out.warns || [], laptops: out.laptops || null, items: out.items || null }, 200, h);

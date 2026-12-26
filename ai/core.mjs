@@ -431,7 +431,7 @@ export function creditFacts(reply, lastU) {
 // (было 26.12: комплект 88 190 сом, а на вопрос о рассрочке — «итого 85 430», без клавиатуры и мыши)
 export function shownKit(cat, messages, build) {
   if (!build || !cat.ex) return null; const m = [...messages].reverse().find(x => x.role === 'assistant' && Array.isArray(x.ex)); if (!m) return null;
-  const items = m.ex.slice(0, 3).map(k => cat.ex.byK.get(String(k))).filter(Boolean); if (!items.length) return null;
+  const items = m.ex.slice(0, 8).map(k => cat.ex.byK.get(String(k))).filter(Boolean); if (!items.length) return null;
   const total = validate(cat, { ...build, budget: 0 }).total; return total ? { items, total, all: total + items.reduce((s, x) => s + x.p, 0) } : null; }
 export async function consult(env, cat, messages, build) {
   const out = await consult0(env, cat, messages, build);
