@@ -299,7 +299,7 @@ const kitOf = new Map(); for (const k of KITS) for (const x of k.items) { if (!k
 // ---------- рассрочка: банки и сроки назвал владелец 26.12.2026; цену в рассрочку подтверждает менеджер ----------
 const INST_URL = 'rassrochka.html', INST_MIN = 5000;
 const INST = [
-  { n: 'Pay,Da!', bank: 'Optima Bank', m: [3, 6, 9, 12], how: 'Оформляется в приложении Optima24, оплата по QR-коду в магазине.' },
+  { n: 'Pay,Da!', bank: 'Optima Bank', m: [3, 6], how: 'Оформляется в приложении Optima24, оплата по QR-коду в магазине.' },
   { n: 'Тумар', bank: 'Bakai Bank', m: [6], how: 'Карта рассрочки Бакай Банка: оплата картой или по QR-коду.' },
   { n: 'Zero', bank: 'Айыл Банк', m: [3, 6], how: 'Оформляется в приложении ZERO, для регистрации нужен паспорт.' }];
 const instMon = m => (m.length > 1 ? m.slice(0, -1).join(', ') + ' или ' : '') + m[m.length - 1] + ' месяцев';
@@ -336,7 +336,7 @@ const instLine = p => p >= INST_MIN ? `<p class="g-more" style="margin:0"><a hre
   <p style="margin-top:24px;color:var(--muted)">Рассрочку предоставляет банк, решение и лимит — за банком.</p>
 </div></section></main>`;
   write(INST_URL, page({ url: INST_URL, title: 'Компьютер в рассрочку в Бишкеке: Pay,Da!, Тумар, Zero | Bestcomp',
-    desc: 'Компьютеры, ноутбуки и комплектующие в рассрочку от 3 до 12 месяцев: Pay,Da! (Optima Bank), Тумар (Bakai Bank), Zero (Айыл Банк). Магазин Bestcomp, Бишкек, ул. Сыдыкова 178.',
+    desc: 'Компьютеры, ноутбуки и комплектующие в рассрочку на 3 или 6 месяцев: Pay,Da! (Optima Bank), Тумар (Bakai Bank), Zero (Айыл Банк). Магазин Bestcomp, Бишкек, ул. Сыдыкова 178.',
     body, ld: [crumbLd(C), { '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) }] }));
   urls.push([INST_URL, 0.8]);
 }
