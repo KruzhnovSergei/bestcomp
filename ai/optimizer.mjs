@@ -160,6 +160,8 @@ export function autoBuild(cat, o) {
   const SK = new Set(o.skip || []), NOSET = { case: null, fan: null, q: 0, ctl: null, p: 0, cost: 0 };
   let mbs = S('mb'); const coolers = S('cooler');
   if (o.mb_key) { const m = mbs.filter(x => x.k === o.mb_key); if (m.length) mbs = m; }
+  // свои процессор и плата клиента (цена 0, в сборку не попадают) — остальное подбираем под них
+  if (o.own && o.own.cpu) cpus = [o.own.cpu]; if (o.own && o.own.mb) mbs = [o.own.mb];
 
   const pro = prof === PROFILES.work || prof === PROFILES.render3d, NV = x => /^(RTX|GTX|GT)/i.test(x.f.chip || ''), usedV = x => !!(x.f.used || x.f.oldGpu);
   // тяжёлые игры: к видеокарте от RTX 3080 — не меньше 6 современных ядер (решение владельца 25.12.2026: за 100 000 с монитором
@@ -175,7 +177,7 @@ export function autoBuild(cat, o) {
     const hot = /\bi[79][\s-]*1[2-4]\d{3}K|ultra\s*[79][\s-]*2\d{2}K/i.test(cpu.n); // и Core Ultra 7/9 K (было 25.12: Ultra 9 285K на H810M)
     for (const mb of mbs) {
       if (C.blocks('mb', mb.f, { cpu: { f: cf } })) continue;
-      if (hot && (/^h/i.test(mb.f.chipset || '') || mb.p < 9000)) continue;
+      if (hot && !(o.own && o.own.mb) && (/^h/i.test(mb.f.chipset || '') || mb.p < 9000)) continue;
       const chk = C.check({ cpu: { f: cf }, mb: { f: mb.f } });
       if (chk.some(c => c.lvl === 'err' && !/видеокарт|Кулер/.test(c.t))) continue;
       const ram = SK.has('ram') ? { x: null, q: 0, cost: 0, sticks: 0 } : RAM[mb.f.ddr + '|' + (/^AM/i.test(mb.f.socket || '') ? 'amd' : 'intel')]; if (!ram || (mb.f.ramSlots && ram.sticks > mb.f.ramSlots)) continue;
@@ -274,7 +276,7 @@ export function autoBuild(cat, o) {
       if (n && d > 0 && d <= slack * 0.8) { slack -= d; best.total += d; best.cset = n; P.case = n.case; } }
     if (P.psu && !P.psu.f.cert && slack >= 800) swap('psu', cheapest(psus, x => x.f.cert && x.f.w >= P.psu.f.w && x.p - P.psu.p <= slack));
   }
-  const build = {}; for (const [id, x] of Object.entries(best.parts)) if (x) build[id] = x.k;
+  const build = {}; for (const [id, x] of Object.entries(best.parts)) if (x && !/^own_/.test(x.k)) build[id] = x.k;
   if (mon) build.mon = mon.k;
   if (best.cset.fan) { build.fan = best.cset.fan.k; build.fan_qty = best.cset.q; }
   if (best.cset.ctl) build.ctl = best.cset.ctl.k;
