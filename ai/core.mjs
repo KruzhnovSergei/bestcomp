@@ -638,6 +638,14 @@ async function consult1(env, cat, messages, build) {
     const keep = String(res.reply).split(/(?<=[.!?])\s+/).filter(q => { const s2 = new Set(toksOf(q)); return !al.some(a => s2.has(a.toLowerCase())); });
     log.push('из текста убраны чужие товары: ' + al.join(', '));
     return { ...res, reply: (keep.join(' ') + ((res.items || []).length ? ` Вместе со сборкой: ${res.items.map(x => `${x.n.slice(0, 60).trim()} — ${money(x.p)}`).join('; ')}. Всё вместе ${money((res.total || 0) + res.items.reduce((s2, x) => s2 + x.p, 0))}.` : '')).trim() }; };
+  // корпус заменила программа, а модель текст не переписала: убираем прежний корпус, прежние суммы и «уложились», называем новую сборку
+  // (было 26.12 в проверке: «ровно 91 190, корпус Aeromax» рядом с новой сборкой за 93 690)
+  const airText = (res, v) => {
+    const all = v.total + (res.items || []).reduce((s2, x) => s2 + x.p, 0), cs = v.b.case && v.b.case.x.n.slice(0, 40).trim();
+    const keep = String(res.reply || '').split(/(?<=[.!?])\s+(?=[А-ЯЁA-Z])/).filter(z => !/корпус|бюджет|улож|уклад|впис|вентилятор/i.test(z)
+      && [...z.matchAll(/(\d{1,3}(?:[\s\u00a0\u202f]\d{3})+|\d{5,7})(?!\s*(?:об|rpm|dpi))/gi)].every(m => [v.total, all].includes(+m[1].replace(/\D/g, ''))));
+    return `Собрал сборку за ${money(v.total)}. ${keep.join(' ')}${cs ? ` Корпус — «${cs}»: он подходит этой видеокарте по размеру и обдуву.` : ''}${airCap && capB && all > capB ? ` С нормальным обдувом ${res.items ? 'всё вместе' : 'сборка'} стоит ${money(all)} — это на ${money(all - capB)} больше вашего бюджета.` : ''}`.replace(/ {2,}/g, ' ');
+  };
   for (let turn = 0; turn < MAX_TURNS; turn++) {
     const { parts, usage } = await call(env, system, hist);
     tokens += usage?.totalTokenCount || usage?.total_tokens || 0; cached += usage?.cachedContentTokenCount || 0;
@@ -928,15 +936,17 @@ async function consult1(env, cat, messages, build) {
           const alien = alienItems(res), rIssue = alien.length ? `в тексте названы товары, которых клиент рядом не видит (${alien.join(', ')}). Рядом со сборкой: ${(res.items || []).map(x => `«${x.n.slice(0, 60)}» — ${money(x.p)}`).join('; ') || 'товаров нет'}; передай extra_keys=${JSON.stringify((res.items || []).map(x => x.k))} и называй только эти модели` : replyIssues(res.reply, { total: v.total, extra: (res.items || []).reduce((s2, x) => s2 + x.p, 0), b: v.b, budgets: [askB, prevB, +args.budget || 0, capB, gpuCap], cap: kyrgyz ? 0 : capB, gpuCap, cat, seen: seen + '\n' + userMsgs.join('\n'), client: userMsgs.join('\n'), gpuKnown: cat.gpuKnown || (cat.gpuKnown = new Set((cat.bySlot.gpu || []).flatMap(x => [...gpuModels(x.n)]))) });
           // корпус заменила программа — текст модели мог описывать старый корпус: один раз просим переписать ответ
           if (caseSwap && !caseNoted) {
-            const airOver = airCap && capB && v.total > capB ? ` Из-за обдува сборка стоит ${money(v.total)} — это на ${money(v.total - capB)} больше вашего бюджета.` : '';
-            caseNoted = true; log.push('просим переписать текст под новый корпус'); if (!fallback) fallback = { ...res, reply: res.reply + ` Корпус взяли «${caseSwap.n.slice(0, 40)}» — он подходит этой видеокарте по размеру и обдуву.${airOver}` };
+            const airOver = airCap && capB && v.total > capB;
+            caseNoted = true; log.push('просим переписать текст под новый корпус');
+            if (!fallback || airOver) fallback = { ...res, reply: airText(res, v) };
             results.push({ result: { name, id: p.call.id, text: `Программа заменила корпус на «${caseSwap.n.slice(0, 70)}» [${caseSwap.k}] — ${money(caseSwap.p)}: прежний не подходит по размеру или обдуву. Вызови propose_build ещё раз с case=${caseSwap.k}${args.fan ? `, fan=${args.fan}, fan_qty=${args.fan_qty}` : ''} (остальные ключи те же${res.items && res.items.length ? `, extra_keys=${JSON.stringify(res.items.map(x => x.k))} — периферию называй именно этими моделями` : ''}) и reply, где не упоминается прежний корпус и не советуется докупать вентиляторы.${airOver ? ` С нормальным обдувом сборка стоит ${money(v.total)}, это на ${money(v.total - capB)} больше бюджета клиента: прямо скажи об этом. Корпус без вентиляторов к такой видеокарте ставить нельзя.` : ''}` } }); continue;
           }
           if (rIssue && replyFixed < 2) {
             replyFixed++; log.push('проверка текста: ' + rIssue); if (!fallback) fallback = res;
             results.push({ result: { name, id: p.call.id, text: `Сборка в порядке, но в тексте ответа ошибка: ${rIssue}. Вызови propose_build ещё раз с теми же ключами и исправленным reply.` } }); continue;
           }
-          if (rIssue && /больше бюджета клиента/.test(rIssue)) { const all = v.total + (res.items || []).reduce((s2, x) => s2 + x.p, 0); res.reply += ` Обратите внимание: ${res.items ? 'всё вместе' : 'сборка'} стоит ${money(all)} — это на ${money(all - capB)} больше вашего бюджета.`; }
+          if (rIssue && airCap && /больше бюджета клиента|сумма|корпус/i.test(rIssue)) res.reply = airText(res, v);
+          else if (rIssue && /больше бюджета клиента/.test(rIssue)) { const all = v.total + (res.items || []).reduce((s2, x) => s2 + x.p, 0); res.reply += ` Обратите внимание: ${res.items ? 'всё вместе' : 'сборка'} стоит ${money(all)} — это на ${money(all - capB)} больше вашего бюджета.`; }
           if (v.b.gpu && v.b.gpu.f.oldGpu) res.reply = res.reply.replace(/(^|[^а-яё])нов(?:ая|ую|ой|ые|ых)\s+(?=(?:видеокарт[а-яё]*\s+)?(?:nvidia\s+)?(?:geforce|rtx|gtx|radeon|rx)\b)/gi, '$1');
           if (!v.warns.length || warned) return tidyItems(res);
           warned = true; fallback = res; // один раз даём модели шанс убрать предупреждения
