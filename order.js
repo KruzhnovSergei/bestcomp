@@ -74,7 +74,7 @@
   // Телефона сайт ещё не знает (если клиент не вводил его раньше) — продавец увидит его в переписке. Повторное нажатие за сутки — тот же номер.
   function waItems(w){var bar=w.closest('.buybar'),m=bar&&document.querySelector('#buyRow a[data-order]');if(m)w=m;var o=null,d=w.getAttribute('data-order');
     if(d)try{o=JSON.parse(d)}catch(e){}
-    if(!o){var t='';try{t=new URL(w.href,location.href).searchParams.get('text')||''}catch(e){}if(!/\d\s*сом/.test(t)||/продать/.test(t))return null;o=fromWa(w)}
+    if(!o){var t='';try{t=new URL(w.href,location.href).searchParams.get('text')||''}catch(e){}if(!/\d\s*сом/.test(t)||/продать|Какие условия\?/.test(t))return null;o=fromWa(w)}
     var L=(o.items||[]).filter(function(x){return x&&x.n}).slice(0,100).map(function(x){return{n:String(x.n).slice(0,300),p:Math.round(+x.p||0),q:Math.max(1,Math.round(+x.q||1)),st:x.st?1:0}});
     return L.length?{items:L,total:Math.round(+o.total||L.reduce(function(a,x){return a+x.p*x.q},0)),note:o.note||''}:null}
   function say(t){var d=document.getElementById('bcOrdMsg');if(!d){d=document.createElement('div');d.id='bcOrdMsg';d.setAttribute('role','status');
