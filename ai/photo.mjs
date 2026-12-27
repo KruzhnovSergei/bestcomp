@@ -109,7 +109,7 @@ function compare(slot, q, x, text, qty) {
     case 'cpu': { const a = q.md, b = f.md, xm = XEON(text), eq = !!(a && b && a.brand === b.brand && a.line === b.line && String(a.num) === String(b.num) && String(a.sfx || '') === String(b.sfx || '')) || (!a && !b && !!xm && xm === XEON(x.n)); return { fit: eq || (same(q.socket, f.socket) && !!a && !!b && a.line === b.line), eq }; }
     case 'gpu': { const g = t => +(String(t).match(/(\d{1,2})\s?(gb|гб)/i) || [])[1] || 0, chip = q.chip === f.chip && near(g(text), g(x.n), 0); return { fit: chip || (!!q.tier && !!f.tier && !f.oldGpu && !f.hid && Math.abs(q.tier - f.tier) <= 0.7), eq: chip && sb, chip }; }
     case 'mb': return { fit: same(q.socket, f.socket) && same(q.ddr, f.ddr) && same(q.chipset, f.chipset), eq: q.chipset === f.chipset && same(q.ddr, f.ddr) && varOk };
-    case 'ram': { const cap = near((q.gb || 0) * qty, f.gb * Math.max(1, Math.round((q.gb || 0) * qty / f.gb) || 1), 0) && f.gb <= (q.gb || 0) * qty; return { fit: q.ddr === f.ddr && cap, eq: q.ddr === f.ddr && q.gb === f.gb && same(q.sticks, f.sticks) && q.mhz === f.mhz && sb && varOk }; }
+    case 'ram': { const cap = near((q.gb || 0) * qty, f.gb * Math.max(1, Math.round((q.gb || 0) * qty / f.gb) || 1), 0) && f.gb <= (q.gb || 0) * qty, kp = KIT(text); return { fit: q.ddr === f.ddr && cap, eq: q.ddr === f.ddr && (kp ? (kp.per === f.gb && (f.sticks || 1) === 1) || (kp.n * kp.per === f.gb && f.sticks === kp.n) : q.gb === f.gb) && (kp ? true : same(q.sticks, f.sticks)) && q.mhz === f.mhz && sb && varOk }; }
     case 'ssd': case 'hdd': return { fit: near(q.gb, f.gb, 0.08) && (q.type === 'HDD') === (f.type === 'HDD') && (!/NVMe/.test(q.type || '') || /NVMe/.test(f.type)), eq: near(q.gb, f.gb, 0.03) && (!/nvme|m\.?2|sata|pcie|2[.,]5/i.test(text) || same(q.type, f.type)) };
     case 'psu': return { fit: !q.w || (f.w >= q.w && f.w <= q.w * 1.25), eq: q.w === f.w };
     case 'cooler': { const a = q.aio ? radOf(q, text) : 0, b = f.aio ? radOf(f, x.n) : 0; return { fit: !!q.aio === !!f.aio && (!a || a === b), eq: !!q.aio === !!f.aio && same(a, b) && varOk }; }
@@ -134,11 +134,14 @@ export function findPart(cat, it, ctx = {}) {
   const model = !!br || [...toks(txt)].some(isModel), hard = ['cpu', 'gpu', 'ram', 'ssd', 'hdd', 'psu', 'mon'].includes(slot);
   // монитор: игровой — чем ближе частота к 240 Гц, тем лучше; к мощной видеокарте из списка — 2K/4K, а не Full HD. SSD: быстрому — быстрый
   const extra = x => slot === 'mon' && !(q && q.res) && (GMON.test(txt) || ctx.gpu >= 7) ? (GMON.test(txt) && !(q && q.hz) ? Math.min(hzOf(x), 240) / 240 * 0.3 : 0) + (ctx.gpu >= 7 && hi(x) ? 0.6 : 0) - x.p / 1e6 : slot === 'ssd' && FASTSSD.test(txt) ? (/^NVMe/.test(x.f.type || '') ? 0.2 : 0) + Math.min(mbps(x.n), 7000) / 7000 * 0.5 - x.p / 2e5 : slot === 'cooler' && q && q.aio && new RegExp(`(?<!\\d)${radOf(q, txt) || 'x'}(?!\\d)`).test(x.n) ? 0.2 : 0;
-  const pts = r => slot === 'gpu' ? (r.chip ? 100 : 50 - 20 * Math.abs((q.tier || 0) - (r.x.f.tier || 0))) - r.x.p / 1e5 : slot === 'cpu' ? -Math.abs((q.md && +q.md.num || 0) - (r.x.f.md && +r.x.f.md.num || 0)) / 1000 - r.x.p / 1e7 : r.sim + extra(r.x) + (br && brandOf(r.x.n) === br ? 0.3 : 0) + (q && q.cert && q.cert === r.x.f.cert ? 0.15 : 0) + (slot === 'mon' && q && q.hz >= 120 ? -Math.abs(Math.min(hzOf(r.x), q.hz * 2) - q.hz) / q.hz * 0.5 : 0);
+  const kp = slot === 'ram' ? KIT(txt) : null;
+  const pts = r => (kp && r.x.f.gb === kp.per && (r.x.f.sticks || 1) === 1 ? 0.6 : 0) + (slot === 'gpu' ? (r.chip ? 100 : 50 - 20 * Math.abs((q.tier || 0) - (r.x.f.tier || 0))) - r.x.p / 1e5 : slot === 'cpu' ? -Math.abs((q.md && +q.md.num || 0) - (r.x.f.md && +r.x.f.md.num || 0)) / 1000 - r.x.p / 1e7 : r.sim + extra(r.x) + (br && brandOf(r.x.n) === br ? 0.3 : 0) + (q && q.cert && q.cert === r.x.f.cert ? 0.15 : 0) + (slot === 'mon' && q && q.hz >= 120 ? -Math.abs(Math.min(hzOf(r.x), q.hz * 2) - q.hz) / q.hz * 0.5 : 0));
   const alts = (hard ? q : (q && (model || slot === 'mb')) || R.some(r => r.model)) ? R.filter(r => r.fit && r !== one).sort((a, b) => pts(b) - pts(a)).slice(0, 24) : [];
   return { same: one && one.x, alts: alts.map(r => r.x), model: model || slot === 'cpu' || slot === 'gpu' };
 }
-const ramQty = (it, x) => { const m = C.parse({ n: RU('ram', it.name), cat: SLOT.ram.cat }), want = m && m.gb ? m.gb * it.qty : 0; return Math.max(1, Math.min(4, want && x.f.gb ? Math.round(want / x.f.gb) : it.qty)); };
+// «16 ГБ (2×8)» — две планки по 8 ГБ: ставим две такие, а не одну на 16 (было 27.12: 2×8 HIKSEMI → одна планка 16 ГБ, одноканальный режим)
+const KIT = t => { const m = String(t).match(/(?<![\d.])([2-4])\s*[x×х*]\s*(4|8|16|24|32|48|64)(?![\d.])/i); return m ? { n: +m[1], per: +m[2] } : null; };
+const ramQty = (it, x) => { const kp = KIT(it.name); if (kp && x.f.gb === kp.per && (x.f.sticks || 1) === 1) return Math.min(4, kp.n * it.qty); const m = C.parse({ n: RU('ram', it.name), cat: SLOT.ram.cat }), want = m && m.gb ? m.gb * it.qty : 0; return Math.max(1, Math.min(4, want && x.f.gb ? Math.round(want / x.f.gb) : it.qty)); };
 
 // список с фото → сборка из каталога. cur — сборка, которая уже стоит у клиента (одна-две детали с фото добавляются к ней)
 export function matchPhoto(cat, seen, cur) {
@@ -206,16 +209,19 @@ export function captionBudget(caption) {
 }
 // список дороже бюджета — как можно меньше замен, процессор и видеокарту клиента не трогаем; что заменено — говорим прямо
 const DOWN = { case: 1, cooler: 1, psu: 2, ssd: 2, mb: 3, ram: 3, mon: 4 };
-export function fitList(cat, build, B) {
+const altGpuTier = m => { const r = m.rows.find(r => r.it.slot === 'gpu' && r.state === 'alt'); const q = r && C.parse({ n: RU('gpu', r.it.name), cat: SLOT.gpu.cat }); return q && q.tier || 0; };
+export function fitList(cat, build, B, gpuTier = 0) {
   const skip = C.SLOTS.map(s => s.id).filter(id => !build[id]);
   const V = o => validate(cat, { ...o, budget: 0 }, { allowUsed: true, skip });
   const v0 = V(build); if (!v0.total || v0.total <= B) return null;
   const cur = id => cat.byK.get(build[id]), q0 = id => id === 'ram' ? +build.ram_qty || 1 : 1;
   const opts = {};
-  for (const id of Object.keys(DOWN)) {
+  // видеокарты из списка точно нет, стоит замена — её можно сменить на другую не слабее названной, в том числе б/у (было 27.12: RX 6600 → новая RTX 5050 за 47 700, «не уложиться»)
+  for (const id of Object.keys(DOWN).concat(gpuTier ? ['gpu'] : [])) {
     const x = cur(id); if (!x) continue; const f = x.f || {}, cost = x.p * q0(id), L = [];
     for (const y of cat.bySlot[id] || []) {
-      const g = y.f || {}; if (y.k === x.k || g.used) continue;
+      const g = y.f || {}; if (y.k === x.k || (g.used && id !== 'gpu') || g.hid) continue;
+      if (id === 'gpu' && (g.tier || 0) < gpuTier * 0.9) continue;
       let q = 1;
       if (id === 'ram') { if (g.ddr !== f.ddr) continue; q = g.sticks >= 2 ? 1 : 2; const gb = (g.gb || 0) * q; if (gb < Math.min(16, (f.gb || 0) * q0('ram')) || gb < 8) continue; }
       if (id === 'ssd' && (g.gb || 0) < Math.min(512, f.gb || 0)) continue;
@@ -225,7 +231,7 @@ export function fitList(cat, build, B) {
       if (id === 'case' && (g.fans || 0) < (f.fans || 0)) continue;
       if (id === 'mon' && ((g.inch || 0) < (f.inch || 0) - 1 || (g.hz || 0) < (f.hz || 0) || String(g.res || '') !== String(f.res || ''))) continue;
       const p = y.p * q; if (p >= cost) continue;
-      L.push({ id, y, q, save: cost - p, loss: DOWN[id] * (cost - p) / cost });
+      L.push({ id, y, q, save: cost - p, loss: (DOWN[id] || 1) * (cost - p) / cost });
     }
     opts[id] = L.sort((a, b) => a.loss - b.loss).slice(0, 8);
   }
@@ -285,7 +291,7 @@ export function listAnswer(cat, messages, cur) {
   const extraSum = cards.reduce((s, c) => s + c.p, 0), B = budgetIn(capT) || budgetIn(messages.filter(x => x.role !== 'assistant').slice(-4, -1).map(x => x.text).join(' \n '));
   if (B) {
     if (total + extraSum <= B) { reply += `\n\nВ бюджет ${money(B)} укладывается${extraSum ? ` вместе с ${cards.length > 1 ? 'товарами' : 'товаром'} рядом (всё вместе ${money(total + extraSum)})` : ''}, остаётся ${money(B - total - extraSum)}.`; log.push(`бюджет ${money(B)}: список укладывается`); }
-    else { const fit = fitList(cat, build, B - extraSum);
+    else { const fit = fitList(cat, build, B - extraSum, altGpuTier(m));
       if (fit && !fit.fail) { const qn = (k, q) => (q > 1 ? q + ' × ' : '') + cut(cat.byK.get(k).n, 60);
         reply += `\n\nВесь список${extraSum ? ' с товарами рядом' : ''} стоит ${money(fit.from + extraSum)} — это на ${money(fit.from + extraSum - B)} больше бюджета ${money(B)}. Чтобы уложиться, заменил:\n` + fit.ch.map(c => `• ${NAME[c.id]}: ${qn(build[c.id], c.id === 'ram' ? +build.ram_qty || 1 : 1)} → ${qn(c.y.k, c.q)}, дешевле на ${money(c.save)}`).join('\n') + `\nОстальное — как в списке. Сборка теперь стоит ${money(fit.v.total)}${extraSum ? `, всё вместе — ${money(fit.v.total + extraSum)}` : ''}.`;
         build = fit.build; total = fit.v.total; warns = fit.v.warns; log.push(`бюджет ${money(B)}: замен ${fit.ch.length} → ${money(total)}`); }
@@ -313,7 +319,7 @@ export async function consultPhoto(env, cat, src, caption, messages, build) {
       const extraSum = cards.filter(c => c.it.slot !== 'laptop').reduce((s, c) => s + c.x.p * (c.it.qty || 1), 0), B = capB - extraSum;
       const qn = (id, k, q) => { const x = cat.byK.get(k); return (q > 1 ? q + ' × ' : '') + cut(x.n, 60); };
       if (m.total <= B) { out.reply += `\n\nВ бюджет ${money(capB)} укладывается${extraSum ? ` вместе с остальными товарами из списка (всё вместе ${money(m.total + extraSum)})` : ''}, остаётся ${money(B - m.total)}.`; log.push(`бюджет ${money(capB)}: список укладывается`); return out; }
-      const fit = fitList(cat, m.build, B);
+      const fit = fitList(cat, m.build, B, altGpuTier(m));
       if (fit && !fit.fail) {
         out.build = fit.build; out.total = fit.v.total; out.warns = fit.v.warns;
         out.reply += `\n\nВесь список стоит ${money(fit.from + extraSum)} — это на ${money(fit.from + extraSum - capB)} больше бюджета ${money(capB)}. Чтобы уложиться, заменил:\n` + fit.ch.map(c => `• ${NAME[c.id]}: ${qn(c.id, m.build[c.id], c.id === 'ram' ? +m.build.ram_qty || 1 : 1)} → ${qn(c.id, c.y.k, c.q)}, дешевле на ${money(c.save)}`).join('\n')

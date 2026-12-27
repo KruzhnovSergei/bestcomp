@@ -636,13 +636,16 @@ async function consult1(env, cat, messages, build) {
   if (fullSet) hist[hist.length - 1].parts[0].text += `\n[Клиент просит полный комплект: системный блок${wantMon ? ' + монитор' : ''} + клавиатура + мышь — всё вместе в его бюджет]`;
   else if (wantMon && !userMsgs.some(t => MONRE.test(t.replace(/\n\([^)]*\)$/, '')))) hist[hist.length - 1].parts[0].text += '\n[Клиент подтвердил, что монитор нужен — он входит в бюджет]';
   // «могу добавить 20к» — это прибавка, а не новый бюджет
-  const noPlus = t => t.replace(/(добав|доплат|доплач|докин|накин|подкин)[а-яё]*\s+((?!до\s)[а-яё]+\s+){0,2}\d{1,2}(\s*(к(?![а-яё])|тыс[а-яё]*)|[\s\u00a0]?000)/gi, ' ');
+  const noPlus = t => String(t).replace(/(покупал|купил|брал|взял|видел|нашёл|нашел|стоил|отдал)[а-яё]*(\s+[^\s,.!?]+){0,3}\s+за\s+\d[\d\s]*(к|тыс[а-яё.]*|сом)?/gi, ' ').replace(/(добав|доплат|доплач|докин|накин|подкин)[а-яё]*\s+((?!до\s)[а-яё]+\s+){0,2}\d{1,2}(\s*(к(?![а-яё])|тыс[а-яё]*)|[\s\u00a0]?000)/gi, ' ');
+  // «7800X3D новый покупал за 22к», «видел за 30 000» — это цена чего-то, а не бюджет (было 27.12: собрали ПК за 21 660 без видеокарты)
   const budgetOf = t0 => { const t = noPlus(t0); let b = 0; for (const m of t.matchAll(/(\d{1,3}(?:[\s\u00a0]\d{3})+|\d{4,7})\s*(к(?![а-яё])|тыс|сом|som|с(?![а-яё]))?/gi)) { let v = +m[1].replace(/\D/g, ''); if (/к|тыс/i.test(m[2] || '') && v < 1000) v *= 1000; if ((v >= 15000 || (v >= 5000 && (m[2] || /(бюджет[а-яё]*|до|за|около|примерно|максимум|в\s+пределах)\s*:?\s*$/i.test(t.slice(Math.max(0, m.index - 25), m.index))))) && v <= 2000000) b = v; } // маленький бюджет («бюджет 12 000 сом») — тоже бюджет: ответим, что в него не собрать (было 27.12: «бюджет 12 000» → «назовите бюджет»)
     for (const m of t.matchAll(/(\d{2,4})\s*(к|тыс(?:яч[а-яё]*|\.)?)(?![а-яё])/gi)) { const v = +m[1] * 1000; if (v >= 15000 && v <= 2000000) b = v; }
     // «до 120», «за 50», «бюджет 70» — тысячи без «к» (было 25.12: «Для монтажа до 120» не поняли как 120 000)
     if (!b) for (const m of t.matchAll(/(?:^|[^а-яё])(?:до|за|бюджет[а-яё]*|около|примерно|максимум|в\s+пределах)\s*(\d{2,3})(?![\d.,]|\s*(?:fps|фпс|кадр|гц|hz|вт|w\b|ватт|гб|gb|тб|tb|мм|см|дюйм|"|%|к|тыс|сом|мгц|mhz|ядер|поток|лет|год|дн|час|мин|шт|порт|м\b|метр))/gi)) { const v = +m[1] * 1000; if (v >= 15000 && v <= 999000) b = v; }
     return b; };
   const lastU = userMsgs[userMsgs.length - 1] || '', askB = budgetOf(lastU);
+  // суммы из «покупал за 22к» — модель могла принять их за бюджет
+  const boughtB = [...String(lastU).matchAll(/(покупал|купил|брал|взял|видел|нашёл|нашел|стоил|отдал)[а-яё]*(\s+[^\s,.!?]+){0,3}\s+за\s+(\d[\d\s]*\d|\d)\s*(к|тыс[а-яё.]*)?/gi)].map(m => { let v = +m[3].replace(/\D/g, ''); if (m[4] && v < 1000) v *= 1000; return v; });
   // клиент второй раз прислал тот же запрос, не ответив на уточняющий вопрос, — больше не переспрашиваем (было 26.12: «ноутбук, бюджет 80 000 сом» дважды — дважды вопрос «для чего?»)
   const repeatAsk = (() => { const m = messages, n = m.length, norm = t => String(t || '').toLowerCase().replace(/\s+/g, ' ').trim();
     return n >= 3 && m[n - 1].role !== 'assistant' && m[n - 2].role === 'assistant' && m[n - 3].role !== 'assistant' && norm(m[n - 1].text) === norm(m[n - 3].text) && /\?/.test(String(m[n - 2].text || '')) && !m[n - 2].build; })() && askB > 0; // с бюджетом — иначе переспросить его разумно
@@ -825,6 +828,7 @@ async function consult1(env, cat, messages, build) {
         // клиент сменил задачу, новый бюджет не называл, а модель взяла бюджетом цену прошлой сборки — бюджет остаётся тем, что назвал клиент
         // (было 27.12: «CS2, бюджет 70 000» → сборка 68 330 → «для Fallout 4 и The Last of Us» → подбор на 68 330 вместо 70 000)
         else if (!askB && prevB && !wantPeriph && +args.budget > 0 && +args.budget < prevB - 500 && +args.budget >= prevB * 0.85 && !args.gpu_key && !args.cpu_key && !PRICEQ.test(lastU) && !/дешёв|дешев|недорог|попроще|эконом|меньше|сниз|урез|без\s|убер|убра|не\s+нуж/i.test(lastU)) { log.push(`бюджет ${money(+args.budget)} → ${money(prevB)} (назван раньше)`); args.budget = prevB; }
+        if (!askB && boughtB.includes(+args.budget)) { log.push(`бюджет ${money(+args.budget)} — это цена, которую назвал клиент, а не бюджет → ${money(prevB || 0)}`); args.budget = prevB || 0; }
         if (skipU.includes('gpu')) { delete args.gpu_key; if (args.profile === 'office') args.profile = 'gaming';
           // своя видеокарта, а бюджет не назван — разумная сумма под её уровень, а не отказ за отказом
           if (!(+args.budget > 0)) { const t = ownGpu ? ownGpu.tier : 5; args.budget = t >= 7 ? 65000 : t >= 5 ? 50000 : 40000; log.push(`бюджет не назван, своя видеокарта → ${money(args.budget)}`); } }
@@ -1245,5 +1249,7 @@ async function consult1(env, cat, messages, build) {
   }
   if (near) return { ...near, tokens, cached, log };
   if (exKeys.length) return { reply: 'Вот что есть в каталоге из подходящего. Скажите, какой вариант ближе, — пересоберу компьютер вместе с ним и назову общую сумму.', build: null, items: exKeys.slice(0, 3).map(k => { const x = cat.ex.byK.get(k); return { k, n: x.n, p: x.p, st: x.st, u: x.u, spec: x.g }; }), tokens, cached, log };
+  // модель так и не ответила, а бюджет мал — говорим это и называем минимум (было 27.12: «игровой за 15к» → «лютый китай» → «не получилось подобрать»)
+  if (tooLow) { log.push(`бюджет ${money(tooLow.B)} мал — назван минимум ${money(tooLow.min)}`); return { reply: `За ${money(tooLow.B)} собрать такой компьютер не получится: самая дешёвая подходящая сборка из нашего каталога стоит около ${money(tooLow.min)}. Если готовы рассмотреть эту сумму — напишите, и я покажу сборку. Можно также написать менеджеру в WhatsApp +996 707 198 806.`, build: null, tokens, cached, log }; }
   return { reply: 'Не получилось быстро подобрать сборку под эти условия. Попробуйте уточнить задачу или бюджет — или напишите нам в WhatsApp, подберём вручную.', build: null, tokens, cached, log, last: last && last.v.errs };
 }
