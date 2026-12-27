@@ -281,7 +281,7 @@ export function listAnswer(cat, messages, cur) {
   if (/полн[а-яё]*\s+комплект|клавиатур|(^|[^а-яё])клав/.test(capT) && !/без\s+клав/.test(capT)) want.push('keyboard');
   if (/полн[а-яё]*\s+комплект|мыш/.test(capT) && !/без\s+мыш/.test(capT)) want.push('mouse');
   const KC = { keyboard: /^per\.(kb|set)/, mouse: /^per\.(mouse|set)/ };
-  for (const k of want) if (!cards.some(c => { const x = cat.ex && cat.ex.byK.get(c.k); return x && KC[k].test(x.c); })) { const x = pickPeriph(cat.ex, k, 0); if (x) cards.push({ k: x.k, n: x.n, p: x.p, st: x.st, u: x.u, spec: x.g || '' }); }
+  for (const k of want) if (!cards.some(c => { const x = cat.ex && cat.ex.byK.get(c.k); return x && KC[k].test(x.c); })) { const x = pickPeriph(cat.ex, k, 0, /игров|cs\s?2|valorant|dota|gta|cyberpunk|pubg|fortnite|warzone|кс\s?2/i.test(last.text)); if (x) cards.push({ k: x.k, n: x.n, p: x.p, st: x.st, u: x.u, spec: x.g || '' }); }
   const extraSum = cards.reduce((s, c) => s + c.p, 0), B = budgetIn(capT) || budgetIn(messages.filter(x => x.role !== 'assistant').slice(-4, -1).map(x => x.text).join(' \n '));
   if (B) {
     if (total + extraSum <= B) { reply += `\n\nВ бюджет ${money(B)} укладывается${extraSum ? ` вместе с ${cards.length > 1 ? 'товарами' : 'товаром'} рядом (всё вместе ${money(total + extraSum)})` : ''}, остаётся ${money(B - total - extraSum)}.`; log.push(`бюджет ${money(B)}: список укладывается`); }

@@ -36,16 +36,20 @@ function typicalPrice(ex, kind) {
   return p.length ? p[Math.floor(p.length * 0.15)] : 0;
 }
 // товар этого вида для сборки, если модель его потеряла: в наличии, по цене ближе к «недорогому, но не самому дешёвому» и не дороже maxP
-export function pickPeriph(ex, kind, maxP) {
+// игровые клавиатура и мышь — к игровому компьютеру (решение владельца 28.12.2026: было «офисная беспроводная мышь T-WOLF X8» в игровом комплекте)
+const GAMEP = /игров|gaming|gamer|bloody|razer|hyperx|steelseries|redragon|logitech\s*g|(^|[\s(])g\d{3}(?!\d)|rgb|механич|mechanical/i;
+const gameOnly = (list, kind, game) => { if (!game || !/^(keyboard|mouse)$/.test(kind || '')) return list; const g = list.filter(x => GAMEP.test(x.n + ' ' + (x.g || ''))); return g.length ? g : list; };
+export function pickPeriph(ex, kind, maxP, game) {
   const re = KIND[kind]; if (!ex || !re) return null;
-  const all = ex.items.filter(x => re.test(x.c) && !/^per\.set/.test(x.c) && (!maxP || x.p <= maxP)); if (!all.length) return null;
-  const list = all.some(x => x.st) ? all.filter(x => x.st) : all, ps = ex.items.filter(x => re.test(x.c)).map(x => x.p).sort((a, b) => a - b), t = ps[Math.floor(ps.length * 0.4)] || 0;
+  const all = gameOnly(ex.items.filter(x => re.test(x.c) && !/^per\.set/.test(x.c) && (!maxP || x.p <= maxP)), kind, game); if (!all.length) return null;
+  const list = all.some(x => x.st) ? all.filter(x => x.st) : all, ps = gameOnly(ex.items.filter(x => re.test(x.c)), kind, game).map(x => x.p).sort((a, b) => a - b), t = ps[Math.floor(ps.length * (game ? 0.25 : 0.4))] || 0;
   return list.reduce((a, b) => Math.abs(b.p - t) < Math.abs(a.p - t) ? b : a);
 }
-function searchCatalog(ex, a) {
+function searchCatalog(ex, a, game) {
   if (!ex || !ex.items.length) return 'Каталог сейчас недоступен — предложи посмотреть https://bestcomp.kg/catalog.html';
   const re = KIND[a.kind] || null, words = String(a.query || '').toLowerCase().split(/\s+/).filter(Boolean);
-  const list = ex.items.filter(x => (!re || re.test(x.c)) && (!a.max_price || x.p <= a.max_price) && (!a.min_price || x.p >= a.min_price) && words.every(w => x.n.toLowerCase().includes(w)));
+  const list0 = ex.items.filter(x => (!re || re.test(x.c)) && (!a.max_price || x.p <= a.max_price) && (!a.min_price || x.p >= a.min_price) && words.every(w => x.n.toLowerCase().includes(w)));
+  const list = words.length ? list0 : gameOnly(list0, a.kind, game); // к игровому компьютеру — только игровые клавиатуры и мыши, если модель не искала что-то своё
   // по названию модели ищем и в других видах: модель могла выбрать не тот вид (было: коммутатор TL-SG1008D искали среди роутеров)
   if (!list.length && re && words.length) { const any = ex.items.filter(x => (!a.max_price || x.p <= a.max_price) && (!a.min_price || x.p >= a.min_price) && words.every(w => x.n.toLowerCase().includes(w))); if (any.length) return searchCatalog(ex, { ...a, kind: '' }); }
   if (!list.length) return 'Ничего не найдено — попробуй другой вид товара или другие слова.';
@@ -674,7 +678,7 @@ async function consult1(env, cat, messages, build) {
     for (const kind of periphKeep) {
       if (have.some(k => { const x = cat.ex.byK.get(k); return x && KIND[kind].test(x.c); }) || have.length + added.length >= 3) continue;
       const spent = total + have.reduce((s2, k) => s2 + ((cat.ex.byK.get(k) || {}).p || 0), 0) + added.reduce((s2, x) => s2 + x.p, 0);
-      const x = pickPeriph(cat.ex, kind, lim ? Math.max(1, lim * 1.02 - spent) : 0); if (x) added.push(x);
+      const x = pickPeriph(cat.ex, kind, lim ? Math.max(1, lim * 1.02 - spent) : 0, gameKit); if (x) added.push(x);
     }
     if (added.length) { res.items = (res.items || []).concat(added.map(x => ({ k: x.k, n: x.n, p: x.p, st: x.st, u: x.u, spec: x.g }))); log.push('периферия возвращена: ' + added.length); }
     return added;
@@ -686,7 +690,7 @@ async function consult1(env, cat, messages, build) {
     const kindOf = k => { const x = cat.ex.byK.get(k); return x && periphKinds.find(q => KIND[q].test(x.c)); };
     let left = capB - total, n = it.length, ch = false;
     res.items = [...it].sort((a, b) => a.p - b.p).map(x => { const kd = kindOf(x.k), share = left / n--; let y = x;
-      if (x.p > share && kd) { const q = pickPeriph(cat.ex, kd, Math.floor(share)); if (q) { y = { k: q.k, n: q.n, p: q.p, st: q.st, u: q.u, spec: q.g }; ch = true; } }
+      if (x.p > share && kd) { const q = pickPeriph(cat.ex, kd, Math.floor(share), gameKit); if (q) { y = { k: q.k, n: q.n, p: q.p, st: q.st, u: q.u, spec: q.g }; ch = true; } }
       left -= y.p; return y; });
     if (ch) log.push(`товары заменены под бюджет: вместе ${money(total + sum())}`); return ch;
   };
@@ -700,6 +704,7 @@ async function consult1(env, cat, messages, build) {
   // «для игр и учёбы», «монитор офисный, мне нужен геймерский» — это игры, а не офис (было 25.12: после этого игровой подбор стал офисным)
   const GAMEW = /игр|г[еэ]йм|cs2|cs ?go|valorant|dota|дот[ауы]|pubg|gta|cyberpunk|warzone|fortnite/i, NOGAME = /(не\s+для|без)\s+игр|игр[а-яё]*\s+не\s/i;
   const purposeOf = t => { for (const [k, re] of PURP) if (re.test(t)) return k === 'office' && GAMEW.test(t) && !NOGAME.test(t) ? 'game' : k; return GAMEW.test(t) && !NOGAME.test(t) ? 'game' : ''; };
+  const gameKit = [...userMsgs].reverse().map(purposeOf).find(Boolean) === 'game'; // игровой компьютер — игровые клавиатура и мышь
   // игровой монитор — от 144 Гц
   const gameMon = userMsgs.some(t => /(игров|г[еэ]йм)[а-яё]*\s+(монитор|экран|моник)|(монитор|экран|моник)[^.!?\n]{0,50}(игровой|игровый|г[еэ]ймерск)(?!\s+(пк|комп|системн))/i.test(t));
   const prevPurpose = purposeOf(lastU) ? '' : (() => { for (let i = userMsgs.length - 2; i >= 0; i--) { const k = purposeOf(userMsgs[i]); if (k) return k; } return ''; })();
@@ -782,7 +787,7 @@ async function consult1(env, cat, messages, build) {
     const results = [];
     for (const p of calls) {
       const { name, args } = p.call; let text;
-      if (name === 'search_catalog') { text = searchCatalog(cat.ex, args); log.push(`каталог ${args.kind || ''} «${args.query || ''}»`); exKeys = (text.match(/^[^\s|]+(?= \|)/gm) || []).filter(k => cat.ex && cat.ex.byK.has(k)); }
+      if (name === 'search_catalog') { text = searchCatalog(cat.ex, args, gameKit); log.push(`каталог ${args.kind || ''} «${args.query || ''}»`); exKeys = (text.match(/^[^\s|]+(?= \|)/gm) || []).filter(k => cat.ex && cat.ex.byK.has(k)); }
       else if (name === 'show_items') {
         const ks = (Array.isArray(args.keys) ? args.keys : []).map(k => String(k).trim()).filter(k => cat.ex && cat.ex.byK.has(k)).slice(0, 3);
         if (ks.length) {
