@@ -16,7 +16,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="site.css?v=2612131600">
 <script>/*NY*/window.BC_NY=function(){try{var L=localStorage,q=location.search,m=/[?&]ny=([01])/.exec(q);if(m)L.setItem('bc_ny',m[1]);var v=L.getItem('bc_ny'),on=new Date(Date.now()+216e5).toISOString().slice(0,10)<'2027-01-15'&&v!=='0'&&(1||v==='1');if(on){document.documentElement.setAttribute('data-ny','');var e=document.createElement('script');e.src='/ny.js?v=1';document.head.appendChild(e)}else if(L.getItem('bc_bg')==='ny')L.removeItem('bc_bg');return !!on}catch(e){return false}}()</script>
-<script>try{(function(d,L,q){if(/[?&]nd=0/.test(q))L.setItem('bc_nd','0');else if(/[?&]nd=1/.test(q))L.removeItem('bc_nd');if(L.getItem('bc_nd')==='0')return;var h=d.documentElement,t=L.getItem('bc_th');h.classList.add('nd');h.setAttribute('data-theme',t||'classic');h.setAttribute('data-bg',L.getItem('bc_bg')||(window.BC_NY?'ny':'circuit'));d.write('<link rel="stylesheet" href="/nd.css?v=14">');d.addEventListener('DOMContentLoaded',function(){var D=d.createElement('div');D.className='decor';D.setAttribute('aria-hidden','true');D.innerHTML='<i class="g1"></i><i class="g2"></i><i class="floor"></i><i class="bgx"></i><i class="bgy"></i>';d.body.insertBefore(D,d.body.firstChild)})})(document,localStorage,location.search)}catch(e){}</script>
+<script>try{(function(d,L,q){if(/[?&]nd=0/.test(q))L.setItem('bc_nd','0');else if(/[?&]nd=1/.test(q))L.removeItem('bc_nd');if(L.getItem('bc_nd')==='0')return;var h=d.documentElement,t=L.getItem('bc_th');h.classList.add('nd');h.setAttribute('data-theme',t||'classic');h.setAttribute('data-bg',L.getItem('bc_bg')||(window.BC_NY?'ny':'circuit'));d.write('<link rel="stylesheet" href="/nd.css?v=15">');d.addEventListener('DOMContentLoaded',function(){var D=d.createElement('div');D.className='decor';D.setAttribute('aria-hidden','true');D.innerHTML='<i class="g1"></i><i class="g2"></i><i class="floor"></i><i class="bgx"></i><i class="bgy"></i>';d.body.insertBefore(D,d.body.firstChild)})})(document,localStorage,location.search)}catch(e){}</script>
 <style>
 .cat-head{background:var(--dark);color:var(--paper);padding:40px 0 32px}
 .cat-head h1{font-family:var(--f-display);font-weight:700;font-size:clamp(28px,4vw,44px);line-height:1.1}
@@ -40,6 +40,9 @@
 .item .nm{flex:999 1 320px;min-width:0}
 .item .nm b{display:block;font-weight:600;line-height:1.35;word-break:break-word}
 .item .nm small{color:#6B717A;font-size:13px}
+.nm-f{display:flex;align-items:center;gap:4px}.nm-f .bc-sh{margin:-8px 0}
+@media(max-width:860px){.nm-f{justify-content:space-between}}
+.shl{order:-20;margin:0 0 18px;padding:18px;border:1.5px solid var(--accent,#ffc400);border-radius:14px;background:var(--panel,#fff)}.shl h2{margin:0 0 10px;font-size:20px;line-height:1.25}.shl ul{list-style:none;margin:0 0 14px;padding:0}.shl li{display:flex;justify-content:space-between;gap:14px;padding:8px 0;border-top:1px solid var(--line);line-height:1.35}.shl li>:last-child{white-space:nowrap;font-weight:700}.shl p{margin:0 0 12px}.shl .row{display:flex;flex-wrap:wrap;gap:10px}
 .item .pr{font-family:var(--f-display);font-weight:700;font-size:18px;white-space:nowrap}
 .item .btn{min-height:44px;padding:0 16px;font-size:15px}
 .item .nm b a{color:inherit;text-decoration:none}.item .nm b a:hover{text-decoration:underline}
@@ -157,6 +160,7 @@
 <div class="wrap layout">
   <aside class="side" id="side" aria-label="Категории"></aside>
   <main class="main">
+    <section class="shl" id="shl" aria-label="Присланный список" hidden></section>
     <div class="note">
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
       <span>Товары с пометкой «В наличии» есть у нас на складе. Остальное привезём в наш магазин на Сыдыкова 178 в течение 3–4 часов после оформления заказа.<span class="lg"> Цены могут меняться — точную стоимость подтвердим при заказе.</span></span>
@@ -205,6 +209,7 @@
       <button class="btn btn-accent btn-lg" id="order">Оформить заказ в WhatsApp</button>
       <button class="btn btn-line btn-lg" id="orderTg" style="display:inline-flex;align-items:center;justify-content:center;gap:8px">Оформить в Telegram</button>
       <button class="btn btn-line btn-lg" id="orderCall">Заказать онлайн — мы перезвоним</button>
+      <button class="btn btn-line" id="shareCart" type="button">Отправить список другу</button>
       <button class="btn btn-line" id="clear">Очистить корзину</button>
     </div>
   </div>
@@ -326,7 +331,7 @@
     renderSubs();const L=filtered();renderTiles();renderChips();
     $('count').textContent=L.length?(near?`«${q}» сейчас нет в каталоге. Похожее: `:'Найдено: ')+NF.format(L.length):'';
     if(!L.length){$('list').innerHTML=`<div class="empty">${ITEMS.length?'Ничего не нашлось. Попробуйте другой запрос или напишите нам в WhatsApp — подберём.':'Каталог пока пуст.'}</div>`;$('more').hidden=true;return}
-    $('list').innerHTML=L.slice(0,shown).map(x=>{const inC=cart[x.id];const ph=x.k&&PHOTO[x.k];return `<div class="item${ph?' has-ph':''}">${ph?`<a class="ph" href="${x.href||'#'}"><img src="${ph}" alt="" loading="lazy" width="64" height="64"></a>`:''}<div class="nm"><b>${x.href?`<a href="${x.href}">${esc(NM(x))}</a>`:esc(NM(x))}</b><small>${esc(CATS[x.c]||'')}</small>${x.st?'<span class="instock">В наличии</span>':''}</div><span class="pr">${money(x.p)}${UN(x)?`<small class="pm">${UN(x)}</small>`:''}</span><button class="btn ${inC?'btn-line in-cart':'btn-dark'}" data-add="${x.id}">${inC?'В корзине · '+inC.q+(PM(x)?' м':''):'В корзину'}</button></div>`}).join('');
+    $('list').innerHTML=L.slice(0,shown).map(x=>{const inC=cart[x.id];const ph=x.k&&PHOTO[x.k];return `<div class="item${ph?' has-ph':''}">${ph?`<a class="ph" href="${x.href||'#'}"><img src="${ph}" alt="" loading="lazy" width="64" height="64"></a>`:''}<div class="nm"><b>${x.href?`<a href="${x.href}">${esc(NM(x))}</a>`:esc(NM(x))}</b><div class="nm-f"><small>${esc(CATS[x.c]||'')}</small>${x.href?`<button class="bc-sh" type="button" aria-label="Поделиться: ${esc(NM(x))}" title="Поделиться" data-share="${x.href}" data-share-t="${esc(NM(x)+' — '+money(x.p)+(UN(x)?' '+UN(x):''))}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg></button>`:''}</div>${x.st?'<span class="instock">В наличии</span>':''}</div><span class="pr">${money(x.p)}${UN(x)?`<small class="pm">${UN(x)}</small>`:''}</span><button class="btn ${inC?'btn-line in-cart':'btn-dark'}" data-add="${x.id}">${inC?'В корзине · '+inC.q+(PM(x)?' м':''):'В корзину'}</button></div>`}).join('');
     $('more').hidden=L.length<=shown;
     if(L.length>shown)$('more').textContent=`Показать ещё (осталось ${NF.format(L.length-shown)})`;
   }
@@ -364,6 +369,17 @@
   $('drawer').addEventListener('click',e=>{if(e.target.id==='drawer')$('drawer').hidden=true});
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('drawer').hidden)$('drawer').hidden=true});
   $('clear').onclick=()=>{cart={};saveCart();rerender()};
+  // список другу: catalog.html#k=ключ.количество,… — ключи товаров те же, что у фото
+  $('shareCart').onclick=()=>{const L=Object.values(cart).map(c=>[ITEMS.find(i=>i.id===c.id),c.q]).filter(a=>a[0]&&a[0].k).slice(0,60);if(!L.length)return;
+    const sum=L.reduce((a,[x,n])=>a+x.p*n,0),one=L.length===1&&L[0][1]===1&&L[0][0].href;
+    const text=one?NM(L[0][0])+' — '+money(L[0][0].p):'Список с Bestcomp на '+money(sum)+':\n'+L.slice(0,12).map(([x,n])=>'• '+(s=>s.length>90?s.slice(0,88).trim()+'…':s)(NM(x))+(n>1?' × '+n+(PM(x)?' м':' шт'):'')+' — '+money(x.p*n)).join('\n')+(L.length>12?'\n…и ещё '+(L.length-12):'');
+    BC_SHARE({text,url:one?new URL(one,'https://bestcomp.kg/').href:'https://bestcomp.kg/catalog.html#k='+L.map(([x,n])=>x.k+(n>1?'.'+n:'')).join(',')})};
+  function sharedList(){const m=location.hash.match(/^#k=([a-z0-9.,]+)/i),box=$('shl');if(!m||!ITEMS.length)return;
+    const by=new Map();for(const x of ITEMS)if(x.k&&!by.has(x.k))by.set(x.k,x);const A=m[1].split(',').slice(0,60).map(s=>{const [k,n]=s.split('.');return[by.get(k),Math.min(9999,Math.max(1,parseInt(n,10)||1))]}),L=A.filter(a=>a[0]),gone=A.length-L.length;
+    const end=()=>{box.hidden=true;box.innerHTML='';try{history.replaceState(history.state,'',location.pathname+location.search)}catch(e){}};
+    box.hidden=false;box.innerHTML=`<h2>${L.length?'Вам прислали список товаров':'Товаров из этого списка уже нет в каталоге'}</h2>`+(L.length?`<ul>${L.map(([x,n])=>`<li><span>${x.href?`<a href="${x.href}">${esc(NM(x))}</a>`:esc(NM(x))}${n>1?` × ${n}${PM(x)?' м':''}`:''}</span><span>${money(x.p*n)}</span></li>`).join('')}</ul><p>Итого <b>${money(L.reduce((a,[x,n])=>a+x.p*n,0))}</b>${gone?`. Ещё ${gone} из списка уже нет в каталоге.`:''}</p>`:'')+`<div class="row">${L.length?'<button class="btn btn-accent" type="button" id="shlAdd">Добавить всё в корзину</button>':''}<button class="btn btn-line" type="button" id="shlX">Закрыть</button></div>`;
+    scrollTo(0,0);if($('shlAdd'))$('shlAdd').onclick=()=>{for(const [x,n] of L)cart[x.id]?cart[x.id].q=Math.max(cart[x.id].q,n):cart[x.id]={id:x.id,n:x.n,p:x.p,q:n};saveCart();end();rerender();$('drawer').hidden=false;$('close').focus()};$('shlX').onclick=end}
+  addEventListener('hashchange',sharedList);
   // имя и телефон запоминаются на этом устройстве
   try{const w=JSON.parse(localStorage.getItem('bc_who')||'{}');if(w.n)$('oName').value=w.n;if(w.p)$('oPhone').value=w.p}catch(e){}
   const sendOrder=ch=>{
@@ -399,6 +415,7 @@
       if(!(window.crypto&&crypto.subtle))return;
       const clsP=fetch('data/cls.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null);
       for(const x of ITEMS){x.k=await keyOf(x.n);if(x.p>0)x.href='p/'+slugN(cleanN(x.n))+'-'+x.k+'.html'}
+      sharedList();
       // категории после сортировки ботом: товар переезжает в правильный раздел и подгруппу
       const cls=await clsP;
       if(cls&&cls.i){
@@ -445,7 +462,8 @@
 </script>
 <script src="stats.js?v=2610232302"></script>
 <script src="notice.js?v=2610232302"></script>
+<script src="share.js?v=1"></script>
 <script src="tg.js?v=3"></script>
-<script src="order.js?v=6"></script>
+<script src="order.js?v=7"></script>
 </body>
 </html>

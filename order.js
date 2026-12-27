@@ -55,7 +55,7 @@
   // сразу сообщить менеджеру в Telegram (через бота на сервере консультанта)
   function notify(o){try{var ai=window.SK_CONFIG&&SK_CONFIG.ai;if(!ai)return;var body=JSON.stringify(o);if(navigator.sendBeacon&&navigator.sendBeacon(ai+'/notify',body))return;fetch(ai+'/notify',{method:'POST',body:body,keepalive:true}).catch(function(){})}catch(e){}}
   document.addEventListener('click',function(e){var t=e.target.closest&&e.target.closest('a,button');if(!t)return;
-    if(t.matches('[data-tg]'))track('tg');else if(t.matches('a[href*="wa.me/"]'))track('wa');else if(t.matches('[data-order-btn]'))track('form');
+    if(t.matches('[data-tg]'))track('tg');else if(t.matches('a[href*="wa.me/996"]'))track('wa');else if(t.matches('[data-order-btn]'))track('form');
     else if(t.matches('a[href*="configurator.html"]')&&t.closest('#ai'))track('cfg')},true);
   // кнопка отзыва: предупредить в Telegram, чтобы быстрее ответить (с одного браузера — раз в 12 часов на каждую площадку)
   document.addEventListener('click',function(e){if(!e.isTrusted||navigator.webdriver||!/(^|\.)bestcomp\.kg$/.test(location.hostname))return;var a=e.target.closest&&e.target.closest('a');if(!a)return;

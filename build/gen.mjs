@@ -40,7 +40,7 @@ const tplSrc = fs.readFileSync(path.join(ROOT, 'builds.html'), 'utf8');
 const HEADER = tplSrc.slice(tplSrc.indexOf('<header class="top">'), tplSrc.indexOf('</script>', tplSrc.indexOf('<header class="top">')) + 9).replace(/ aria-current="page"/g, '');
 const FOOTER = tplSrc.slice(tplSrc.indexOf('<footer class="foot">'), tplSrc.indexOf('</footer>') + 9);
 const CSSV = (tplSrc.match(/site\.css\?v=(\d+)/) || [])[1] || '1';
-const SCRIPTS = (tplSrc.match(/<script src="(?:https:\/\/www\.gstatic|config\.js|stats\.js|notice\.js|tg\.js|order\.js)[^"]*"><\/script>/g) || []).join('\n');
+const SCRIPTS = (tplSrc.match(/<script src="(?:https:\/\/www\.gstatic|config\.js|stats\.js|notice\.js|share\.js|tg\.js|order\.js)[^"]*"><\/script>/g) || []).join('\n');
 function page({ url, title, desc, body, ld = [], og = SITE + '/logo-600.jpg?v=3', robots = '', canon = url }) {
   return `<!doctype html>
 <html lang="ru">
@@ -64,7 +64,7 @@ ${/rezerv-link/.test(og) ? '<meta property="og:image:width" content="1200">\n<me
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="site.css?v=${CSSV}">
 <script>/*NY*/window.BC_NY=function(){try{var L=localStorage,q=location.search,m=/[?&]ny=([01])/.exec(q);if(m)L.setItem('bc_ny',m[1]);var v=L.getItem('bc_ny'),on=new Date(Date.now()+216e5).toISOString().slice(0,10)<'2027-01-15'&&v!=='0'&&(1||v==='1');if(on){document.documentElement.setAttribute('data-ny','');var e=document.createElement('script');e.src='/ny.js?v=1';document.head.appendChild(e)}else if(L.getItem('bc_bg')==='ny')L.removeItem('bc_bg');return !!on}catch(e){return false}}()</script>
-<script>try{(function(d,L,q){if(/[?&]nd=0/.test(q))L.setItem('bc_nd','0');else if(/[?&]nd=1/.test(q))L.removeItem('bc_nd');if(L.getItem('bc_nd')==='0')return;var h=d.documentElement,t=L.getItem('bc_th');h.classList.add('nd');h.setAttribute('data-theme',t||'classic');h.setAttribute('data-bg',L.getItem('bc_bg')||(window.BC_NY?'ny':'circuit'));d.write('<link rel="stylesheet" href="/nd.css?v=14">');d.addEventListener('DOMContentLoaded',function(){var D=d.createElement('div');D.className='decor';D.setAttribute('aria-hidden','true');D.innerHTML='<i class="g1"></i><i class="g2"></i><i class="floor"></i><i class="bgx"></i><i class="bgy"></i>';d.body.insertBefore(D,d.body.firstChild)})})(document,localStorage,location.search)}catch(e){}</script>
+<script>try{(function(d,L,q){if(/[?&]nd=0/.test(q))L.setItem('bc_nd','0');else if(/[?&]nd=1/.test(q))L.removeItem('bc_nd');if(L.getItem('bc_nd')==='0')return;var h=d.documentElement,t=L.getItem('bc_th');h.classList.add('nd');h.setAttribute('data-theme',t||'classic');h.setAttribute('data-bg',L.getItem('bc_bg')||(window.BC_NY?'ny':'circuit'));d.write('<link rel="stylesheet" href="/nd.css?v=15">');d.addEventListener('DOMContentLoaded',function(){var D=d.createElement('div');D.className='decor';D.setAttribute('aria-hidden','true');D.innerHTML='<i class="g1"></i><i class="g2"></i><i class="floor"></i><i class="bgx"></i><i class="bgy"></i>';d.body.insertBefore(D,d.body.firstChild)})})(document,localStorage,location.search)}catch(e){}</script>
 ${ld.map(x => `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', ...x }).replace(/</g, '\\u003c')}</script>`).join('\n')}
 </head>
 <body>
@@ -425,7 +425,7 @@ for (const x of items) {
     <div class="g-info">
       <div class="row" style="gap:8px">${x.st ? STOCK : '<span class="g-order">Под заказ · привезём за 3–4 часа</span>'}${used(x.raw) ? '<span class="g-used">Б/у или уценка</span>' : ''}</div>
       <h1>${esc(x.n)}</h1>
-      <div class="pcd-price"${PM(x) ? ' data-pm' : ''}>${money(x.p)}${unit(x) ? ` <small style="font:600 16px var(--f-body)">${unit(x)}</small>` : ''}</div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><div class="pcd-price"${PM(x) ? ' data-pm' : ''}>${money(x.p)}${unit(x) ? ` <small style="font:600 16px var(--f-body)">${unit(x)}</small>` : ''}</div><button class="bc-sh" type="button" data-share="/${pUrl(x)}" data-share-t="${esc(x.n + ' — ' + price(x))}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>Поделиться</button></div>
       ${PM(x) ? '' : instLine(x.p, x.n)}
       <div class="row" id="buyRow"><a class="btn btn-accent btn-lg" target="_blank" rel="noopener" data-order="${esc(JSON.stringify({ items: [{ n: x.raw, p: x.p, q: 1, st: x.st ? 1 : 0 }], total: x.p }))}" href="${waBuy(x)}">Заказать в WhatsApp</a><button class="btn btn-dark btn-lg" id="toCart" data-n="${esc(x.raw)}" data-p="${x.p}">В корзину</button><a class="btn btn-line btn-lg" href="tel:+996707198806">Позвонить</a></div>
       <ul class="g-facts">
