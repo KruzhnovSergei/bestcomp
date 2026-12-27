@@ -2,7 +2,7 @@
 // Нейросеть только ПЕРЕПИСЫВАЕТ то, что видно на фото; товары, замены, цены и совместимость считает программа по каталогу —
 // поэтому выдумать товар или цену нейросеть не может. Фото и файлы нигде не сохраняются.
 import '../cfg-lib.js';
-import { validate, consult } from './core.mjs';
+import { validate, consult, pickPeriph } from './core.mjs';
 const C = globalThis.CFG;
 const NF = new Intl.NumberFormat('ru-RU'), money = v => NF.format(Math.round(v)) + ' сом';
 const SLOT = Object.fromEntries(C.SLOTS.map(s => [s.id, s]));
@@ -98,13 +98,15 @@ const hzOf = x => x.f.hz || +((x.n.match(/(\d{2,3})\s*(hz|hrz|гц)/i) || [])[1]
 // быстрые SSD PCIe 4.0/5.0 — замена тоже быстрая (было 26.12: WD SN850X 7300 МБ/с → Crucial P3 3500 МБ/с)
 const FASTSSD = /sn\s?8[0-9]{2,3}x?|sn7100|9[89]0\s?(pro|evo)|9100\s?pro|kc3000|fury\s+renegade|\bt[57]\d\d\b|nm790|legend\s?9\d\d|gammix\s?s[78]0|fx900|mp[67]00/i;
 const mbps = n => Math.max(0, ...[...String(n).matchAll(/(?<![\d.])(\d{1,2}[ ,]\d{3}|\d{4,5})(?=\s*(?:mb|мб|\/|,\s*\d))/gi)].map(m => +m[1].replace(/\D/g, '')).filter(v => v >= 1500 && v <= 15000));
+// Xeon узнаётся по номеру, в каталоге он бывает с русской «Е» (было 27.12: «Xeon E3-1230 v6» — «не нашлось», хотя «Xeon Е3-1230V6» есть)
+const XEON = t => { const m = String(t).toLowerCase().replace(/е/g, 'e').replace(/\s+/g, '').match(/xeone([357])-?(\d{4})(v\d)?/); return m ? m[1] + '-' + m[2] + (m[3] || '') : ''; };
 // что должно совпасть, чтобы товар подошёл как замена (fit) и чтобы считался таким же (eq)
 function compare(slot, q, x, text, qty) {
   const f = x.f, sb = !brandOf(text) || !brandOf(x.n) || brandOf(text) === brandOf(x.n), varOk = (VAR[slot] || []).every(re => re.test(text) === re.test(x.n));
   // деталь не распознана по характеристикам («VIA C3 800») — «таким же» её не считаем (было 26.12: на неизвестный процессор — Xeon за 1 960)
   if (!q) return ['cpu', 'gpu', 'ram', 'ssd', 'hdd', 'psu', 'mon'].includes(slot) ? { fit: false, eq: false } : { fit: true, eq: true };
   switch (slot) {
-    case 'cpu': { const a = q.md, b = f.md, eq = !!(a && b && a.brand === b.brand && a.line === b.line && String(a.num) === String(b.num) && String(a.sfx || '') === String(b.sfx || '')); return { fit: eq || (same(q.socket, f.socket) && !!a && !!b && a.line === b.line), eq }; }
+    case 'cpu': { const a = q.md, b = f.md, xm = XEON(text), eq = !!(a && b && a.brand === b.brand && a.line === b.line && String(a.num) === String(b.num) && String(a.sfx || '') === String(b.sfx || '')) || (!a && !b && !!xm && xm === XEON(x.n)); return { fit: eq || (same(q.socket, f.socket) && !!a && !!b && a.line === b.line), eq }; }
     case 'gpu': { const g = t => +(String(t).match(/(\d{1,2})\s?(gb|гб)/i) || [])[1] || 0, chip = q.chip === f.chip && near(g(text), g(x.n), 0); return { fit: chip || (!!q.tier && !!f.tier && !f.oldGpu && !f.hid && Math.abs(q.tier - f.tier) <= 0.7), eq: chip && sb, chip }; }
     case 'mb': return { fit: same(q.socket, f.socket) && same(q.ddr, f.ddr) && same(q.chipset, f.chipset), eq: q.chipset === f.chipset && same(q.ddr, f.ddr) && varOk };
     case 'ram': { const cap = near((q.gb || 0) * qty, f.gb * Math.max(1, Math.round((q.gb || 0) * qty / f.gb) || 1), 0) && f.gb <= (q.gb || 0) * qty; return { fit: q.ddr === f.ddr && cap, eq: q.ddr === f.ddr && q.gb === f.gb && same(q.sticks, f.sticks) && q.mhz === f.mhz && sb && varOk }; }
@@ -124,7 +126,7 @@ export function findPart(cat, it, ctx = {}) {
   const slot = it.slot, list = cat.bySlot[slot] || [], used = /б\s?\/\s?у|used/i.test(it.name);
   // нейросеть списывает «16GB DDR5» без слов «память» — разбираем название как товар этой категории
   const txt = RU(slot, it.name);
-  let q = C.parse({ n: txt, cat: SLOT[slot].cat }); if (q && q.slot !== (slot === 'ssd' || slot === 'hdd' ? 'disk' : slot)) q = null;
+  let q = C.parse({ n: txt, cat: SLOT[slot].cat }); if (q && q.slot !== (slot === 'ssd' || slot === 'hdd' ? 'disk' : slot)) q = null; if (!q && slot === 'cpu' && XEON(txt)) q = { slot: 'cpu', md: null }; // Xeon без сокета в названии
   const R = rank(list, txt).filter(r => used || !r.x.f.used).map(r => ({ ...r, ...compare(slot, q, r.x, txt, it.qty) }));
   const br = brandOf(txt), need = EQ_SIM[slot] != null ? EQ_SIM[slot] : 0.6;
   const eq = R.filter(r => r.eq && !r.clash && r.sim >= need && (['cpu', 'gpu', 'ram'].includes(slot) || r.model || (r.sim >= 0.75 && !!br)) && (!br || !brandOf(r.x.n) || brandOf(r.x.n) === br) && sameVer(txt, r.x.n)), one = eq[0] || null;
@@ -171,10 +173,10 @@ export function matchPhoto(cat, seen, cur) {
 const cut = (s, n) => { s = String(s).replace(/\s+/g, ' ').trim(); if (s.length <= n) return s; const c = s.slice(0, n), i = Math.max(c.lastIndexOf(' '), c.lastIndexOf(',')); return c.slice(0, i > n * 0.6 ? i : n).replace(/[\s,;(]+$/, '') + '…'; };
 const plur = (n, a, b, c) => n % 10 === 1 && n % 100 !== 11 ? a : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? b : c;
 export function photoReply(cat, seen, m, doc) {
-  const on = doc ? 'в файле' : 'на фото';
+  const on = doc === 'list' ? 'в списке' : doc ? 'в файле' : 'на фото', On = doc === 'list' ? 'В списке' : doc ? 'В файле' : 'На фото';
   const L = [], S = m.rows.filter(r => r.state === 'same'), A = m.rows.filter(r => r.state === 'alt'), P = m.rows.filter(r => r.state === 'spec'), G = m.rows.filter(r => r.state === 'vague'), N = m.rows.filter(r => r.state === 'none'), D = m.rows.filter(r => r.state === 'dup');
   const cnt = seen.items.length;
-  L.push(`${doc ? 'В файле' : 'На фото'} ${cnt} ${plur(cnt, 'позиция', 'позиции', 'позиций')}.` + (m.build ? (m.merged ? ` Добавлено в вашу сборку, вся сборка — ${money(m.total)}.` : ` Сборка из нашего каталога — ${money(m.total)}${m.kits > 1 ? ` за один компьютер, за ${m.kits} шт. — ${money(m.total * m.kits)}` : ''}.`) : ''));
+  L.push(`${On} ${cnt} ${plur(cnt, 'позиция', 'позиции', 'позиций')}.` + (m.build ? (m.merged ? ` Добавлено в вашу сборку, вся сборка — ${money(m.total)}.` : ` Сборка из нашего каталога — ${money(m.total)}${m.kits > 1 ? ` за один компьютер, за ${m.kits} шт. — ${money(m.total * m.kits)}` : ''}.`) : ''));
   if (S.length) L.push(`Есть такие же (${S.length}): ${S.map(r => r.it.slot === 'ssd' ? 'SSD' : NAME[r.it.slot].toLowerCase()).join(', ')}.`);
   const pr = r => { const q = r.it.slot === 'ram' && m.build && m.build.ram_qty > 1 ? m.build.ram_qty : 1; return (q > 1 ? q + ' × ' : '') + money(r.x.p); };
   if (A.length) L.push('Точно таких нет, поставлена ближайшая замена:\n' + A.map(r => `• ${NAME[r.it.slot]}: ${on} ${cut(r.it.name, 60)} → у нас ${cut(r.x.n, 70)}, ${pr(r)}`).join('\n'));
@@ -197,10 +199,7 @@ export function photoReply(cat, seen, m, doc) {
 // хотя хватило бы одной замены памяти, и написала «монитор лучше — 200 Гц вместо 100 Гц», хотя в списке уже был 200 Гц)
 export function captionBudget(caption) {
   const t = String(caption || '').toLowerCase().replace(/\u00a0/g, ' ');
-  let b = 0;
-  for (const m of t.matchAll(/(\d{1,3}(?:[\s.]\d{3})+|\d{5,7})(?!\d)/g)) { const v = +m[1].replace(/\D/g, ''); if (v >= 15000 && v <= 2000000) b = v; }
-  if (!b) for (const m of t.matchAll(/(\d{2,4})\s*(к|k|тыс[а-яё.]*)(?![а-яёa-z])/g)) { const v = +m[1] * 1000; if (v >= 15000 && v <= 2000000) b = v; }
-  if (!b) for (const m of t.matchAll(/(?:бюджет[а-яё]*|до|за|около|примерно|максимум|в\s+пределах)\s*:?\s*(\d{2,3})(?![\d.,])(?!\s*(?:fps|фпс|гц|hz|вт|w\b|гб|gb|тб|tb|шт|%))/g)) { const v = +m[1] * 1000; if (v >= 15000) b = v; }
+  const b = budgetIn(t);
   if (!b) return 0;
   const rest = t.replace(/\d[\d\s.]*/g, ' ').replace(/бюджет[а-яё]*|сом[а-яё]*|som|тыс[а-яё.]*|(^|[^а-яёa-z])(к|k)(?![а-яёa-z])|до|за|около|примерно|максимум|не\s+больше|в\s+пределах|уложиться|уложить|в\s+бюджет|мой|у\s+меня|есть|хочу|нужно|надо|пожалуйста|[^a-zа-яё]/g, '');
   return rest.length <= 3 ? b : 0;
@@ -239,6 +238,60 @@ export function fitList(cat, build, B) {
     for (let j = i + 1; j < ids.length; j++) for (const b of opts[ids[j]]) { tryC([a, b]);
       for (let k = j + 1; k < ids.length; k++) for (const c of opts[ids[k]]) tryC([a, b, c]); } }
   return best ? { ...best, from: v0.total } : { from: v0.total, fail: true };
+}
+// бюджет в тексте клиента: «бюджет 126 сом» (тысячи), «до 100 000», «90к»
+export function budgetIn(t0) {
+  const t = String(t0 || '').toLowerCase().replace(/\u00a0/g, ' '); let b = 0;
+  for (const m of t.matchAll(/(\d{1,3}(?:[\s.]\d{3})+|\d{5,7})(?!\d)/g)) { const v = +m[1].replace(/\D/g, ''); if (v >= 15000 && v <= 2000000) b = v; }
+  if (!b) for (const m of t.matchAll(/(\d{2,4})\s*(к|k|тыс[а-яё.]*)(?![а-яёa-z])/g)) { const v = +m[1] * 1000; if (v >= 15000 && v <= 2000000) b = v; }
+  if (!b) for (const m of t.matchAll(/(?:бюджет[а-яё]*|до|за|около|примерно|максимум|в\s+пределах)\s*:?\s*(\d{2,3})(?![\d.,])(?!\s*(?:fps|фпс|гц|hz|вт|w\b|гб|gb|тб|tb|шт|%))/g)) { const v = +m[1] * 1000; if (v >= 15000) b = v; }
+  return b;
+}
+// список деталей текстом в чате («• Процессор: … • Плата: …») — разбирает программа, как список с фото: каждая позиция сверяется с каталогом
+// (было 27.12: список из 9 позиций текстом → модель написала «SSD Indilinx 480 ГБ и корпус DELUX в каталоге не нашлись», хотя оба есть)
+const LABELS = [['cpu', /^(процессор|проц|cpu)/], ['mb', /^(мат[а-яё.]*\s*плата|материнск|плата|мат\.?\s*плата|mb|motherboard)/], ['ram', /^(оперативн|память|озу|ram|оперативка)/],
+  ['gpu', /^(видеокарт|видюх|видео|gpu)/], ['hdd', /^(hdd|жёстк|жестк)/], ['ssd', /^(ssd|накопител|диск|nvme|m\.?2)/], ['cooler', /^(кулер|охлажд|водянк|сво)/],
+  ['psu', /^(блок\s*питани|бп|psu)/], ['case', /^(корпус|case)/], ['fan', /^(вентилятор)/], ['mon', /^(монитор)/], ['other', /^(клавиатур|мыш|наушник|гарнитур|колонк|коврик)/]];
+export function parseTextList(text) {
+  const t = String(text || '').replace(/[,.]\s+(?=[А-ЯЁа-яёA-Za-z][А-ЯЁа-яёA-Za-z .]{1,24}\s*:)/g, '\n');
+  const segs = t.split(/\s*(?:[•●▪·*]|\n|;|(?:^|\s)-\s|(?<=^|\n)\s*\d+[.)]\s)\s*/).map(x => x.trim()).filter(Boolean);
+  const items = [], rest = [];
+  for (const sg of segs) {
+    const m = sg.match(/^([^:–—]{2,25})\s*[:–—]\s*(.+)$/), lab = m ? m[1].toLowerCase().replace(/ё/g, 'е').trim() : '';
+    const hit = m && LABELS.find(([, re]) => re.test(lab));
+    if (!hit) { rest.push(sg); continue; }
+    const parts = m[2].split(/,\s+/); let name = parts[0].replace(/\s*\(?\s*не\s+[^,()]*\)?\s*$/i, '').trim();
+    if (name.length < 3) { rest.push(sg); continue; }
+    items.push({ slot: hit[0], name, qty: 1 }); if (parts.length > 1) rest.push(parts.slice(1).join(', '));
+  }
+  const pc = items.filter(i => ['cpu', 'mb', 'ram', 'gpu', 'ssd', 'psu', 'case', 'cooler'].includes(i.slot));
+  return pc.length >= 4 && new Set(pc.map(i => i.slot)).size >= 4 ? { items, caption: rest.join(', ') } : null;
+}
+export function listAnswer(cat, messages, cur) {
+  const last = messages[messages.length - 1]; if (!last || last.role === 'assistant') return null;
+  const tl = parseTextList(last.text); if (!tl) return null;
+  // в подписи вопрос или просьба («что улучшить?», «подешевле», «замени») — отвечает консультант, как раньше
+  if (/\?|улучш|замен|подешев|дешевл|дороже|мощнее|сильнее|посовет|скаж|оцен|проверь|подойд|потян|совмест|норм(ал)?ьн|стоит\s+ли|лучше|аналог|вместо|без\s+(видео|монитор|проц|корпус|диск|ssd|памят)/i.test(tl.caption)) return null;
+  const seen = { kind: 'list', kits: 1, items: tl.items }, m = matchPhoto(cat, seen, null); if (!m || !m.build) return null;
+  const log = [`список текстом: позиций ${tl.items.length}`, `такие же ${m.rows.filter(r => r.state === 'same').length}, замены ${m.rows.filter(r => r.alts).length}, нет ${m.rows.filter(r => /none|vague/.test(r.state)).length + m.miss.length}`];
+  let reply = photoReply(cat, seen, m, 'list'), build = m.build, total = m.total, warns = m.warns;
+  const cards = m.cards.slice(0, 8).filter(c => c.it.slot !== 'laptop').map(c => ({ k: c.x.k, n: c.x.n, p: c.x.p, st: c.x.st, u: c.x.u, spec: c.x.g || '' }));
+  // клавиатура и мышь: «полный комплект», «с клавиатурой и мышью» — если их нет в самом списке
+  const capT = tl.caption.toLowerCase(), want = [];
+  if (/полн[а-яё]*\s+комплект|клавиатур|(^|[^а-яё])клав/.test(capT) && !/без\s+клав/.test(capT)) want.push('keyboard');
+  if (/полн[а-яё]*\s+комплект|мыш/.test(capT) && !/без\s+мыш/.test(capT)) want.push('mouse');
+  const KC = { keyboard: /^per\.(kb|set)/, mouse: /^per\.(mouse|set)/ };
+  for (const k of want) if (!cards.some(c => { const x = cat.ex && cat.ex.byK.get(c.k); return x && KC[k].test(x.c); })) { const x = pickPeriph(cat.ex, k, 0); if (x) cards.push({ k: x.k, n: x.n, p: x.p, st: x.st, u: x.u, spec: x.g || '' }); }
+  const extraSum = cards.reduce((s, c) => s + c.p, 0), B = budgetIn(capT) || budgetIn(messages.filter(x => x.role !== 'assistant').slice(-4, -1).map(x => x.text).join(' \n '));
+  if (B) {
+    if (total + extraSum <= B) { reply += `\n\nВ бюджет ${money(B)} укладывается${extraSum ? ` вместе с ${cards.length > 1 ? 'товарами' : 'товаром'} рядом (всё вместе ${money(total + extraSum)})` : ''}, остаётся ${money(B - total - extraSum)}.`; log.push(`бюджет ${money(B)}: список укладывается`); }
+    else { const fit = fitList(cat, build, B - extraSum);
+      if (fit && !fit.fail) { const qn = (k, q) => (q > 1 ? q + ' × ' : '') + cut(cat.byK.get(k).n, 60);
+        reply += `\n\nВесь список${extraSum ? ' с товарами рядом' : ''} стоит ${money(fit.from + extraSum)} — это на ${money(fit.from + extraSum - B)} больше бюджета ${money(B)}. Чтобы уложиться, заменил:\n` + fit.ch.map(c => `• ${NAME[c.id]}: ${qn(build[c.id], c.id === 'ram' ? +build.ram_qty || 1 : 1)} → ${qn(c.y.k, c.q)}, дешевле на ${money(c.save)}`).join('\n') + `\nОстальное — как в списке. Сборка теперь стоит ${money(fit.v.total)}${extraSum ? `, всё вместе — ${money(fit.v.total + extraSum)}` : ''}.`;
+        build = fit.build; total = fit.v.total; warns = fit.v.warns; log.push(`бюджет ${money(B)}: замен ${fit.ch.length} → ${money(total)}`); }
+      else if (fit) { reply += `\n\nВесь список${extraSum ? ' с товарами рядом' : ''} стоит ${money(fit.from + extraSum)} — это на ${money(fit.from + extraSum - B)} больше бюджета ${money(B)}, и небольшими заменами не уложиться. Напишите, чем можно пожертвовать (например, видеокарта или процессор попроще), — пересоберу.`; log.push(`бюджет ${money(B)}: заменами не уложиться`); } }
+  } else if (extraSum) reply += `\n\nВсё вместе с ${cards.length > 1 ? 'товарами' : 'товаром'} рядом — ${money(total + extraSum)}.`;
+  return { reply, build, total, warns, items: cards.length ? cards.slice(0, 3) : null, log, tokens: 0 };
 }
 // весь ответ на фото: caption — подпись клиента, messages — прежний разговор
 export async function consultPhoto(env, cat, src, caption, messages, build) {

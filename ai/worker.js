@@ -3,7 +3,7 @@
 // POST /chat  {messages:[{role,text}], build:{slot:key}}  →  {reply, build, total, warns}
 import { DurableObject } from 'cloudflare:workers';
 import { indexParts, indexLaptops, indexExtras, consult } from './core.mjs';
-import { consultPhoto } from './photo.mjs';
+import { consultPhoto, listAnswer } from './photo.mjs';
 
 let CAT = null, CAT_AT = 0;
 async function catalog(env) {
@@ -263,7 +263,7 @@ export default {
       const cat = await catalog(env);
       const cur = body.build && typeof body.build === 'object' ? body.build : null;
       const penv = /^claudetest/.test(String(body.cid || '')) ? { ...env, AI_FALLBACK: 'off' } : env; // наши проверки не тратят запасную платную модель
-      const out = photo ? await consultPhoto(penv, cat, src, body.caption, messages.slice(0, -1), cur) : await consult(penv, cat, messages, cur);
+      const out = photo ? await consultPhoto(penv, cat, src, body.caption, messages.slice(0, -1), cur) : (listAnswer(cat, messages, cur) || await consult(penv, cat, messages, cur)); // список деталей текстом — разбирает программа
       if (photo) messages[messages.length - 1].text = `${body.doc ? '📄 ' + (body.doc.name || 'Файл') + (body.caption ? '\n' + body.caption : '') + '\nВ файле:' : '📷 ' + (body.caption || 'Фото без подписи') + '\nНа фото:'}\n${out.seenText || 'не прочитано'}`.slice(0, 1900); // в журнал — то, что прочитано с фото
       console.log(JSON.stringify({ q: messages[messages.length - 1].text.slice(0, 200), log: out.log, tokens: out.tokens }));
       if (ctx && ctx.waitUntil) ctx.waitUntil(saveChat(env, cat, body, messages, out, null, whoOf(req, body)));

@@ -36,7 +36,7 @@ function typicalPrice(ex, kind) {
   return p.length ? p[Math.floor(p.length * 0.15)] : 0;
 }
 // товар этого вида для сборки, если модель его потеряла: в наличии, по цене ближе к «недорогому, но не самому дешёвому» и не дороже maxP
-function pickPeriph(ex, kind, maxP) {
+export function pickPeriph(ex, kind, maxP) {
   const re = KIND[kind]; if (!ex || !re) return null;
   const all = ex.items.filter(x => re.test(x.c) && !/^per\.set/.test(x.c) && (!maxP || x.p <= maxP)); if (!all.length) return null;
   const list = all.some(x => x.st) ? all.filter(x => x.st) : all, ps = ex.items.filter(x => re.test(x.c)).map(x => x.p).sort((a, b) => a - b), t = ps[Math.floor(ps.length * 0.4)] || 0;
@@ -606,7 +606,7 @@ async function consult1(env, cat, messages, build) {
   { const kit = shownKit(cat, messages, build); if (kit) hist[hist.length - 1].parts[0].text += `\n[Вместе со сборкой клиенту показаны: ${kit.items.map(x => `${x.n.slice(0, 60)} [${x.k}] — ${money(x.p)}`).join('; ')}. Всё вместе ${money(kit.all)} — когда говоришь об общей сумме, называй её]`; }
   // «без б/у» раньше само включало б/у (в нём есть «бу») — теперь решает последнее сказанное клиентом про б/у или новизну
   const { allowUsed, wantNew } = usedWish(newWishes(messages));
-  let warned = false, fallback = null, near = null, auto = null, searches = 0, nudged = false, nbKeys = [], exKeys = [], pcNudged = false, replyFixed = 0, overNoted = false, turnBudget = 0, seen = ''; let newOffer = null, airCap = 0, caseSwap = null, caseNoted = false, periphNoted = false, lookR = null, lookNoted = false, monNote = null, stepD = 0, lightNote = null, lastProf = '';
+  let tooLow = null, warned = false, fallback = null, near = null, auto = null, searches = 0, nudged = false, nbKeys = [], exKeys = [], pcNudged = false, replyFixed = 0, overNoted = false, turnBudget = 0, seen = ''; let newOffer = null, airCap = 0, caseSwap = null, caseNoted = false, periphNoted = false, lookR = null, lookNoted = false, monNote = null, stepD = 0, lightNote = null, lastProf = '';
   const nClient = hist.length;
   // бюджет, частота и диагональ монитора — прямо из слов клиента (модель иногда урезает бюджет сама)
   const userMsgs = userWishes(messages), skipU = skipWish(userMsgs), own = ownPlat(cat, userMsgs), ownOk = own && !own.ask.length && !own.bad && !own.ddr ? { cpu: own.cpu, mb: own.mb } : null;
@@ -633,7 +633,7 @@ async function consult1(env, cat, messages, build) {
   else if (wantMon && !userMsgs.some(t => MONRE.test(t.replace(/\n\([^)]*\)$/, '')))) hist[hist.length - 1].parts[0].text += '\n[Клиент подтвердил, что монитор нужен — он входит в бюджет]';
   // «могу добавить 20к» — это прибавка, а не новый бюджет
   const noPlus = t => t.replace(/(добав|доплат|доплач|докин|накин|подкин)[а-яё]*\s+((?!до\s)[а-яё]+\s+){0,2}\d{1,2}(\s*(к(?![а-яё])|тыс[а-яё]*)|[\s\u00a0]?000)/gi, ' ');
-  const budgetOf = t0 => { const t = noPlus(t0); let b = 0; for (const m of t.matchAll(/(\d{1,3}(?:[\s\u00a0]\d{3})+|\d{4,7})\s*(к(?![а-яё])|тыс|сом|som|с(?![а-яё]))?/gi)) { let v = +m[1].replace(/\D/g, ''); if (/к|тыс/i.test(m[2] || '') && v < 1000) v *= 1000; if (v >= 15000 && v <= 2000000) b = v; }
+  const budgetOf = t0 => { const t = noPlus(t0); let b = 0; for (const m of t.matchAll(/(\d{1,3}(?:[\s\u00a0]\d{3})+|\d{4,7})\s*(к(?![а-яё])|тыс|сом|som|с(?![а-яё]))?/gi)) { let v = +m[1].replace(/\D/g, ''); if (/к|тыс/i.test(m[2] || '') && v < 1000) v *= 1000; if ((v >= 15000 || (v >= 5000 && (m[2] || /(бюджет[а-яё]*|до|за|около|примерно|максимум|в\s+пределах)\s*:?\s*$/i.test(t.slice(Math.max(0, m.index - 25), m.index))))) && v <= 2000000) b = v; } // маленький бюджет («бюджет 12 000 сом») — тоже бюджет: ответим, что в него не собрать (было 27.12: «бюджет 12 000» → «назовите бюджет»)
     for (const m of t.matchAll(/(\d{2,4})\s*(к|тыс(?:яч[а-яё]*|\.)?)(?![а-яё])/gi)) { const v = +m[1] * 1000; if (v >= 15000 && v <= 2000000) b = v; }
     // «до 120», «за 50», «бюджет 70» — тысячи без «к» (было 25.12: «Для монтажа до 120» не поняли как 120 000)
     if (!b) for (const m of t.matchAll(/(?:^|[^а-яё])(?:до|за|бюджет[а-яё]*|около|примерно|максимум|в\s+пределах)\s*(\d{2,3})(?![\d.,]|\s*(?:fps|фпс|кадр|гц|hz|вт|w\b|ватт|гб|gb|тб|tb|мм|см|дюйм|"|%|к|тыс|сом|мгц|mhz|ядер|поток|лет|год|дн|час|мин|шт|порт|м\b|метр))/gi)) { const v = +m[1] * 1000; if (v >= 15000 && v <= 999000) b = v; }
@@ -772,6 +772,11 @@ async function consult1(env, cat, messages, build) {
       if (claims && nbKeys.length) { log.push('показаны найденные ноутбуки'); return { reply: text.replace(/\*\*/g, ''), build: null, laptops: nbKeys.slice(0, 3).map(k => { const x = cat.nb.byK.get(k); return { k, n: x.n, p: x.p, st: x.st, u: x.u, spec: nbSpec(x.f) }; }), tokens, cached, log }; }
       if (claims && exKeys.length) { log.push('показаны найденные товары'); return { reply: text.replace(/\*\*/g, ''), build: null, items: exKeys.slice(0, 3).map(k => { const x = cat.ex.byK.get(k); return { k, n: x.n, p: x.p, st: x.st, u: x.u, spec: x.g }; }), tokens, cached, log }; }
       if (claims && auto) break; // покажем сборку, которую уже подобрала программа
+      // бюджет назван, но в него не собрать — говорим прямо и называем минимум, а не переспрашиваем бюджет (было 27.12: «Cyberpunk, бюджет 12 000» → «назовите бюджет»)
+      if (tooLow && /(назов|укаж|подскаж|уточн)[а-яё]*\s+(,\s*)?(пожалуйста,?\s+)?(ваш\s+|свой\s+)?бюджет|на\s+какую\s+сумму|как(ой|ую)\s+(у\s+вас\s+)?(бюджет|сумм)/i.test(text)) {
+        log.push(`бюджет ${money(tooLow.B)} мал — назван минимум ${money(tooLow.min)}`);
+        return { reply: `За ${money(tooLow.B)} собрать такой компьютер не получится: самая дешёвая подходящая сборка из нашего каталога стоит около ${money(tooLow.min)}. Если готовы рассмотреть эту сумму — напишите, и я покажу сборку. Можно также написать менеджеру в WhatsApp +996 707 198 806.`, build: null, tokens, cached, log };
+      }
       return { reply: text.replace(/\*\*/g, '') || 'Напишите, пожалуйста, для каких задач компьютер и какой бюджет.', build: null, tokens, cached, log };
     }
     const results = [];
@@ -1068,6 +1073,7 @@ async function consult1(env, cat, messages, build) {
           if (askB && periphKinds.length) text += `\nКлиент просил ещё: ${periphKinds.join(', ')}. На них остаётся ${money(askB - r.total)}: найди по одному товару каждого вида через search_catalog (max_price по этой сумме) и передай их ключи в propose_build в extra_keys — клиент увидит их карточками рядом со сборкой.`;
         } else { text = r.min ? `В ${money(+args.budget || 0)} собрать не получится: минимум около ${money(minCut || r.min)}${minCut ? ` (${minNote}), а с быстрым SSD побольше — ${money(r.min)}; «минимальной» называй только первую сумму` : ''}.` + (args.gpu_key ? ` Это с видеокартой, которую назвал клиент. Покажи клиенту эту сборку (auto_build с тем же gpu_key и бюджетом ${money(Math.ceil((minCut && minCut <= +args.budget * 1.05 ? minCut : r.min) / 1000) * 1000)}, затем propose_build) и честно скажи, на сколько она выходит за его бюджет; одной фразой предложи и вариант в его бюджете с видеокартой попроще.` : '') : 'Не удалось собрать — в каталоге нет подходящих деталей.'; log.push(`подбор ${args.profile} ${money(+args.budget || 0)} → не влезает (мин. ${money(minCut || r.min || 0)})`);
           // чуть-чуть не хватает — сразу даём ближайшую сборку, а не «не получилось» (было: полный комплект за 30 000 при минимуме 28 830 + клавиатура и мышь)
+          if (r.min && capB && r.min > capB * 1.35 && (!tooLow || r.min < tooLow.min)) tooLow = { B: capB, min: r.min };
           // и с видеокартой, которую назвал клиент, — тоже (было 27.12: «но видюха GTX 1660» в комплект за 50 000 — не хватало ~140 сом, модель по кругу
           // просила тот же бюджет, программа снова урезала его на периферию, и клиент получил «не получилось подобрать»)
           if (r.min && capB && r.min <= capB * (args.gpu_key ? 1.15 : 1.35)) {
