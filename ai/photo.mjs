@@ -112,7 +112,8 @@ function compare(slot, q, x, text, qty) {
     case 'psu': return { fit: !q.w || (f.w >= q.w && f.w <= q.w * 1.25), eq: q.w === f.w };
     case 'cooler': { const a = q.aio ? radOf(q, text) : 0, b = f.aio ? radOf(f, x.n) : 0; return { fit: !!q.aio === !!f.aio && (!a || a === b), eq: !!q.aio === !!f.aio && same(a, b) && varOk }; }
     case 'case': return { fit: same(q.ff, f.ff), eq: same(q.ff, f.ff) && varOk };
-    case 'mon': return { fit: near(q.inch, f.inch, 0.05) && same(q.res, f.res) && (PANEL.test(text) || !PANEL.test(x.n)) && (!GMON.test(text) || hzOf(x) >= (q.hz ? Math.min(144, q.hz) : 144)), eq: near(q.inch, f.inch, 0.02) && same(q.res, f.res) && same(q.hz, f.hz) };
+    // частота названа («200 Гц») — замена не ниже 144 Гц и как можно ближе к ней (было 27.12: «24.5" Full HD, 200 Гц» → UNIVIEW 100 Гц)
+    case 'mon': return { fit: near(q.inch, f.inch, 0.05) && same(q.res, f.res) && (PANEL.test(text) || !PANEL.test(x.n)) && (!GMON.test(text) || hzOf(x) >= (q.hz ? Math.min(144, q.hz) : 144)) && (!(q.hz >= 120) || hzOf(x) >= Math.min(144, q.hz)), eq: near(q.inch, f.inch, 0.02) && same(q.res, f.res) && same(q.hz, f.hz) };
   }
   return { fit: true, eq: true };
 }
@@ -131,7 +132,7 @@ export function findPart(cat, it, ctx = {}) {
   const model = !!br || [...toks(txt)].some(isModel), hard = ['cpu', 'gpu', 'ram', 'ssd', 'hdd', 'psu', 'mon'].includes(slot);
   // монитор: игровой — чем ближе частота к 240 Гц, тем лучше; к мощной видеокарте из списка — 2K/4K, а не Full HD. SSD: быстрому — быстрый
   const extra = x => slot === 'mon' && !(q && q.res) && (GMON.test(txt) || ctx.gpu >= 7) ? (GMON.test(txt) && !(q && q.hz) ? Math.min(hzOf(x), 240) / 240 * 0.3 : 0) + (ctx.gpu >= 7 && hi(x) ? 0.6 : 0) - x.p / 1e6 : slot === 'ssd' && FASTSSD.test(txt) ? (/^NVMe/.test(x.f.type || '') ? 0.2 : 0) + Math.min(mbps(x.n), 7000) / 7000 * 0.5 - x.p / 2e5 : slot === 'cooler' && q && q.aio && new RegExp(`(?<!\\d)${radOf(q, txt) || 'x'}(?!\\d)`).test(x.n) ? 0.2 : 0;
-  const pts = r => slot === 'gpu' ? (r.chip ? 100 : 50 - 20 * Math.abs((q.tier || 0) - (r.x.f.tier || 0))) - r.x.p / 1e5 : slot === 'cpu' ? -Math.abs((q.md && +q.md.num || 0) - (r.x.f.md && +r.x.f.md.num || 0)) / 1000 - r.x.p / 1e7 : r.sim + extra(r.x) + (br && brandOf(r.x.n) === br ? 0.3 : 0) + (q && q.cert && q.cert === r.x.f.cert ? 0.15 : 0);
+  const pts = r => slot === 'gpu' ? (r.chip ? 100 : 50 - 20 * Math.abs((q.tier || 0) - (r.x.f.tier || 0))) - r.x.p / 1e5 : slot === 'cpu' ? -Math.abs((q.md && +q.md.num || 0) - (r.x.f.md && +r.x.f.md.num || 0)) / 1000 - r.x.p / 1e7 : r.sim + extra(r.x) + (br && brandOf(r.x.n) === br ? 0.3 : 0) + (q && q.cert && q.cert === r.x.f.cert ? 0.15 : 0) + (slot === 'mon' && q && q.hz >= 120 ? -Math.abs(Math.min(hzOf(r.x), q.hz * 2) - q.hz) / q.hz * 0.5 : 0);
   const alts = (hard ? q : (q && (model || slot === 'mb')) || R.some(r => r.model)) ? R.filter(r => r.fit && r !== one).sort((a, b) => pts(b) - pts(a)).slice(0, 24) : [];
   return { same: one && one.x, alts: alts.map(r => r.x), model: model || slot === 'cpu' || slot === 'gpu' };
 }
@@ -191,6 +192,54 @@ export function photoReply(cat, seen, m, doc) {
   }
   return L.join('\n\n');
 }
+// подпись к списку — только бюджет («бюджет 126 сом», «до 100 000») — ответ считает программа, а не модель
+// (было 27.12: список с i5-12400F, B760, 32 ГБ, SSD 1 ТБ и «бюджет 126 сом» → модель собрала всё заново: H610, 16 ГБ, 512 ГБ, другой БП,
+// хотя хватило бы одной замены памяти, и написала «монитор лучше — 200 Гц вместо 100 Гц», хотя в списке уже был 200 Гц)
+export function captionBudget(caption) {
+  const t = String(caption || '').toLowerCase().replace(/\u00a0/g, ' ');
+  let b = 0;
+  for (const m of t.matchAll(/(\d{1,3}(?:[\s.]\d{3})+|\d{5,7})(?!\d)/g)) { const v = +m[1].replace(/\D/g, ''); if (v >= 15000 && v <= 2000000) b = v; }
+  if (!b) for (const m of t.matchAll(/(\d{2,4})\s*(к|k|тыс[а-яё.]*)(?![а-яёa-z])/g)) { const v = +m[1] * 1000; if (v >= 15000 && v <= 2000000) b = v; }
+  if (!b) for (const m of t.matchAll(/(?:бюджет[а-яё]*|до|за|около|примерно|максимум|в\s+пределах)\s*:?\s*(\d{2,3})(?![\d.,])(?!\s*(?:fps|фпс|гц|hz|вт|w\b|гб|gb|тб|tb|шт|%))/g)) { const v = +m[1] * 1000; if (v >= 15000) b = v; }
+  if (!b) return 0;
+  const rest = t.replace(/\d[\d\s.]*/g, ' ').replace(/бюджет[а-яё]*|сом[а-яё]*|som|тыс[а-яё.]*|(^|[^а-яёa-z])(к|k)(?![а-яёa-z])|до|за|около|примерно|максимум|не\s+больше|в\s+пределах|уложиться|уложить|в\s+бюджет|мой|у\s+меня|есть|хочу|нужно|надо|пожалуйста|[^a-zа-яё]/g, '');
+  return rest.length <= 3 ? b : 0;
+}
+// список дороже бюджета — как можно меньше замен, процессор и видеокарту клиента не трогаем; что заменено — говорим прямо
+const DOWN = { case: 1, cooler: 1, psu: 2, ssd: 2, mb: 3, ram: 3, mon: 4 };
+export function fitList(cat, build, B) {
+  const skip = C.SLOTS.map(s => s.id).filter(id => !build[id]);
+  const V = o => validate(cat, { ...o, budget: 0 }, { allowUsed: true, skip });
+  const v0 = V(build); if (!v0.total || v0.total <= B) return null;
+  const cur = id => cat.byK.get(build[id]), q0 = id => id === 'ram' ? +build.ram_qty || 1 : 1;
+  const opts = {};
+  for (const id of Object.keys(DOWN)) {
+    const x = cur(id); if (!x) continue; const f = x.f || {}, cost = x.p * q0(id), L = [];
+    for (const y of cat.bySlot[id] || []) {
+      const g = y.f || {}; if (y.k === x.k || g.used) continue;
+      let q = 1;
+      if (id === 'ram') { if (g.ddr !== f.ddr) continue; q = g.sticks >= 2 ? 1 : 2; const gb = (g.gb || 0) * q; if (gb < Math.min(16, (f.gb || 0) * q0('ram')) || gb < 8) continue; }
+      if (id === 'ssd' && (g.gb || 0) < Math.min(512, f.gb || 0)) continue;
+      if (id === 'psu' && (g.w || 0) < (f.w || 0)) continue;
+      if (id === 'cooler' && (!!g.aio !== !!f.aio || (g.tdp || 0) < Math.min(f.tdp || 0, 150))) continue;
+      if (id === 'mb' && (g.socket !== f.socket || g.ddr !== f.ddr || (f.ff === 'ATX' ? false : g.ff === 'ATX'))) continue;
+      if (id === 'case' && (g.fans || 0) < (f.fans || 0)) continue;
+      if (id === 'mon' && ((g.inch || 0) < (f.inch || 0) - 1 || (g.hz || 0) < (f.hz || 0) || String(g.res || '') !== String(f.res || ''))) continue;
+      const p = y.p * q; if (p >= cost) continue;
+      L.push({ id, y, q, save: cost - p, loss: DOWN[id] * (cost - p) / cost });
+    }
+    opts[id] = L.sort((a, b) => a.loss - b.loss).slice(0, 8);
+  }
+  const ids = Object.keys(opts).filter(id => opts[id].length), need = v0.total - B;
+  let best = null;
+  const tryC = ch => { const sv = ch.reduce((s, c) => s + c.save, 0); if (sv < need) return; const loss = ch.reduce((s, c) => s + c.loss, 0) + 0.3 * ch.length;
+    if (best && loss >= best.loss) return; const nb = { ...build }; for (const c of ch) { nb[c.id] = c.y.k; if (c.id === 'ram') nb.ram_qty = c.q; }
+    const v = V(nb); if (v.errs.length || v.total > B) return; best = { loss, ch, build: nb, v }; };
+  for (let i = 0; i < ids.length; i++) for (const a of opts[ids[i]]) { tryC([a]);
+    for (let j = i + 1; j < ids.length; j++) for (const b of opts[ids[j]]) { tryC([a, b]);
+      for (let k = j + 1; k < ids.length; k++) for (const c of opts[ids[k]]) tryC([a, b, c]); } }
+  return best ? { ...best, from: v0.total } : { from: v0.total, fail: true };
+}
 // весь ответ на фото: caption — подпись клиента, messages — прежний разговор
 export async function consultPhoto(env, cat, src, caption, messages, build) {
   const doc = !!src.text, W = doc ? 'файл' : 'фото';
@@ -206,6 +255,20 @@ export async function consultPhoto(env, cat, src, caption, messages, build) {
     // подпись с пожеланием («а дешевле?», «до 100 000») — дальше отвечает консультант, уже со сборкой с фото
     const wish = caption.replace(/сколько|сто[ия]т\S*|будет|цена|ск[оа]лько|выйдет|можно|есть|у вас|собрать|собер[иё]те|такой|такую|такое|такие|же|как|на фото|это|этот|компьютер|комп|пк|сборк[а-яё]*|подбер[иё]те|подобрать|здравствуйте|привет|добрый день|салам|пожалуйста|[^a-zа-яё0-9]/gi, '');
     if (wish.length < 5 || !m.build) return out;
+    const capB = !m.merged && (m.kits || 1) === 1 && m.rows.filter(r => r.x).length >= 4 ? captionBudget(caption) : 0;
+    if (capB) {
+      const extraSum = cards.filter(c => c.it.slot !== 'laptop').reduce((s, c) => s + c.x.p * (c.it.qty || 1), 0), B = capB - extraSum;
+      const qn = (id, k, q) => { const x = cat.byK.get(k); return (q > 1 ? q + ' × ' : '') + cut(x.n, 60); };
+      if (m.total <= B) { out.reply += `\n\nВ бюджет ${money(capB)} укладывается${extraSum ? ` вместе с остальными товарами из списка (всё вместе ${money(m.total + extraSum)})` : ''}, остаётся ${money(B - m.total)}.`; log.push(`бюджет ${money(capB)}: список укладывается`); return out; }
+      const fit = fitList(cat, m.build, B);
+      if (fit && !fit.fail) {
+        out.build = fit.build; out.total = fit.v.total; out.warns = fit.v.warns;
+        out.reply += `\n\nВесь список стоит ${money(fit.from + extraSum)} — это на ${money(fit.from + extraSum - capB)} больше бюджета ${money(capB)}. Чтобы уложиться, заменил:\n` + fit.ch.map(c => `• ${NAME[c.id]}: ${qn(c.id, m.build[c.id], c.id === 'ram' ? +m.build.ram_qty || 1 : 1)} → ${qn(c.id, c.y.k, c.q)}, дешевле на ${money(c.save)}`).join('\n')
+          + `\nОстальное — как в списке. Сборка теперь стоит ${money(fit.v.total)}${extraSum ? `, всё вместе — ${money(fit.v.total + extraSum)}` : ''}.`;
+        log.push(`бюджет ${money(capB)}: замен ${fit.ch.length} → ${money(fit.v.total)}`); return out;
+      }
+      if (fit && fit.fail) { out.reply += `\n\nВесь список стоит ${money(fit.from + extraSum)} — это на ${money(fit.from + extraSum - capB)} больше бюджета ${money(capB)}, и небольшими заменами не уложиться. Напишите, чем можно пожертвовать (например, видеокарта или процессор попроще), — пересоберу.`; log.push(`бюджет ${money(capB)}: заменами не уложиться`); return out; }
+    }
     try { const o = await consult(env, cat, [...messages, { role: 'user', text: doc ? 'Соберите компьютер по списку из файла' : 'Соберите такой же компьютер, как на фото' }, { role: 'assistant', text: out.reply }, { role: 'user', text: caption }], out.build);
       return { ...o, reply: o.reply, build: o.build || out.build, total: o.build ? o.total : out.total, tokens: (o.tokens || 0) + tokens, log: log.concat(o.log || []), seenText }; } catch (e) { log.push('подпись: консультант не ответил'); return out; }
   }

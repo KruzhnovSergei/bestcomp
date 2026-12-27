@@ -1062,7 +1062,9 @@ async function consult1(env, cat, messages, build) {
           if (askB && periphKinds.length) text += `\nКлиент просил ещё: ${periphKinds.join(', ')}. На них остаётся ${money(askB - r.total)}: найди по одному товару каждого вида через search_catalog (max_price по этой сумме) и передай их ключи в propose_build в extra_keys — клиент увидит их карточками рядом со сборкой.`;
         } else { text = r.min ? `В ${money(+args.budget || 0)} собрать не получится: минимум около ${money(minCut || r.min)}${minCut ? ` (${minNote}), а с быстрым SSD побольше — ${money(r.min)}; «минимальной» называй только первую сумму` : ''}.` + (args.gpu_key ? ` Это с видеокартой, которую назвал клиент. Покажи клиенту эту сборку (auto_build с тем же gpu_key и бюджетом ${money(Math.ceil((minCut && minCut <= +args.budget * 1.05 ? minCut : r.min) / 1000) * 1000)}, затем propose_build) и честно скажи, на сколько она выходит за его бюджет; одной фразой предложи и вариант в его бюджете с видеокартой попроще.` : '') : 'Не удалось собрать — в каталоге нет подходящих деталей.'; log.push(`подбор ${args.profile} ${money(+args.budget || 0)} → не влезает (мин. ${money(minCut || r.min || 0)})`);
           // чуть-чуть не хватает — сразу даём ближайшую сборку, а не «не получилось» (было: полный комплект за 30 000 при минимуме 28 830 + клавиатура и мышь)
-          if (r.min && !args.gpu_key && capB && r.min <= capB * 1.35) {
+          // и с видеокартой, которую назвал клиент, — тоже (было 27.12: «но видюха GTX 1660» в комплект за 50 000 — не хватало ~140 сом, модель по кругу
+          // просила тот же бюджет, программа снова урезала его на периферию, и клиент получил «не получилось подобрать»)
+          if (r.min && capB && r.min <= capB * (args.gpu_key ? 1.15 : 1.35)) {
             const r3 = autoBuild(cat, { ...ao, budget: Math.ceil(r.min / 500) * 500 });
             if (r3.ok) { auto = { r: r3, v: validate(cat, { ...r3.build, budget: 0 }, { allowUsed: true }) };
               text += `\nБлижайшая сборка — ${money(r3.total)}:\n${buildLines(auto.v.b)}\nОценка: CS2/Valorant в среднем ~${r3.fps.esports} fps, тяжёлые игры ~${r3.fps.aaa} fps. Покажи её через propose_build (budget: ${r3.total}, ram_qty: ${r3.build.ram_qty}${r3.build.fan ? ', fan_qty: ' + r3.build.fan_qty : ''}), прямо скажи, что в бюджет не уложиться и на сколько дороже, и честно опиши, на что её хватит.`; log.push(`ближайшая ${money(r3.total)}`); overNoted = true; text += stepUp(r3, +args.budget || 0); }
@@ -1215,7 +1217,7 @@ async function consult1(env, cat, messages, build) {
       const res = { reply: tellMiss(said.length > 40 && !wrong && !/^[{\[]/.test(said) ? said : canned, specMiss(spec, auto.v.b)), build: out, total: auto.r.total, warns: auto.v.warns, tokens, cached, log };
       if (pres.items) res.items = pres.items;
       const all = auto.r.total + (pres.items || []).reduce((s2, x) => s2 + x.p, 0);
-      if (capB && all > capB * 1.02 && !kyrgyz) res.reply += ` Обратите внимание: ${pres.items ? 'всё вместе' : 'сборка'} стоит ${money(all)} — это на ${money(all - capB)} больше вашего бюджета.`;
+      if (capB && all > capB * (overNoted ? 1 : 1.02) && !kyrgyz) res.reply += ` Обратите внимание: ${pres.items ? 'всё вместе' : 'сборка'} стоит ${money(all)} — это на ${money(all - capB)} больше вашего бюджета.`;
       return addOffer(res);
     } catch (e) {}
   }
