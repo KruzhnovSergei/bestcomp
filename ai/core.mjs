@@ -610,7 +610,7 @@ async function consult1(env, cat, messages, build) {
   { const kit = shownKit(cat, messages, build); if (kit) hist[hist.length - 1].parts[0].text += `\n[Вместе со сборкой клиенту показаны: ${kit.items.map(x => `${x.n.slice(0, 60)} [${x.k}] — ${money(x.p)}`).join('; ')}. Всё вместе ${money(kit.all)} — когда говоришь об общей сумме, называй её]`; }
   // «без б/у» раньше само включало б/у (в нём есть «бу») — теперь решает последнее сказанное клиентом про б/у или новизну
   const { allowUsed, wantNew } = usedWish(newWishes(messages));
-  let tooLow = null, warned = false, fallback = null, near = null, auto = null, searches = 0, nudged = false, nbKeys = [], exKeys = [], pcNudged = false, replyFixed = 0, overNoted = false, turnBudget = 0, seen = ''; let newOffer = null, airCap = 0, caseSwap = null, caseNoted = false, periphNoted = false, lookR = null, lookNoted = false, monNote = null, stepD = 0, lightNote = null, lastProf = '';
+  let tooLow = null, forcedRep = false, warned = false, fallback = null, near = null, auto = null, searches = 0, nudged = false, nbKeys = [], exKeys = [], pcNudged = false, replyFixed = 0, overNoted = false, turnBudget = 0, seen = ''; let newOffer = null, airCap = 0, caseSwap = null, caseNoted = false, periphNoted = false, lookR = null, lookNoted = false, monNote = null, stepD = 0, lightNote = null, lastProf = '';
   const nClient = hist.length;
   // бюджет, частота и диагональ монитора — прямо из слов клиента (модель иногда урезает бюджет сама)
   const userMsgs = userWishes(messages), skipU = skipWish(userMsgs), own = ownPlat(cat, userMsgs), ownOk = own && !own.ask.length && !own.bad && !own.ddr ? { cpu: own.cpu, mb: own.mb } : null;
@@ -756,6 +756,12 @@ async function consult1(env, cat, messages, build) {
     tokens += usage?.totalTokenCount || usage?.total_tokens || 0; cached += usage?.cachedContentTokenCount || 0;
     hist.push({ role: 'model', parts });
     const calls = parts.filter(p => p.call);
+    // клиент второй раз прислал тот же запрос, модель и после подсказки снова только спрашивает — подбирает программа
+    // (было 28.12: «компьютер, бюджет 140 000» дважды — дважды «для чего нужен компьютер?»)
+    if (!calls.length && repeatAsk && nudged && !auto && !nbKeys.length && !exKeys.length && !/ноут/i.test(lastU) && /\?/.test(parts.map(p => p.text || '').join(''))) {
+      const fc = { call: { name: 'auto_build', args: { profile: prevPurpose && prevPurpose !== 'game' ? prevPurpose : 'gaming', budget: askB } } };
+      parts.push(fc); calls.push(fc); log.push('модель снова переспросила — подбирает программа'); forcedRep = true;
+    }
     if (!calls.length) { // просто ответ (например, уточняющий вопрос)
       const text = parts.map(p => p.text || '').join('').trim();
       if (fallback) return { ...fallback, tokens, cached, log };
@@ -779,7 +785,7 @@ async function consult1(env, cat, messages, build) {
       if (asksOnly && !empty) return { reply: text.replace(/\*\*/g, ''), build: null, tokens, cached, log };
       if (claims && nbKeys.length) { log.push('показаны найденные ноутбуки'); return { reply: text.replace(/\*\*/g, ''), build: null, laptops: nbKeys.slice(0, 3).map(k => { const x = cat.nb.byK.get(k); return { k, n: x.n, p: x.p, st: x.st, u: x.u, spec: nbSpec(x.f) }; }), tokens, cached, log }; }
       if (claims && exKeys.length) { log.push('показаны найденные товары'); return { reply: text.replace(/\*\*/g, ''), build: null, items: exKeys.slice(0, 3).map(k => { const x = cat.ex.byK.get(k); return { k, n: x.n, p: x.p, st: x.st, u: x.u, spec: x.g }; }), tokens, cached, log }; }
-      if (claims && auto) break; // покажем сборку, которую уже подобрала программа
+      if ((claims || forcedRep) && auto) break; // покажем сборку, которую уже подобрала программа
       // бюджет назван, но в него не собрать — говорим прямо и называем минимум, а не переспрашиваем бюджет (было 27.12: «Cyberpunk, бюджет 12 000» → «назовите бюджет»)
       if (tooLow && /(назов|укаж|подскаж|уточн|напиш)[а-яё]*[\s,]+(пожалуйста[\s,]+)?(ваш\s+|свой\s+)?бюджет|на\s+какую\s+сумму|как(ой|ую)\s+(у\s+вас\s+)?(бюджет|сумм)/i.test(text)) {
         log.push(`бюджет ${money(tooLow.B)} мал — назван минимум ${money(tooLow.min)}`);
@@ -858,7 +864,8 @@ async function consult1(env, cat, messages, build) {
         // игры + стримы без монтажа — игровой ПК (стрим кодирует видеокарта), память 32 ГБ от 100 000
         if (streamGame && args.profile === 'work') { log.push('профиль work → gaming (игры и стримы)'); args.profile = 'gaming'; }
         // 32 ГБ, о которых клиент не просил, в игровой сборке до 100 000 отнимают деньги у видеокарты (было 25.12: терабайтный SSD → RTX 2060 вместо 2070 Super, а память 32 ГБ осталась)
-        if (+args.ram_gb > 16 && /^(gaming|aaa|esports)$/.test(args.profile || '') && +args.budget > 0 && +args.budget < 100000 && !/(?<!\d)(32|48|64)(?!\d)/.test(allU)) { log.push(`память ${args.ram_gb} → 16 ГБ (клиент не просил)`); args.ram_gb = 0; }
+        // игры и музыка/монтаж/стримы — 32 ГБ оставляем (было 28.12: «CS2 и музыкальные программы, плагины» → 16 ГБ)
+        if (+args.ram_gb > 16 && /^(gaming|aaa|esports)$/.test(args.profile || '') && +args.budget > 0 && +args.budget < 100000 && !/(?<!\d)(32|48|64)(?!\d)/.test(allU) && !/музык|daw|fl\s?studio|ableton|cubase|reaper|плагин|vst|монтаж|стрим|premiere|davinci|photoshop|blender|(^|[^а-яёa-z0-9])3\s?[dд](?![а-яёa-z])|рендер|виртуальн|много\s+вкладок/i.test(allU)) { log.push(`память ${args.ram_gb} → 16 ГБ (клиент не просил)`); args.ram_gb = 0; }
         if (streamGame && !(+args.ram_gb) && +args.budget >= 100000) args.ram_gb = 32;
         // задача (игры) названа раньше, новой нет — офисный ПК без видеокарты не подставляем (было 27.12: CS2 → «ноутбук» → «компьютер, 50 000, полный комплект» → офисный i5-12400 без видеокарты)
         if (prevPurpose === 'game' && args.profile === 'office') { log.push('профиль office → gaming (игры названы раньше)'); args.profile = 'gaming'; }
