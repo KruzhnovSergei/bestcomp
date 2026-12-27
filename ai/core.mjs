@@ -806,6 +806,9 @@ async function consult1(env, cat, messages, build) {
         else if (!askB && !(+args.budget > 0) && prevB && !(PRICEQ.test(lastU) && (args.cpu_key || args.gpu_key))) { log.push(`бюджет 0 → ${money(prevB)} (назван раньше)`); args.budget = prevB; }
         // клиент новый бюджет не называл, а модель сама подняла его намного выше названного раньше (было 25.12: «бюджет 40 000» → «все новинки на высоких» → сборка за 129 550)
         else if (!askB && prevB && +args.budget > prevB * 1.1 && !args.gpu_key && !args.cpu_key && !/дорож|больше|мощн|сильн|увелич|добав|подним|не\s+важ|не\s+огранич|любой|без\s+(огранич|бюджет)|сколько\s+(стоит|будет|нужно|надо)/i.test(lastU)) { log.push(`бюджет ${money(+args.budget)} → ${money(prevB)} (назван раньше)`); args.budget = prevB; }
+        // клиент сменил задачу, новый бюджет не называл, а модель взяла бюджетом цену прошлой сборки — бюджет остаётся тем, что назвал клиент
+        // (было 27.12: «CS2, бюджет 70 000» → сборка 68 330 → «для Fallout 4 и The Last of Us» → подбор на 68 330 вместо 70 000)
+        else if (!askB && prevB && !wantPeriph && +args.budget > 0 && +args.budget < prevB - 500 && +args.budget >= prevB * 0.85 && !args.gpu_key && !args.cpu_key && !PRICEQ.test(lastU) && !/дешёв|дешев|недорог|попроще|эконом|меньше|сниз|урез|без\s|убер|убра|не\s+нуж/i.test(lastU)) { log.push(`бюджет ${money(+args.budget)} → ${money(prevB)} (назван раньше)`); args.budget = prevB; }
         if (skipU.includes('gpu')) { delete args.gpu_key; if (args.profile === 'office') args.profile = 'gaming';
           // своя видеокарта, а бюджет не назван — разумная сумма под её уровень, а не отказ за отказом
           if (!(+args.budget > 0)) { const t = ownGpu ? ownGpu.tier : 5; args.budget = t >= 7 ? 65000 : t >= 5 ? 50000 : 40000; log.push(`бюджет не назван, своя видеокарта → ${money(args.budget)}`); } }
