@@ -83,7 +83,8 @@ export function autoBuild(cat, o) {
   const prof = PROFILES[o.profile] || PROFILES.gaming;
   // разрешение: в 2K и 4K та же видеокарта даёт меньше кадров — упор смещается в неё, подбор берёт видеокарту сильнее
   const hiRes = o.res === 'qhd' || o.res === '4k';
-  KA = o.res === 'qhd' ? 0.68 : o.res === '4k' ? 0.42 : 1; KE = o.res === 'qhd' ? 0.82 : o.res === '4k' ? 0.62 : 1;
+  // CS2 на низких-средних: в 2K ~0,75, в 4K ~0,45 от кадров Full HD при упоре в видеокарту (RTX 3080: ~525 → ~390 → ~235; было 0,82 и 0,62 — в 4K выходило 326)
+  KA = o.res === 'qhd' ? 0.68 : o.res === '4k' ? 0.42 : 1; KE = o.res === 'qhd' ? 0.75 : o.res === '4k' ? 0.45 : 1;
   const B = +o.budget || 0;
   // gpu_used — б/у видеокарту можно ставить сразу, без отдельного согласия клиента (решение владельца 24.12.2026); остальные детали б/у — только с used_ok
   const ok = x => o.used_ok || !x.f.used || (o.gpu_used && !o.gpu_new && x.f.slot === 'gpu');
@@ -105,6 +106,11 @@ export function autoBuild(cat, o) {
     if (mon && m === 'fhd144' && !hz && (+o.budget || 0) >= 70000) { const f = cheapest(S('mon'), x => x.f.inch >= inch - 0.5 && !qhdOf(x) && !/3840|4k|uhd/i.test(x.f.res || x.n) && hzOf(x) >= 200); if (f && f.p <= mon.p + 1500) mon = f; }
     // 2K-монитора нет в каталоге — хотя бы игровой Full HD, а не сборка без монитора
     if (!mon && m === 'qhd') mon = cheapest(S('mon'), x => x.f.inch >= inch - 0.5 && hzOf(x) >= 144) || cheapest(S('mon'), x => x.f.inch >= inch - 0.5);
+    // игры в 4K — монитор 4K, а не 2K (было 27.12: «CS2 в 4K» всегда получал 2K, хотя 4K в каталоге есть от 17 600). Для киберспорта и от 200 000 — от 144 Гц;
+    // огромные 43–50" панели не берём; 4K нет — 2K
+    if (m === '4k') { const is4 = x => /3840|2160|4k|uhd/i.test((x.f.res || '') + ' ' + x.n) && x.f.inch >= Math.max(inch - 0.5, 23.5) && x.f.inch <= 32.5, hz4 = x => hzOf(x) || +((x.n.match(/(\d{2,3})\s*hrz/i) || [])[1] || 0);
+      mon = (hz ? cheapest(S('mon'), x => is4(x) && hz4(x) >= hz) : null) || (o.profile === 'esports' || (+o.budget || 0) >= 200000 ? cheapest(S('mon'), x => is4(x) && hz4(x) >= 144) : null) || cheapest(S('mon'), is4)
+        || cheapest(S('mon'), x => x.f.inch >= inch - 0.5 && qhdOf(x) && hzOf(x) >= 120); }
   }
   const left = B - (mon ? mon.p : 0);
 
