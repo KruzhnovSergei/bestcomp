@@ -948,14 +948,14 @@ async function consult1(env, cat, messages, build) {
             monNote = `Монитор здесь Full HD, а не ${RN}: на ${RN}-монитор и видеокарту, которая потянет ${RN}, этого бюджета не хватает.${q ? ` Сборка для ${RN} с ${RN}-монитором${gq ? ` и ${gq.f.chip}${usedT(gq)}` : ''} стоит от ${money(q.total)}${periphKinds.length ? ' без клавиатуры и мыши' : ''} — в CS2 в среднем около ${q.fps.esports} fps.` : ''}`; } }
         // названная видеокарта немного не влезает — пробуем диск попроще: дешёвый SSD того же объёма, потом 256 ГБ, и только потом «не хватает»
         // (было 26.12: RTX 3080 за 91 000 → «минимум 93 690», хотя с SSD попроще — 91 750, а с 256 ГБ — 90 370; решение владельца: дешёвый диск тоже предлагать)
-        let ssdCut = '', minCut = 0, minNote = '';
+        let ssdCut = '', minCut = 0, minNote = '', minOpt = null;
         if (!r.ok && args.gpu_key && +ao.budget > 0 && !skipU.includes('ssd') && /^(gaming|aaa|esports|render3d)$/.test(args.profile || '')) {
           const said = userMsgs.some(t => /(ssd|ссд|диск|накопител)[^\d.,;]{0,15}(512|500)(?!\d)|(?<!\d)(512|500)\s*(гб|gb)?\s*(ssd|ссд)/i.test(t)); if (said && !(+ao.ssd_gb)) ao.ssd_gb = 512;
           const size = +ao.ssd_gb ? `на ${ao.ssd_gb} ГБ` : 'на 480–512 ГБ';
           for (const [o1, note] of [[{ ssd_cheap: true }, `самый дешёвый SSD ${size} (обычно SATA — медленнее NVMe)`], ...(+ao.ssd_gb ? [] : [[{ ssd_gb: 256 }, 'SSD 256 ГБ'], [{ ssd_gb: 256, ssd_cheap: true }, 'самый дешёвый SSD на 240–256 ГБ']])]) {
             const r2 = autoBuild(cat, { ...ao, ...o1 });
             if (r2.ok) { r = r2; Object.assign(ao, o1); ssdCut = note; minCut = 0; log.push('диск попроще, чтобы уложиться: ' + note); break; }
-            if (r2.min && r2.min < (minCut || r.min)) { minCut = r2.min; minNote = note; }
+            if (r2.min && r2.min < (minCut || r.min)) { minCut = r2.min; minNote = note; minOpt = o1; }
           }
         }
         // память DDR5, 32 ГБ и большой SSD съели деньги на видеокарту — игровой ПК без видеокарты никому не нужен, уступаем в памяти
@@ -1106,10 +1106,13 @@ async function consult1(env, cat, messages, build) {
           if (r.min && capB && r.min > capB * 1.35) { const off = args.profile === 'office'; if (!tooLow || (tooLow.off && !off) || (off === tooLow.off && r.min < tooLow.min)) tooLow = { B: capB, min: r.min, off }; }
           // и с видеокартой, которую назвал клиент, — тоже (было 27.12: «но видюха GTX 1660» в комплект за 50 000 — не хватало ~140 сом, модель по кругу
           // просила тот же бюджет, программа снова урезала его на периферию, и клиент получил «не получилось подобрать»)
-          if (r.min && capB && r.min <= capB * (args.gpu_key ? 1.15 : 1.35)) {
-            const r3 = autoBuild(cat, { ...ao, budget: Math.ceil(r.min / 500) * 500 });
+          // с диском попроще выходит дешевле — показываем её, а не сборку с быстрым SSD (было 28.12: «минимум 77 690 с SATA SSD», а показана 80 310 с NVMe)
+          const min3 = minCut && minOpt && minCut < r.min ? minCut : r.min;
+          if (r.min && capB && min3 <= capB * (args.gpu_key ? 1.15 : 1.35)) {
+            let r3 = autoBuild(cat, { ...ao, ...(min3 < r.min ? minOpt : {}), budget: Math.ceil(min3 / 500) * 500 });
+            if (min3 < r.min && !r3.ok) r3 = autoBuild(cat, { ...ao, budget: Math.ceil(r.min / 500) * 500 }); const cut3 = min3 < r.min && r3.ok && r3.total < r.min;
             if (r3.ok) { auto = { r: r3, v: validate(cat, { ...r3.build, budget: 0 }, { allowUsed: true }) };
-              text += `\nБлижайшая сборка — ${money(r3.total)}:\n${buildLines(auto.v.b)}\nОценка: CS2/Valorant в среднем ~${r3.fps.esports} fps, тяжёлые игры ~${r3.fps.aaa} fps. Покажи её через propose_build (budget: ${r3.total}, ram_qty: ${r3.build.ram_qty}${r3.build.fan ? ', fan_qty: ' + r3.build.fan_qty : ''}), прямо скажи, что в бюджет не уложиться и на сколько дороже, и честно опиши, на что её хватит.`; log.push(`ближайшая ${money(r3.total)}`); overNoted = true; text += stepUp(r3, +args.budget || 0); }
+              text += `\nБлижайшая сборка — ${money(r3.total)}:\n${buildLines(auto.v.b)}\nОценка: CS2/Valorant в среднем ~${r3.fps.esports} fps, тяжёлые игры ~${r3.fps.aaa} fps. Покажи её через propose_build (budget: ${r3.total}, ram_qty: ${r3.build.ram_qty}${r3.build.fan ? ', fan_qty: ' + r3.build.fan_qty : ''}), прямо скажи, что в бюджет не уложиться и на сколько дороже, и честно опиши, на что её хватит.${cut3 ? ` Диск в ней — ${minNote}: скажи об этом клиенту.` : ''}`; log.push(`ближайшая ${money(r3.total)}`); overNoted = true; text += stepUp(r3, +args.budget || 0); }
           } }
       } else if (name === 'search_parts' && ++searches > 3) { text = 'Поиск исчерпан. Используй уже найденное или сборку из auto_build и вызови propose_build.';
       } else if (name === 'search_parts') { text = search(cat, args); log.push(`поиск ${args.slot} «${args.query || ''}»`); }
