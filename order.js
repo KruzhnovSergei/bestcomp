@@ -23,7 +23,6 @@
     return plus&&/^[1-9]\d{9,14}$/.test(d)&&!/^(\d)\1+$/.test(d)?'+'+d:''}
   function goodName(v){v=String(v||'').replace(/\s+/g,' ').trim().slice(0,80);return /[a-zа-яёңөүәғқұһі]{2}/i.test(v)?v:''}
   var BADNAME='Напишите имя, чтобы мы знали, как к вам обращаться',BADPH='Проверьте номер телефона. Например: 0555 123 456';
-  function whoNow(){try{var w=JSON.parse(localStorage.getItem('bc_who')||'{}')||{},n=goodName(w.n),p=goodPhone(w.p);return n&&p?{n:n,p:p}:null}catch(e){return null}}
   window.BC_WHO={phone:goodPhone,name:goodName,badName:BADNAME,badPhone:BADPH};
   var root=null,cur=null;
   function el(){if(root)return root;var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
@@ -86,7 +85,7 @@
   document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-order-btn]');if(!b)return;e.preventDefault();var w=b.previousElementSibling;while(w&&!(w.matches&&w.matches('a[href*="wa.me/996707198806"]')))w=w.previousElementSibling;open(w?fromWa(w):{title:'Перезвоните мне'})});
   // «Заказать в WhatsApp» / «Telegram»: заказ сразу записывается в «Заказы с сайта», его номер попадает в сообщение клиента.
   // Без имени и телефона в базу ничего не пишем (решение от 28.12.2026): сначала окошко «имя и телефон», они запоминаются на устройстве.
-  // «Просто написать» в окошке открывает мессенджер без записи заказа. Повторное нажатие за сутки — тот же номер.
+  // «Просто написать» в окошке открывает мессенджер без записи заказа. Окошко появляется при каждом заказе, уже заполненное.
   function waItems(w){var bar=w.closest('.buybar'),m=bar&&document.querySelector('#buyRow a[data-order]');if(m)w=m;var o=null,d=w.getAttribute('data-order');
     if(d)try{o=JSON.parse(d)}catch(e){}
     if(!o){var t='';try{t=new URL(w.href,location.href).searchParams.get('text')||''}catch(e){}if(!/\d\s*сом/.test(t)||/продать|Какие условия\?/.test(t))return null;o=fromWa(w)}
@@ -95,34 +94,40 @@
   function say(t){var d=document.getElementById('bcOrdMsg');if(!d){d=document.createElement('div');d.id='bcOrdMsg';d.setAttribute('role','status');
       d.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:10000;width:max-content;max-width:min(92vw,440px);box-sizing:border-box;padding:12px 16px;border-radius:12px;background:#1f2937;color:#fff;font:600 15px/1.35 system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.35);text-align:center';document.body.appendChild(d)}
     d.textContent=t;d.hidden=false;clearTimeout(d._h);d._h=setTimeout(function(){d.hidden=true},12000)}
-  function waOrder(w,ch,who){
-    if(!who||!who.n||!who.p)return '';
-    var C=window.SK_CONFIG&&SK_CONFIG.firebase;if(!C||navigator.webdriver||!/(^|\.)bestcomp\.kg$/.test(location.hostname)||/bot|crawl|spider|headless|lighthouse/i.test(navigator.userAgent||''))return '';
-    var o=waItems(w);if(!o)return '';
-    var key=o.items.map(function(x){return x.n+'|'+x.p+'|'+x.q}).join(';'),h=0;for(var i=0;i<key.length;i++)h=(h*31+key.charCodeAt(i))|0;key='k'+h;
-    var M={};try{M=JSON.parse(localStorage.getItem('bc_waord')||'{}')||{}}catch(e){}
-    var T=Date.now();for(var k in M)if(!M[k]||T-M[k].t>864e5)delete M[k];
-    var num=function(id){return 'С-'+id.slice(-5).toUpperCase()};if(M[key]&&!M[key].c)delete M[key];if(M[key]&&M[key].ok)return num(M[key].id);
-    // номер уже показан, но база запись не подтвердила — отправляем ещё раз с тем же номером
-    var old=M[key];
-    var AB='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789',id='',R=new Uint8Array(20);crypto.getRandomValues(R);for(i=0;i<20;i++)id+=AB[R[i]%62];if(old)id=old.id;
-    var save=function(){try{localStorage.setItem('bc_waord',JSON.stringify(M))}catch(e){}};M[key]={id:id,t:T,c:1};save();
-    var S=function(v){return{stringValue:String(v)}},I=function(v){return{integerValue:String(v)}};
-    var c='Нажал «'+(ch==='tg'?'Telegram':'Заказать в WhatsApp')+'» на сайте. '+(o.note?o.note+' ':'')+'Страница: '+location.pathname;
-    var f={name:S(who.n.slice(0,80)),phone:S(who.p.slice(0,30)),comment:S(c.slice(0,500)),total:I(o.total),st:S('new'),
-      items:{arrayValue:{values:o.items.map(function(x){return{mapValue:{fields:{n:S(x.n),p:I(x.p),q:I(x.q),st:I(x.st)}}}})}}};
-    var no=num(id),mark=function(){try{M=JSON.parse(localStorage.getItem('bc_waord')||'{}')||{}}catch(e){}M[key]={id:id,t:T,ok:1,c:1};save();notify({no:no,name:who.n,phone:who.p,comment:'Клиент перешёл в '+(ch==='tg'?'Telegram':'WhatsApp')+(o.note?'. '+o.note:''),items:o.items.slice(0,20),total:o.total,page:location.pathname});if(ch!=='tg')say('Заказ '+no+' записан. Отправьте сообщение в WhatsApp, и мы ответим.')};
+  var AB='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789',PEND='bc_pend',busy={};
+  var rd=function(k){try{return JSON.parse(localStorage.getItem(k)||'{}')||{}}catch(e){return{}}},wr=function(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+  var numOf=function(id){return 'С-'+id.slice(-5).toUpperCase()};
+  function live(){return window.SK_CONFIG&&SK_CONFIG.firebase&&!navigator.webdriver&&/(^|\.)bestcomp\.kg$/.test(location.hostname)&&!/bot|crawl|spider|headless|lighthouse/i.test(navigator.userAgent||'')}
+  // Записать заказ. d: {id,name,phone,comment,items,total,msg}. Пока база не подтвердила запись, заказ лежит в памяти телефона (bc_pend)
+  // и отправляется снова, когда клиент вернётся на сайт: переход в WhatsApp мог оборвать связь.
+  function push(d,again){if(busy[d.id])return busy[d.id];var C=SK_CONFIG.firebase,S=function(v){return{stringValue:String(v)}},I=function(v){return{integerValue:String(v)}};
     // три пути по очереди: прямо в базу, через сервер консультанта, через библиотеку Firebase (что-то из этого может блокировать браузер клиента)
-    // keepalive: запись уходит, даже если телефон сразу переключился в WhatsApp
-    var why=[],go=function(u,b){var a=window.AbortController?new AbortController():null,tm=a&&setTimeout(function(){a.abort()},9000);
-      return fetch(u,{method:'POST',keepalive:true,headers:{'Content-Type':'text/plain'},body:JSON.stringify(b),signal:a?a.signal:undefined}).then(function(r){clearTimeout(tm);if(!r.ok&&r.status!==409)throw r.status},function(e){clearTimeout(tm);throw 'сеть'})};
-    go('https://firestore.googleapis.com/v1/projects/'+C.projectId+'/databases/(default)/documents:commit?key='+C.apiKey,
-      {writes:[{update:{name:'projects/'+C.projectId+'/databases/(default)/documents/siteorders/'+id,fields:f},updateTransforms:[{fieldPath:'at',setToServerValue:'REQUEST_TIME'}],currentDocument:{exists:false}}]})
-      .catch(function(e){why.push(e);if(!SK_CONFIG.ai)throw e;return go(SK_CONFIG.ai+'/order',{id:id,name:f.name.stringValue,phone:f.phone.stringValue,comment:f.comment.stringValue,items:o.items,total:o.total,why:String(e)})})
+    // keepalive: запись уходит, даже если телефон сразу переключился в WhatsApp. Отказ 403 при повторе значит, что заказ уже записан
+    var why=[],go=function(u,b){var a=window.AbortController?new AbortController():null,tm=a&&setTimeout(function(){a.abort()},9000),body=JSON.stringify(b);
+      return fetch(u,{method:'POST',keepalive:body.length<60000,headers:{'Content-Type':'text/plain'},body:body,signal:a?a.signal:undefined}).then(function(r){clearTimeout(tm);if(!r.ok&&r.status!==409&&!(again&&r.status===403))throw r.status},function(e){clearTimeout(tm);throw 'сеть'})};
+    return busy[d.id]=go('https://firestore.googleapis.com/v1/projects/'+C.projectId+'/databases/(default)/documents:commit?key='+C.apiKey,
+      {writes:[{update:{name:'projects/'+C.projectId+'/databases/(default)/documents/siteorders/'+d.id,fields:{name:S(d.name),phone:S(d.phone),comment:S(d.comment),total:I(d.total),st:S('new'),
+        items:{arrayValue:{values:d.items.map(function(x){return{mapValue:{fields:{n:S(x.n),p:I(x.p),q:I(x.q),st:I(x.st)}}}})}}}},updateTransforms:[{fieldPath:'at',setToServerValue:'REQUEST_TIME'}],currentDocument:{exists:false}}]})
+      .catch(function(e){why.push(e);if(!SK_CONFIG.ai)throw e;return go(SK_CONFIG.ai+'/order',{id:d.id,name:d.name,phone:d.phone,comment:d.comment,items:d.items,total:d.total,why:String(e)})})
       .catch(function(e){why.push(e);if(!window.firebase)throw 'нет';if(!firebase.apps.length)firebase.initializeApp(C);
-        return firebase.firestore().collection('siteorders').doc(id).set({at:firebase.firestore.FieldValue.serverTimestamp(),name:f.name.stringValue,phone:f.phone.stringValue,comment:f.comment.stringValue,items:o.items,total:o.total,st:'new'}).catch(function(x){throw x&&x.code||'ошибка'})})
-      .then(mark,function(e){why.push(e);console.warn('waorder',why);if(!old)say('Заказ '+no+' не записался на сайте (код: '+why.join(', ')+'). Отправьте сообщение, менеджер примет заказ.')});
-    return no}
+        return firebase.firestore().collection('siteorders').doc(d.id).set({at:firebase.firestore.FieldValue.serverTimestamp(),name:d.name,phone:d.phone,comment:d.comment,items:d.items,total:d.total,st:'new'}).catch(function(x){throw x&&x.code||'ошибка'})})
+      .then(function(){delete busy[d.id];var P=rd(PEND);delete P[d.id];wr(PEND,P);
+        notify({no:numOf(d.id),name:d.name,phone:d.phone,comment:d.msg||'',items:d.items.slice(0,20),total:d.total,page:d.page||location.pathname})},
+        function(e){delete busy[d.id];why.push(e);console.warn('order',why);throw why.join(', ')})}
+  // Новый заказ: каждый оформленный заказ — отдельная запись со своим номером. Возвращает {no, p}
+  function save(o,who,comment,msg){if(!live()||!o||!o.items.length||!who||!who.n||!who.p)return null;
+    var id='',R=new Uint8Array(20);crypto.getRandomValues(R);for(var i=0;i<20;i++)id+=AB[R[i]%62];
+    var d={id:id,t:Date.now(),name:who.n.slice(0,80),phone:who.p.slice(0,30),comment:String(comment||'').slice(0,500),msg:String(msg||'').slice(0,600),items:o.items,total:o.total,page:location.pathname};
+    var P=rd(PEND);P[id]=d;wr(PEND,P);return{no:numOf(id),p:push(d),drop:function(){var P=rd(PEND);delete P[id];wr(PEND,P)}}}
+  // не подтверждённые базой заказы: ещё раз при открытии сайта и при возврате на вкладку (до 4 попыток, не дольше суток)
+  function retry(){if(!live()||document.hidden)return;var P=rd(PEND),T=Date.now(),L=[];for(var id in P){var d=P[id];if(!d||!d.items||!(T-d.t<864e5)||(d.k|0)>=4){delete P[id];continue}
+      if(busy[id]||T-(d.r||d.t)<12000)continue;d.k=(d.k|0)+1;d.r=T;L.push(d)}wr(PEND,P);L.forEach(function(d){push(d,true).catch(function(){})})}
+  document.addEventListener('visibilitychange',function(){setTimeout(retry,1500)});addEventListener('pageshow',function(){setTimeout(retry,2500)});
+  window.BC_SAVE=save;
+  function waOrder(w,ch,who){var o=waItems(w),M=ch==='tg'?'Telegram':'WhatsApp';if(!o)return '';
+    var r=save(o,who,'Нажал «'+(ch==='tg'?M:'Заказать в WhatsApp')+'» на сайте. '+(o.note?o.note+' ':'')+'Страница: '+location.pathname,'Клиент перешёл в '+M+(o.note?'. '+o.note:''));if(!r)return '';
+    r.p.then(function(){if(ch!=='tg')say('Заказ '+r.no+' записан. Отправьте сообщение в WhatsApp, и мы ответим.')},function(e){say('Заказ '+r.no+' пока не записался (код: '+e+'). Отправьте сообщение, менеджер примет заказ.')});
+    return r.no}
   function waText(t,no,who){t=/^Здравствуйте!\s*/.test(t)?t.replace(/^Здравствуйте!\s*/,'Здравствуйте! '+(no?'Заказ '+no+'. ':'')):(no?'Заказ '+no+'. ':'')+t;return who?t+'\nИмя: '+who.n+'\nТелефон: '+who.p:t}
   function txtOf(w){try{return new URL(w.href,location.href).searchParams.get('text')||''}catch(e){return ''}}
   function go2(ch,t){if(ch==='tg'&&window.BC_TG_SEND)return window.BC_TG_SEND(t);
@@ -148,13 +153,10 @@
       var who={n:n,p:p},no='';try{localStorage.setItem('bc_who',JSON.stringify(who))}catch(x){}
       try{no=waOrder(w,ch,who)}catch(x){console.warn('waorder',x)}end();go2(ch,waText(t,no,who))});
     // на телефоне поле не выделяем: клавиатура закрыла бы кнопки
-    setTimeout(function(){if(ask)(window.matchMedia&&matchMedia('(hover:hover)').matches?(goodName(f.n.value)?f.p:f.n):ask.querySelector('.x')).focus()},30)}
+    setTimeout(function(){if(ask)(window.matchMedia&&matchMedia('(hover:hover)').matches?(goodName(f.n.value)?goodPhone(f.p.value)?f.querySelector('[type=submit]'):f.p:f.n):(goodName(f.n.value)&&goodPhone(f.p.value)?f.querySelector('[type=submit]'):ask.querySelector('.x'))).focus()},30)}
   document.addEventListener('click',function(e){if(!e.isTrusted)return;var a=e.target.closest&&e.target.closest('a');if(!a)return;var tg=a.matches('[data-tg]'),w=tg?a.previousElementSibling:a;
     if(!w||!w.matches||!w.matches('a[href*="wa.me/996707198806"]'))return;
-    try{if(!waItems(w))return;var who=whoNow(),ch=tg?'tg':'wa';
-      if(!who){askWho(w,ch);e.preventDefault();e.stopImmediatePropagation();return}
-      var no=waOrder(w,ch,who),was=w.getAttribute('href'),u=new URL(was,location.href);
-      w.setAttribute('href',u.origin+u.pathname+'?text='+encodeURIComponent(waText(u.searchParams.get('text')||'',no,who)));setTimeout(function(){w.setAttribute('href',was)},0)}catch(x){console.warn('waorder',x)}},true);
+    try{if(!waItems(w))return;askWho(w,tg?'tg':'wa');e.preventDefault();e.stopImmediatePropagation()}catch(x){console.warn('waorder',x)}},true);
   function add(root){(root.querySelectorAll?root:document).querySelectorAll('a.btn[href*="wa.me/996707198806"]').forEach(function(w){
     if(w.closest('.buybar')||w.hasAttribute('data-ordx'))return;w.setAttribute('data-ordx','');var t=w.getAttribute('href')||'';var tx='';try{tx=new URL(t,location.href).searchParams.get('text')||''}catch(e){}var hasText=w.hasAttribute('data-order')||/\d\s*сом/.test(tx);
     var b=document.createElement('button');b.type='button';b.setAttribute('data-order-btn','');
