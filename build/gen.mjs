@@ -12,7 +12,7 @@ import { nbParse, isLaptop } from '../ai/laptop.mjs';
 import { SCHEME } from './scheme.mjs';
 import { specOf, dimsOf, rowsOf, noteOf, kitOf as caseKit } from './cases.mjs';
 import { warranty, OLD_GPU } from './warranty.mjs';
-import { ROOT, loadData, doc as loadDoc, clean, h6, short, used, brandOf, strongOf, markTwins, shortName, photoKey } from './lib.mjs';
+import { ROOT, loadData, doc as loadDoc, clean, h6, short, used, brandOf, strongOf, markTwins, shortName, photoKey, inheritPhotos } from './lib.mjs';
 
 const OUT = path.join(ROOT, '_site');
 const SITE = 'https://bestcomp.kg';
@@ -126,6 +126,9 @@ markTwins(items);
 const PHOTOS = (() => { try { return JSON.parse(fs.readFileSync(path.join(ROOT, 'img', 'index.json'), 'utf8')).items || {}; } catch (e) { return {}; } })();
 for (const x of items) { const own = PHOTOS[photoKey(x.raw)]; if (own) { x.img = own.f; x.shot = own.s; } }
 for (const x of items) if (!x.img && x.twins) { const t = x.twins.find(y => y.img); if (t) { x.img = t.img; x.shot = t.shot; } }
+// название в прайсе изменилось — берём фото той же модели
+{ let hold = {}; try { hold = JSON.parse(fs.readFileSync(path.join(ROOT, 'img', 'index.json'), 'utf8')).hold || {}; } catch (e) {}
+  let h = 0; for (const [x, v] of inheritPhotos(items.filter(x => !x.img), PHOTOS, hold)) { x.img = v.f; x.shot = v.s; h++; } console.log('Фото той же модели подхвачено:', h); }
 const imgN = items.filter(x => x.img).length;
 // для живого каталога (catalog.html): ключ товара → фото
 // размеры корпусов и кулеров из описаний, которые владелец пишет в «Склад и касса» (поле o — номер описания)

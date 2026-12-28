@@ -5,7 +5,7 @@
 // Учёт: img/index.json — { items: {ключ: {f, src, page, at, n}}, tried: {ключ: {at, why}} }
 import fs from 'node:fs';
 import path from 'node:path';
-import { ROOT, loadData, clean, used, brandOf, strongOf, modelToks, markTwins, shortName, photoKey } from './lib.mjs';
+import { ROOT, loadData, clean, used, brandOf, strongOf, modelToks, markTwins, shortName, photoKey, inheritPhotos } from './lib.mjs';
 import { isLaptop, nbParse } from '../ai/laptop.mjs';
 const isNB = x => x.cat === 'Ноутбуки' || (() => { try { return isLaptop(x.raw, nbParse(x.raw)); } catch (e) { return false; } })();
 
@@ -46,6 +46,9 @@ const data = await loadData();
 const CATS = data.meta?.cats || [];
 const items = (data.rows || []).filter(r => r && r.n && r.p > 0 && CATS[r.c]).map(r => ({ n: clean(r.n), raw: r.n, p: r.p, c: r.c, cat: CATS[r.c], st: !!r.st }));
 markTwins(items);
+// название в прайсе изменилось, а модель та же — фото уже есть, искать не нужно
+{ const L = inheritPhotos(items, idx.items, idx.hold || {}); for (const [x, v] of L) { const k = photoKey(x.raw); idx.items[k] = { ...v, at: new Date().toISOString(), n: x.n.slice(0, 300) }; delete idx.tried[k]; }
+  if (L.length) { console.log(`Фото той же модели отдано ещё ${L.length} товарам`); if (!DRY) save(); } }
 const now = Date.now();
 const has = x => idx.items[photoKey(x.raw)] || (x.twins || []).some(y => idx.items[photoKey(y.raw)]);
 const triedRecently = x => { const t = idx.tried[photoKey(x.raw)]; return t && now - Date.parse(t.at) < RETRY_DAYS * 864e5; };

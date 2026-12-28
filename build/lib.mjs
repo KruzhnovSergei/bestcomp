@@ -113,3 +113,27 @@ export function shortName(x) {
 
 // ключ фото товара — по исходному названию из прайса
 export const photoKey = raw => h6(String(raw));
+
+// ---------- фото той же модели ----------
+// После загрузки новых прайсов названия меняются (другая комплектация, добавили «(STD)», точку, запятую), и товар терял фото,
+// потому что ключ фото — это название. Здесь товар без фото получает фото, которое уже есть у ТОЙ ЖЕ модели:
+// 1) название совпадает без учёта регистра, знаков и пометок поставщика; 2) тот же код производителя в [скобках];
+// 3) ноутбук или моноблок: та же марка и модель до процессора, тот же цвет.
+const LAT = { 'а': 'a', 'в': 'b', 'е': 'e', 'к': 'k', 'м': 'm', 'н': 'h', 'о': 'o', 'р': 'p', 'с': 'c', 'т': 't', 'х': 'x' };
+const latin = s => s.replace(/[a-zа-яё0-9-]+/g, w => /[a-z0-9]/.test(w) ? w.replace(/[авекмнорстх]/g, c => LAT[c]) : w); // «DС15250» с русской «С»
+const sameSig = n => latin(String(n).toLowerCase().replace(/\((o-)?(std|neu)\)|\bновинка!*|\boem\b/g, ' ')).replace(/[^a-zа-яё0-9+*/.]+/g, '').replace(/[.]+(?!\d)/g, '');
+const pnOf = n => (String(n).match(/\[([A-Z0-9][A-Z0-9/.#_-]{6,29})\]/i) || [])[1]?.toLowerCase().replace(/[^a-z0-9]/g, '') || '';
+const cfgOf = n => { // «asus g614fm-ws94|чёрный» — модель ноутбука или моноблока без комплектации
+  let l = latin(String(n).toLowerCase()).replace(/\([^)]*\)|\[[^\]]*\]/g, ' ');
+  if (!/ноутбук|моноблок|laptop|notebook|\baio\b|asus|acer|lenovo|dell|\bhp\b|msi|maxsun/.test(l)) return '';
+  const cpu = l.search(/\b(intel|amd|i[3579]-\d|core|ryzen|celeron|pentium|ultra [579]|barebone)/); if (cpu < 8) return ''; const b = brandOf(l); if (!b) return '';
+  const t = l.slice(0, cpu).replace(/[™®"”,;:/|]+/g, ' ').split(/\s+/).map(x => x.replace(/^[.-]+|[.-]+$/g, '')).filter(Boolean), aio = /моноблок|\baio\b/.test(l);
+  const code = t.filter(x => /\d/.test(x) && /[a-z]/.test(x) && !/^\d+(hz|gb|tb|кор)/.test(x) && x.length >= (aio ? 3 : 6)); if (!code.length) return '';
+  const i = t.indexOf(code[code.length - 1]); return b.toLowerCase() + ' ' + code[code.length - 1] + (aio && /^(pro|max|plus)$/.test(t[i + 1] || '') ? ' ' + t[i + 1] : '') + '|' + colorOf(l).replace(/черн/, 'black').replace(/бел/, 'white').replace(/сер[ыо]/, 'gray').replace(/grey/, 'gray').replace(/серебр/, 'silver').replace(/син/, 'blue'); };
+export function inheritPhotos(items, photos, hold = {}) {
+  const A = new Map(), B = new Map(), C = new Map(), put = (m, k, v) => { if (k && !m.has(k)) m.set(k, v); };
+  for (const v of Object.values(photos)) { if (!v || !v.n || !v.f) continue; const full = v.n.length < 118; if (full) put(A, sameSig(v.n), v); put(B, pnOf(v.n), v); if (/ноутбук|моноблок|laptop|notebook|\baio\b|gb.*(ssd|hdd)/i.test(v.n)) put(C, cfgOf(v.n), v); }
+  const out = []; for (const x of items) { const k = photoKey(x.raw); if (photos[k] || hold[k]) continue; const nb = /^(Ноутбуки|Компьютеры и моноблоки)$/.test(x.cat) || /^\s*(ноутбук|моноблок)/i.test(x.raw);
+    const c = nb ? cfgOf(x.raw) : '', v = A.get(sameSig(x.raw)) || B.get(pnOf(x.raw)) || (c && C.get(c)); if (v) out.push([x, v]); }
+  return out;
+}
