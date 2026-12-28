@@ -66,6 +66,8 @@ export function toks(n) {
 }
 const SPEC = /^(\d+([x]\d+)*(gb|tb|mb|mm|w|mhz|ghz|hz|v|a|pin|rpm|bit|mbps|hp|in|ms)?|\d+x\w*|ddr\d\w*|gddr\w+|usb\w*|lga\w*|am\d|pcie\w*|sata\w*|atx\w*|\d+(cores?|threads?|fans?)|m2|nvme\w*|80plus|rtx\w*|gtx\w*|rx\d\w*|ryzen\w*|core\w*|ultra\w*|[abhxzqw]\d{3}[a-z]?|fhd|qhd|uhd|hdmi\w*|\d?dp\w*)$/;
 const isModel = t => t.length >= 3 && /\d/.test(t) && /[a-z]/.test(t) && !SPEC.test(t);
+// модель названа: и короткие «T6», «H9», «K3» (было 28.12: «Nine-Tailed Fox T6», «Metalfish H9» — «модель не указана»); x4, v2, m2, p5 — не модели
+const namesModel = t => isModel(t) || (/^[a-z]\d$/.test(t) && !/^[xvmpwa]/.test(t));
 const IX = new WeakMap();
 function index(list) { // частые слова весят мало, редкие (модель) — много
   let ix = IX.get(list); if (ix) return ix; const df = new Map(), T = new Map();
@@ -131,11 +133,12 @@ export function findPart(cat, it, ctx = {}) {
   const br = brandOf(txt), need = EQ_SIM[slot] != null ? EQ_SIM[slot] : 0.6;
   const eq = R.filter(r => r.eq && !r.clash && r.sim >= need && (['cpu', 'gpu', 'ram'].includes(slot) || r.model || (r.sim >= 0.75 && !!br)) && (!br || !brandOf(r.x.n) || brandOf(r.x.n) === br) && sameVer(txt, r.x.n)), one = eq[0] || null;
   // замена: сначала тот же производитель и близкое название; у видеокарт — тот же чип, потом близкая мощность; у процессоров — соседняя модель
-  const model = !!br || [...toks(txt)].some(isModel), hard = ['cpu', 'gpu', 'ram', 'ssd', 'hdd', 'psu', 'mon'].includes(slot);
+  const model = !!br || [...toks(txt)].some(namesModel), hard = ['cpu', 'gpu', 'ram', 'ssd', 'hdd', 'psu', 'mon'].includes(slot);
   // монитор: игровой — чем ближе частота к 240 Гц, тем лучше; к мощной видеокарте из списка — 2K/4K, а не Full HD. SSD: быстрому — быстрый
   const extra = x => slot === 'mon' && !(q && q.res) && (GMON.test(txt) || ctx.gpu >= 7) ? (GMON.test(txt) && !(q && q.hz) ? Math.min(hzOf(x), 240) / 240 * 0.3 : 0) + (ctx.gpu >= 7 && hi(x) ? 0.6 : 0) - x.p / 1e6 : slot === 'ssd' && FASTSSD.test(txt) ? (/^NVMe/.test(x.f.type || '') ? 0.2 : 0) + Math.min(mbps(x.n), 7000) / 7000 * 0.5 - x.p / 2e5 : slot === 'cooler' && q && q.aio && new RegExp(`(?<!\\d)${radOf(q, txt) || 'x'}(?!\\d)`).test(x.n) ? 0.2 : 0;
   const kp = slot === 'ram' ? KIT(txt) : null;
-  const pts = r => (kp && r.x.f.gb === kp.per && (r.x.f.sticks || 1) === 1 ? 0.6 : 0) + (slot === 'gpu' ? (r.chip ? 100 : 50 - 20 * Math.abs((q.tier || 0) - (r.x.f.tier || 0))) - r.x.p / 1e5 : slot === 'cpu' ? -Math.abs((q.md && +q.md.num || 0) - (r.x.f.md && +r.x.f.md.num || 0)) / 1000 - r.x.p / 1e7 : r.sim + extra(r.x) + (br && brandOf(r.x.n) === br ? 0.3 : 0) + (q && q.cert && q.cert === r.x.f.cert ? 0.15 : 0) + (slot === 'mon' && q && q.hz >= 120 ? -Math.abs(Math.min(hzOf(r.x), q.hz * 2) - q.hz) / q.hz * 0.5 : 0));
+  // замена того же цвета — выше (было 28.12: корпус Nine-Tailed Fox T6 Black → T13 White, хотя чёрный T10 есть)
+  const pts = r => (r.clash ? -0.5 : 0) + (kp && r.x.f.gb === kp.per && (r.x.f.sticks || 1) === 1 ? 0.6 : 0) + (slot === 'gpu' ? (r.chip ? 100 : 50 - 20 * Math.abs((q.tier || 0) - (r.x.f.tier || 0))) - r.x.p / 1e5 : slot === 'cpu' ? -Math.abs((q.md && +q.md.num || 0) - (r.x.f.md && +r.x.f.md.num || 0)) / 1000 - r.x.p / 1e7 : r.sim + extra(r.x) + (br && brandOf(r.x.n) === br ? 0.3 : 0) + (q && q.cert && q.cert === r.x.f.cert ? 0.15 : 0) + (slot === 'mon' && q && q.hz >= 120 ? -Math.abs(Math.min(hzOf(r.x), q.hz * 2) - q.hz) / q.hz * 0.5 : 0));
   const alts = (hard ? q : (q && (model || slot === 'mb')) || R.some(r => r.model)) ? R.filter(r => r.fit && r !== one).sort((a, b) => pts(b) - pts(a)).slice(0, 24) : [];
   return { same: one && one.x, alts: alts.map(r => r.x), model: model || slot === 'cpu' || slot === 'gpu' };
 }
@@ -169,7 +172,7 @@ export function matchPhoto(cat, seen, cur) {
   const cards = [], miss = [];
   for (const it of extra) {
     const pool = it.slot === 'laptop' ? (cat.nb && cat.nb.items || []) : (cat.ex && cat.ex.items || []), tops = pool.length ? rankModel(pool, it.name).slice(0, 3) : [], top = tops[0];
-    if (top && !top.clash && top.sim >= 0.5) { for (const t of it.slot === 'laptop' && seen.items.length === 1 ? tops.filter(t => !t.clash && t.sim >= Math.max(0.5, top.sim - 0.15)) : [top]) if (!cards.some(c => c.x === t.x)) cards.push({ it, x: t.x }); } else miss.push({ ...it, vague: !brandOf(it.name) && ![...toks(it.name)].some(isModel) && !/[a-z][a-z-]{0,5}\d{2,}(?!\s*(gb|hz|w|mm|см|мм))/i.test(it.name) });
+    if (top && !top.clash && top.sim >= 0.5) { for (const t of it.slot === 'laptop' && seen.items.length === 1 ? tops.filter(t => !t.clash && t.sim >= Math.max(0.5, top.sim - 0.15)) : [top]) if (!cards.some(c => c.x === t.x)) cards.push({ it, x: t.x }); } else miss.push({ ...it, vague: !brandOf(it.name) && ![...toks(it.name)].some(namesModel) && !/[a-z][a-z-]{0,5}\d{2,}(?!\s*(gb|hz|w|mm|см|мм))/i.test(it.name) });
   }
   return { rows, build: n ? build : null, total: n ? v.total : 0, errs: v.errs, warns: v.warns, cards, miss, kits, merged: Object.keys(base).length > 0 };
 }
