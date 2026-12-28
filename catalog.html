@@ -385,8 +385,11 @@
   const sendOrder=ch=>{
     const L=Object.values(cart);if(!L.length)return;
     const sum=L.reduce((a,x)=>a+x.q*x.p,0);
-    const nm=$('oName').value.trim(),ph=$('oPhone').value.trim(),cm=$('oCmt').value.trim();
-    if(ph.replace(/\D/g,'').length<9){$('oErr').textContent='Укажите телефон — по нему мы подтвердим заказ';$('oPhone').focus();return}
+    let nm=$('oName').value.trim(),ph=$('oPhone').value.trim();const cm=$('oCmt').value.trim(),W=window.BC_WHO;
+    // без имени и настоящего номера заказ не оформляем
+    if(W?!W.name(nm):nm.length<2){$('oErr').textContent=W?W.badName:'Напишите имя';$('oName').focus();return}
+    if(W?!W.phone(ph):ph.replace(/\D/g,'').length<9){$('oErr').textContent=W?W.badPhone:'Укажите телефон — по нему мы подтвердим заказ';$('oPhone').focus();return}
+    if(W){nm=W.name(nm);ph=W.phone(ph)}
     $('oErr').textContent='';try{localStorage.setItem('bc_who',JSON.stringify({n:nm,p:ph}))}catch(e){}
     // заказ сохраняется и в программе магазина; WhatsApp открывается сразу, не дожидаясь базы
     let no='',pr=null;
@@ -464,6 +467,6 @@
 <script src="notice.js?v=2610232302"></script>
 <script src="share.js?v=1"></script>
 <script src="tg.js?v=3"></script>
-<script src="order.js?v=7"></script>
+<script src="order.js?v=8"></script>
 </body>
 </html>

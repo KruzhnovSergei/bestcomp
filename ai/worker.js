@@ -113,7 +113,7 @@ const CLICKS = { wa: 'нажал WhatsApp', tg: 'нажал Telegram', form: 'о
 async function saveOrder(env, b, ip) {
   const P = env.FS_PROJECT, K = env.FS_API_KEY || FS_WEB_KEY, T = (x, n) => String(x == null ? '' : x).slice(0, n), N = x => Math.max(0, Math.round(+x || 0));
   const id = String(b.id || ''), items = (Array.isArray(b.items) ? b.items : []).slice(0, 100).filter(x => x && x.n).map(x => ({ n: T(x.n, 300), p: N(x.p), q: Math.max(1, N(x.q)), st: x.st ? 1 : 0 }));
-  if (!P || !K || !/^[A-Za-z0-9]{20}$/.test(id) || !items.length || T(b.phone, 30).length < 6) return 400;
+  if (!P || !K || !/^[A-Za-z0-9]{20}$/.test(id) || !items.length || T(b.phone, 30).replace(/\D/g, '').length < 9 || T(b.name, 80).trim().length < 2) return 400; // без имени и телефона заказ в базу не пишем
   try {
     const day = new Date(Date.now() + 6 * 3600e3).toISOString().slice(0, 10);
     if (env.LIM && await env.LIM.get(env.LIM.idFromName('global')).hit(day, [['waall', 500], ['wa:' + await sha(ip), 30]])) return 429;

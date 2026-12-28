@@ -13,13 +13,25 @@
     '#bcOrd label{display:flex;flex-direction:column;gap:5px;font-size:14px;font-weight:600}#bcOrd input,#bcOrd textarea{font:500 16px var(--body,system-ui);padding:12px;border-radius:var(--r,10px);border:1.5px solid var(--line,#ccc);background:var(--bg,#fff);color:inherit;min-height:48px;box-sizing:border-box;width:100%}'+
     '#bcOrd .err{color:#E5484D;font-size:14px;min-height:0;margin:0}#bcOrd .row2{display:flex;gap:10px;flex-wrap:wrap}#bcOrd .row2 .btn{flex:1 1 140px}#bcOrd .x{position:absolute;right:10px;top:8px;border:0;background:none;color:inherit;font-size:28px;cursor:pointer;line-height:1}'+
     '#bcOrd .ok[hidden]{display:none}#bcOrd .ok{font-size:16px;color:var(--text,#111);line-height:1.45}';
+  css+=css.replace(/#bcOrd/g,'#bcAsk')+'#bcAsk .box{position:relative;margin:0}#bcAsk h2{padding-right:34px}#bcAsk .skip{border:0;background:none;color:var(--muted,#666);font:500 15px/1.3 var(--body,system-ui,sans-serif);text-decoration:underline;text-underline-offset:3px;min-height:44px;cursor:pointer;padding:6px}';
+  // телефон: приводим к виду +996 555 123 456; случайные цифры и недописанный номер не принимаем
+  function goodPhone(v){v=String(v||'').trim();var plus=/^(\+|00)/.test(v),d=v.replace(/\D/g,'').replace(/^00/,''),n='';
+    if(/^9960?\d{9}$/.test(d))n=d.slice(-9);else if(/^0\d{9}$/.test(d))n=d.slice(1);else if(/^\d{9}$/.test(d)&&!plus)n=d;
+    if(n)return /^[2-9]/.test(n)&&!/^(\d)\1+$/.test(n)&&!/000000$/.test(n)&&!/^(234567890|345678901|987654321)$/.test(n)?'+996 '+n.slice(0,3)+' '+n.slice(3,6)+' '+n.slice(6):'';
+    if(/^996/.test(d))return '';
+    if(/^[78]\d{10}$/.test(d)&&!(plus&&d[0]==='8'))return /^(\d)\1+$/.test(d.slice(1))?'':'+7 '+d.slice(1,4)+' '+d.slice(4,7)+' '+d.slice(7);
+    return plus&&/^[1-9]\d{9,14}$/.test(d)&&!/^(\d)\1+$/.test(d)?'+'+d:''}
+  function goodName(v){v=String(v||'').replace(/\s+/g,' ').trim().slice(0,80);return /[a-zа-яёңөүәғқұһі]{2}/i.test(v)?v:''}
+  var BADNAME='Напишите имя, чтобы мы знали, как к вам обращаться',BADPH='Проверьте номер телефона. Например: 0555 123 456';
+  function whoNow(){try{var w=JSON.parse(localStorage.getItem('bc_who')||'{}')||{},n=goodName(w.n),p=goodPhone(w.p);return n&&p?{n:n,p:p}:null}catch(e){return null}}
+  window.BC_WHO={phone:goodPhone,name:goodName,badName:BADNAME,badPhone:BADPH};
   var root=null,cur=null;
   function el(){if(root)return root;var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
     root=document.createElement('div');root.id='bcOrd';root.hidden=true;root.setAttribute('role','dialog');root.setAttribute('aria-modal','true');root.setAttribute('aria-labelledby','bcOrdH');
     root.innerHTML='<div class="box" style="position:relative"><button type="button" class="x" aria-label="Закрыть">×</button><h2 id="bcOrdH">Заказать онлайн</h2>'+
-      '<div class="stage" style="display:flex;flex-direction:column;gap:12px"><p>Оставьте телефон — мы перезвоним, подтвердим наличие и цену. Рабочее время: Пн–Сб 8:00–18:00.</p><div class="sum" id="bcOrdSum"></div><form novalidate style="display:flex;flex-direction:column;gap:12px;margin:0">'+
-      '<label>Телефон *<input id="bcOrdPh" type="tel" inputmode="tel" autocomplete="tel" placeholder="+996 ___ ___ ___" maxlength="30" required></label>'+
-      '<label>Имя<input id="bcOrdNm" autocomplete="name" maxlength="80" placeholder="Как к вам обращаться"></label>'+
+      '<div class="stage" style="display:flex;flex-direction:column;gap:12px"><p>Оставьте имя и телефон — мы перезвоним, подтвердим наличие и цену. Рабочее время: Пн–Сб 8:00–18:00.</p><div class="sum" id="bcOrdSum"></div><form novalidate style="display:flex;flex-direction:column;gap:12px;margin:0">'+
+      '<label>Имя *<input id="bcOrdNm" autocomplete="name" maxlength="80" placeholder="Как к вам обращаться" required></label>'+
+      '<label>Телефон *<input id="bcOrdPh" type="tel" inputmode="tel" autocomplete="tel" placeholder="0555 123 456" maxlength="30" required></label>'+
       '<label>Комментарий<input id="bcOrdCm" maxlength="250" placeholder="Например: удобно звонить после 14:00"></label>'+
       '<p class="err" id="bcOrdErr" role="alert"></p><div class="row2"><button class="btn btn-accent btn-a btn-lg" type="submit" id="bcOrdGo">Отправить заявку</button><button class="btn btn-line btn-lg" type="button" data-close>Отмена</button></div></form></div><div class="ok" hidden></div></div>';
     document.body.appendChild(root);
@@ -33,9 +45,11 @@
     s.innerHTML=items.length?'<ul>'+items.map(function(x){return '<li><span>'+esc(String(x.n).slice(0,90))+(x.q>1?' ×'+x.q:'')+'</span><span style="white-space:nowrap">'+(x.p?money(x.p*(x.q||1)):'')+'</span></li>'}).join('')+'</ul>'+(cur.total?'<b><span>Итого</span><span>'+money(cur.total)+'</span></b>':''):esc(cur.text||'Обратный звонок: подскажем, подберём, ответим на вопросы.');
     var H=root.querySelector('#bcOrdH');H.hidden=false;H.textContent=cur.title||'Заказать онлайн';
     root.querySelector('#bcOrdErr').textContent='';root.querySelector('.stage').style.display='flex';root.querySelector('.ok').hidden=true;
-    root.querySelector('#bcOrdGo').disabled=false;root.hidden=false;document.body.style.overflow='hidden';setTimeout(function(){root.querySelector('#bcOrdPh').focus()},50)}
+    root.querySelector('#bcOrdGo').disabled=false;root.hidden=false;document.body.style.overflow='hidden';setTimeout(function(){var n=root.querySelector('#bcOrdNm');(goodName(n.value)?root.querySelector('#bcOrdPh'):n).focus()},50)}
   function send(){var ph=root.querySelector('#bcOrdPh').value.trim(),nm=root.querySelector('#bcOrdNm').value.trim(),cm=root.querySelector('#bcOrdCm').value.trim(),er=root.querySelector('#bcOrdErr');
-    if(ph.replace(/\D/g,'').length<9){er.textContent='Укажите телефон — по нему мы вам перезвоним';root.querySelector('#bcOrdPh').focus();return}
+    if(!goodName(nm)){er.textContent=BADNAME;root.querySelector('#bcOrdNm').focus();return}
+    if(!goodPhone(ph)){er.textContent=BADPH;root.querySelector('#bcOrdPh').focus();return}
+    nm=goodName(nm);ph=goodPhone(ph);
     er.textContent='';try{localStorage.setItem('bc_who',JSON.stringify({n:nm,p:ph}))}catch(e){}
     var items=(cur.items||[]).filter(function(x){return x&&x.n}).slice(0,100).map(function(x){return{n:String(x.n).slice(0,300),p:+x.p||0,q:Math.max(1,+x.q||1),st:x.st?1:0}});
     if(!items.length)items=[{n:String(cur.text||'Обратный звонок').slice(0,300),p:+cur.total||0,q:1,st:0}];
@@ -71,7 +85,8 @@
     return{text:t.replace(/^Здравствуйте!\s*/,''),items:[{n:t.replace(/^Здравствуйте!\s*/,'').slice(0,300),p:tot,q:1}],total:tot}}
   document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('[data-order-btn]');if(!b)return;e.preventDefault();var w=b.previousElementSibling;while(w&&!(w.matches&&w.matches('a[href*="wa.me/996707198806"]')))w=w.previousElementSibling;open(w?fromWa(w):{title:'Перезвоните мне'})});
   // «Заказать в WhatsApp» / «Telegram»: заказ сразу записывается в «Заказы с сайта», его номер попадает в сообщение клиента.
-  // Телефона сайт ещё не знает (если клиент не вводил его раньше) — продавец увидит его в переписке. Повторное нажатие за сутки — тот же номер.
+  // Без имени и телефона в базу ничего не пишем (решение от 28.12.2026): сначала окошко «имя и телефон», они запоминаются на устройстве.
+  // «Просто написать» в окошке открывает мессенджер без записи заказа. Повторное нажатие за сутки — тот же номер.
   function waItems(w){var bar=w.closest('.buybar'),m=bar&&document.querySelector('#buyRow a[data-order]');if(m)w=m;var o=null,d=w.getAttribute('data-order');
     if(d)try{o=JSON.parse(d)}catch(e){}
     if(!o){var t='';try{t=new URL(w.href,location.href).searchParams.get('text')||''}catch(e){}if(!/\d\s*сом/.test(t)||/продать|Какие условия\?/.test(t))return null;o=fromWa(w)}
@@ -80,23 +95,23 @@
   function say(t){var d=document.getElementById('bcOrdMsg');if(!d){d=document.createElement('div');d.id='bcOrdMsg';d.setAttribute('role','status');
       d.style.cssText='position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:10000;width:max-content;max-width:min(92vw,440px);box-sizing:border-box;padding:12px 16px;border-radius:12px;background:#1f2937;color:#fff;font:600 15px/1.35 system-ui,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.35);text-align:center';document.body.appendChild(d)}
     d.textContent=t;d.hidden=false;clearTimeout(d._h);d._h=setTimeout(function(){d.hidden=true},12000)}
-  function waOrder(w,ch){
+  function waOrder(w,ch,who){
+    if(!who||!who.n||!who.p)return '';
     var C=window.SK_CONFIG&&SK_CONFIG.firebase;if(!C||navigator.webdriver||!/(^|\.)bestcomp\.kg$/.test(location.hostname)||/bot|crawl|spider|headless|lighthouse/i.test(navigator.userAgent||''))return '';
     var o=waItems(w);if(!o)return '';
     var key=o.items.map(function(x){return x.n+'|'+x.p+'|'+x.q}).join(';'),h=0;for(var i=0;i<key.length;i++)h=(h*31+key.charCodeAt(i))|0;key='k'+h;
     var M={};try{M=JSON.parse(localStorage.getItem('bc_waord')||'{}')||{}}catch(e){}
     var T=Date.now();for(var k in M)if(!M[k]||T-M[k].t>864e5)delete M[k];
-    var num=function(id){return 'С-'+id.slice(-5).toUpperCase()};if(M[key]&&M[key].ok)return num(M[key].id);
+    var num=function(id){return 'С-'+id.slice(-5).toUpperCase()};if(M[key]&&!M[key].c)delete M[key];if(M[key]&&M[key].ok)return num(M[key].id);
     // номер уже показан, но база запись не подтвердила — отправляем ещё раз с тем же номером
     var old=M[key];
     var AB='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789',id='',R=new Uint8Array(20);crypto.getRandomValues(R);for(i=0;i<20;i++)id+=AB[R[i]%62];if(old)id=old.id;
-    var save=function(){try{localStorage.setItem('bc_waord',JSON.stringify(M))}catch(e){}};M[key]={id:id,t:T};save();
-    var who={};try{who=JSON.parse(localStorage.getItem('bc_who')||'{}')||{}}catch(e){}
+    var save=function(){try{localStorage.setItem('bc_waord',JSON.stringify(M))}catch(e){}};M[key]={id:id,t:T,c:1};save();
     var S=function(v){return{stringValue:String(v)}},I=function(v){return{integerValue:String(v)}};
     var c='Нажал «'+(ch==='tg'?'Telegram':'Заказать в WhatsApp')+'» на сайте. '+(o.note?o.note+' ':'')+'Страница: '+location.pathname;
-    var f={name:S(String(who.n||'').slice(0,80)),phone:S(String(who.p||'').replace(/\D/g,'').length>=9?String(who.p).slice(0,30):(ch==='tg'?'в Telegram':'в WhatsApp')),comment:S(c.slice(0,500)),total:I(o.total),st:S('new'),
+    var f={name:S(who.n.slice(0,80)),phone:S(who.p.slice(0,30)),comment:S(c.slice(0,500)),total:I(o.total),st:S('new'),
       items:{arrayValue:{values:o.items.map(function(x){return{mapValue:{fields:{n:S(x.n),p:I(x.p),q:I(x.q),st:I(x.st)}}}})}}};
-    var no=num(id),mark=function(){try{M=JSON.parse(localStorage.getItem('bc_waord')||'{}')||{}}catch(e){}M[key]={id:id,t:T,ok:1};save();if(ch!=='tg')say('Заказ '+no+' записан. Отправьте сообщение в WhatsApp, и мы ответим.')};
+    var no=num(id),mark=function(){try{M=JSON.parse(localStorage.getItem('bc_waord')||'{}')||{}}catch(e){}M[key]={id:id,t:T,ok:1,c:1};save();notify({no:no,name:who.n,phone:who.p,comment:'Клиент перешёл в '+(ch==='tg'?'Telegram':'WhatsApp')+(o.note?'. '+o.note:''),items:o.items.slice(0,20),total:o.total,page:location.pathname});if(ch!=='tg')say('Заказ '+no+' записан. Отправьте сообщение в WhatsApp, и мы ответим.')};
     // три пути по очереди: прямо в базу, через сервер консультанта, через библиотеку Firebase (что-то из этого может блокировать браузер клиента)
     // keepalive: запись уходит, даже если телефон сразу переключился в WhatsApp
     var why=[],go=function(u,b){var a=window.AbortController?new AbortController():null,tm=a&&setTimeout(function(){a.abort()},9000);
@@ -108,11 +123,38 @@
         return firebase.firestore().collection('siteorders').doc(id).set({at:firebase.firestore.FieldValue.serverTimestamp(),name:f.name.stringValue,phone:f.phone.stringValue,comment:f.comment.stringValue,items:o.items,total:o.total,st:'new'}).catch(function(x){throw x&&x.code||'ошибка'})})
       .then(mark,function(e){why.push(e);console.warn('waorder',why);if(!old)say('Заказ '+no+' не записался на сайте (код: '+why.join(', ')+'). Отправьте сообщение, менеджер примет заказ.')});
     return no}
+  function waText(t,no,who){t=/^Здравствуйте!\s*/.test(t)?t.replace(/^Здравствуйте!\s*/,'Здравствуйте! '+(no?'Заказ '+no+'. ':'')):(no?'Заказ '+no+'. ':'')+t;return who?t+'\nИмя: '+who.n+'\nТелефон: '+who.p:t}
+  function txtOf(w){try{return new URL(w.href,location.href).searchParams.get('text')||''}catch(e){return ''}}
+  function go2(ch,t){if(ch==='tg'&&window.BC_TG_SEND)return window.BC_TG_SEND(t);
+    var a=document.createElement('a');a.href=ch==='tg'?'https://t.me/+996707198806?text='+encodeURIComponent(t):'https://wa.me/996707198806?text='+encodeURIComponent(t);a.target='_blank';a.rel='noopener';a.style.display='none';document.body.appendChild(a);a.click();a.remove()}
+  // окошко «имя и телефон» перед WhatsApp / Telegram
+  var ask=null;
+  function askWho(w,ch){el();var M=ch==='tg'?'Telegram':'WhatsApp',t=txtOf(w),o=waItems(w),back=document.activeElement;if(ask)ask.remove();
+    ask=document.createElement('div');ask.id='bcAsk';ask.setAttribute('role','dialog');ask.setAttribute('aria-modal','true');ask.setAttribute('aria-labelledby','bcAskH');
+    var one=o.items.length===1?esc(o.items[0].n.length>80?o.items[0].n.slice(0,80).replace(/\s+\S*$/,'')+'…':o.items[0].n)+(o.items[0].q>1?' ×'+o.items[0].q:''):'Товаров в заказе: '+o.items.length;
+    ask.innerHTML='<form class="box" novalidate><button type="button" class="x" aria-label="Закрыть">×</button><h2 id="bcAskH">Заказ в '+M+'</h2><div class="sum"><b style="margin:0;gap:10px"><span>'+one+'</span><span style="white-space:nowrap">'+(o.total?money(o.total):'')+'</span></b></div>'+
+      '<label>Имя<input name="n" autocomplete="name" maxlength="80" placeholder="Как к вам обращаться"></label>'+
+      '<label>Телефон<input name="p" type="tel" inputmode="tel" autocomplete="tel" maxlength="30" placeholder="0555 123 456"></label>'+
+      '<p class="err" role="alert"></p><button class="btn btn-accent btn-a btn-lg" type="submit">Оформить и открыть '+M+'</button>'+
+      '<button type="button" class="skip">Просто написать в '+M+'</button></form>';
+    document.body.appendChild(ask);document.body.style.overflow='hidden';
+    var f=ask.querySelector('form'),er=ask.querySelector('.err');try{var s=JSON.parse(localStorage.getItem('bc_who')||'{}')||{};f.n.value=s.n||'';f.p.value=s.p||''}catch(e){}
+    var key=function(e){if(e.key==='Escape')end();else if(e.key==='Tab'){var F=ask.querySelectorAll('button,input'),a=F[0],z=F[F.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}};
+    var end=function(){document.removeEventListener('keydown',key);if(ask)ask.remove();ask=null;document.body.style.overflow='';try{back&&back.focus({preventScroll:true})}catch(e){}};
+    document.addEventListener('keydown',key);
+    ask.addEventListener('click',function(e){if(e.target===ask||e.target.closest('.x'))end();else if(e.target.closest('.skip')){end();go2(ch,t)}});
+    f.addEventListener('submit',function(e){e.preventDefault();var n=goodName(f.n.value),p=goodPhone(f.p.value);
+      if(!n){er.textContent=BADNAME;f.n.focus();return}if(!p){er.textContent=BADPH;f.p.focus();return}
+      var who={n:n,p:p},no='';try{localStorage.setItem('bc_who',JSON.stringify(who))}catch(x){}
+      try{no=waOrder(w,ch,who)}catch(x){console.warn('waorder',x)}end();go2(ch,waText(t,no,who))});
+    // на телефоне поле не выделяем: клавиатура закрыла бы кнопки
+    setTimeout(function(){if(ask)(window.matchMedia&&matchMedia('(hover:hover)').matches?(goodName(f.n.value)?f.p:f.n):ask.querySelector('.x')).focus()},30)}
   document.addEventListener('click',function(e){if(!e.isTrusted)return;var a=e.target.closest&&e.target.closest('a');if(!a)return;var tg=a.matches('[data-tg]'),w=tg?a.previousElementSibling:a;
     if(!w||!w.matches||!w.matches('a[href*="wa.me/996707198806"]'))return;
-    try{var no=waOrder(w,tg?'tg':'wa');if(!no)return;var was=w.getAttribute('href'),u=new URL(was,location.href),t=u.searchParams.get('text')||'';
-      t=/^Здравствуйте!\s*/.test(t)?t.replace(/^Здравствуйте!\s*/,'Здравствуйте! Заказ '+no+'. '):'Заказ '+no+'. '+t;
-      w.setAttribute('href',u.origin+u.pathname+'?text='+encodeURIComponent(t));setTimeout(function(){w.setAttribute('href',was)},0)}catch(x){console.warn('waorder',x)}},true);
+    try{if(!waItems(w))return;var who=whoNow(),ch=tg?'tg':'wa';
+      if(!who){askWho(w,ch);e.preventDefault();e.stopImmediatePropagation();return}
+      var no=waOrder(w,ch,who),was=w.getAttribute('href'),u=new URL(was,location.href);
+      w.setAttribute('href',u.origin+u.pathname+'?text='+encodeURIComponent(waText(u.searchParams.get('text')||'',no,who)));setTimeout(function(){w.setAttribute('href',was)},0)}catch(x){console.warn('waorder',x)}},true);
   function add(root){(root.querySelectorAll?root:document).querySelectorAll('a.btn[href*="wa.me/996707198806"]').forEach(function(w){
     if(w.closest('.buybar')||w.hasAttribute('data-ordx'))return;w.setAttribute('data-ordx','');var t=w.getAttribute('href')||'';var tx='';try{tx=new URL(t,location.href).searchParams.get('text')||''}catch(e){}var hasText=w.hasAttribute('data-order')||/\d\s*сом/.test(tx);
     var b=document.createElement('button');b.type='button';b.setAttribute('data-order-btn','');
