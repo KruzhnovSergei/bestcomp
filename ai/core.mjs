@@ -733,7 +733,10 @@ async function consult1(env, cat, messages, build) {
     // вместе с клавиатурой и мышью — общая сумма названа всегда (было 26.12: «в пределах 70 000» без самой суммы)
     if (o.build && o.items && o.items.length) { const tot = o.total || lookSum(o.build).sum, all = tot + o.items.reduce((s2, x) => s2 + x.p, 0), N = numsIn(t); if (!N.some(n => Math.abs(n - all) <= 100)) { t = `${t.trim()} Всё вместе — ${money(all)}.`; log.push('дописана сумма вместе с товарами'); } }
     return t === o.reply ? o : { ...o, reply: t }; };
-  const addOffer0 = res => { if (!newOffer || kyrgyz || !res || !res.build || res.build.gpu !== newOffer.from || noOffer(res.reply) !== res.reply) return res;
+  const addOffer0 = res0 => { let res = res0;
+    // цель по кадрам помещается в бюджет без монитора — фразу модели «нужна сборка за N / бюджет побольше» убираем
+    if (newOffer && newOffer.drop && !kyrgyz && res && res.build && res.build.gpu === newOffer.from) { const t0 = String(res.reply || ''), t1 = t0.split(/(?<=[.!?])\s+/).filter(q => !newOffer.drop.test(q)).join(' '); if (t1 !== t0) { res = { ...res, reply: t1 }; log.push('убрано: «для цели нужна сборка дороже»'); } }
+    if (!newOffer || kyrgyz || !res || !res.build || res.build.gpu !== newOffer.from || noOffer(res.reply) !== res.reply) return res;
     log.push('дописано: другой вариант видеокарты');
     // сначала — что карта в сборке б/у, потом про другую: иначе «б/у» читалось как про предложенную новую
     const g = cat.byK.get(res.build.gpu), u = g && (g.f.used || g.f.hid) && !tellsUsed(res.reply, g.f.chip) ? ` Видеокарта в этой сборке${g.f.chip ? ` (${g.f.chip})` : ''} — б/у.` : '';
@@ -764,7 +767,7 @@ async function consult1(env, cat, messages, build) {
     }
     if (!calls.length) { // просто ответ (например, уточняющий вопрос)
       const text = parts.map(p => p.text || '').join('').trim();
-      if (fallback) return { ...fallback, tokens, cached, log };
+      if (fallback) return { ...tidyItems(fallback), tokens, cached, log }; // как и в конце: дописки программы (вариант видеокарты, сумма с товарами) — и здесь
       // модель пишет «подобрал», но ничего не показала, или отделалась общей фразой без вопроса
       const claims = /(сейчас\s+(под|пере)[а-яё]+|пересоб(еру|ираю)|пришлю|собрал|подобрал|собрали|подобрали|заменил|поставил|вот (три|два|несколько)|варианты?:?\s*$)/i.test(text);
       const empty = !/\?/.test(text) && text.length < 90;
@@ -1081,7 +1084,12 @@ async function consult1(env, cat, messages, build) {
           if (goalMin) text += `\nБюджет клиент не назвал — это самая дешёвая сборка, где по оценке ${goalN} в среднем не меньше ${goal} fps (в тяжёлые моменты ниже). Скажи об этом и спроси, на какой бюджет он рассчитывает.`;
           // в бюджет цель по кадрам не помещается — называем точную сумму, с которой она достигается (было 26.12: 60 000 → 292 fps «немного не дотягивает», а про 67 420 ни слова)
           else if (goal && goalK && B0 && !args.gpu_key && !skipU.includes('gpu') && r.fps[goalK] < goal * 0.99) {
-            const z = reach(Math.ceil(B0 / 1000) * 1000 + 1000, Math.max(B0 * 1.6, B0 + 30000)), zg = z && cat.byK.get(z.build.gpu);
+            // монитор клиент не просил — он остался из сборки на странице; без него цель в бюджет помещается — так и говорим
+            // (было 28.12: «Для CS2 на 300 fps, бюджет 70 000» → 66 290 с монитором и «нужна сборка за 75 700», а без монитора 330 fps за 68 330)
+            const mon0 = monW === undefined && r.build.mon && cat.byK.get(r.build.mon), nm0 = mon0 && autoBuild(cat, { ...ao, monitor: 'none', budget: B0 }), ng0 = nm0 && nm0.ok && nm0.build.gpu && nm0.fps[goalK] >= goal && cat.byK.get(nm0.build.gpu);
+            if (ng0) { newOffer = { from: r.build.gpu, total: nm0.total, line: `Монитор из вашей сборки (${money(mon0.p)}) занимает часть бюджета: без него ${goalN} в среднем от ${goal} fps выходит уже в ${money(B0)} — сборка за ${money(nm0.total)} с ${ng0.f.chip || ng0.n.slice(0, 40)}${ng0.f.used || ng0.f.hid || ng0.f.oldGpu ? ' (б/у)' : ''}, там около ${nm0.fps[goalK]} fps.`, drop: /(нужн[аоы]?|потребуется|понадобится|надо)\s+(\S+\s+){0,2}(сборк|бюджет|доплат)|(бюджет|доплат)[а-яё]*\s+(\S+\s+){0,2}(побольше|больше|выше)/i };
+              text += `\nКлиент хочет ${goal} fps, а с монитором из его сборки в бюджет выходит около ${r.fps[goalK]}. Монитор клиент сам не просил. Скажи об этом: «${newOffer.line}» Не пиши, что для ${goal} fps нужен бюджет больше.`; log.push(`${goal} fps — без монитора ${money(nm0.total)}`); }
+            const z = !ng0 && reach(Math.ceil(B0 / 1000) * 1000 + 1000, Math.max(B0 * 1.6, B0 + 30000)), zg = z && cat.byK.get(z.build.gpu);
             if (z) { newOffer = { from: r.build.gpu, total: z.total, line: `Чтобы ${goalN} было в среднем от ${goal} fps, нужна сборка за ${money(z.total)}${periphKinds.length && !skipU.length ? ' (без клавиатуры и мыши)' : ''} — с ${zg.f.chip || zg.n.slice(0, 40)}${zg.f.used || zg.f.hid || zg.f.oldGpu ? ' (б/у)' : ''}, там около ${z.fps[goalK]} fps.` };
               text += `\nКлиент хочет ${goal} fps, а в его бюджет выходит около ${r.fps[goalK]}. Скажи об этом и назови точную сумму: «${newOffer.line}»`; log.push(`${goal} fps — от ${money(z.total)}`); }
           }
