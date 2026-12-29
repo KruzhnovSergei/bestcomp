@@ -102,6 +102,11 @@ const FASTSSD = /sn\s?8[0-9]{2,3}x?|sn7100|9[89]0\s?(pro|evo)|9100\s?pro|kc3000|
 const mbps = n => Math.max(0, ...[...String(n).matchAll(/(?<![\d.])(\d{1,2}[ ,]\d{3}|\d{4,5})(?=\s*(?:mb|мб|\/|,\s*\d))/gi)].map(m => +m[1].replace(/\D/g, '')).filter(v => v >= 1500 && v <= 15000));
 // Xeon узнаётся по номеру, в каталоге он бывает с русской «Е» (было 27.12: «Xeon E3-1230 v6» — «не нашлось», хотя «Xeon Е3-1230V6» есть)
 const XEON = t => { const m = String(t).toLowerCase().replace(/е/g, 'e').replace(/\s+/g, '').match(/xeone([357])-?(\d{4})(v\d)?/); return m ? m[1] + '-' + m[2] + (m[3] || '') : ''; };
+// жёсткий диск для ноутбука (2,5″, slim, Seagate ST…LM, WD …LP…) и для компьютера (3,5″) — замена того же вида, а если другого — говорим
+// (было 28.12: «Seagate ST500DM002, 500 ГБ» (3,5″ для ПК) → «500GB HDD Seagate 5400rpm slim for notebook» без слова об этом)
+export const nbHdd = t => /notebook|laptop|ноутбук|slim|(?<![\d.,])2[.,]5(?![\d])|(?<![a-z])st\d+lm\d|(?<![a-z])wd\d+lp[a-z]{2}/i.test(String(t));
+// встроенная графика процессора — не товар: в «не нашлось» её не пишем (было 28.12: «Встроенная графика: Intel UHD 630» — «не нашлось в каталоге»)
+export const igpuItem = it => (it.slot === 'gpu' || (!SLOT[it.slot] && it.slot !== 'laptop')) && !/ноутбук|laptop|notebook|моноблок|мини[\s-]?пк|mini[\s-]?pc|nuc|ssd|ram|ddr|ozu|озу|гб\s+ssd/i.test(it.name) && /встро[а-яё]*\s+(графи|видео)|integrated\s+graphics|(uhd|iris|hd)\s*(xe\s*)?graphics|(?<![a-z])(uhd|iris\s*xe)\s*\d{0,3}(?![a-z])|radeon\s+(vega\s+)?graphics|vega\s*\d+\s*graphics/i.test(it.name) && !/(rtx|gtx|gt|rx|arc)\s?[a-z]?\d{3,4}|p10\d-\d{3}/i.test(it.name);
 // что должно совпасть, чтобы товар подошёл как замена (fit) и чтобы считался таким же (eq)
 function compare(slot, q, x, text, qty) {
   const f = x.f, sb = !brandOf(text) || !brandOf(x.n) || brandOf(text) === brandOf(x.n), varOk = (VAR[slot] || []).every(re => re.test(text) === re.test(x.n));
@@ -138,7 +143,7 @@ export function findPart(cat, it, ctx = {}) {
   const extra = x => slot === 'mon' && !(q && q.res) && (GMON.test(txt) || ctx.gpu >= 7) ? (GMON.test(txt) && !(q && q.hz) ? Math.min(hzOf(x), 240) / 240 * 0.3 : 0) + (ctx.gpu >= 7 && hi(x) ? 0.6 : 0) - x.p / 1e6 : slot === 'ssd' && FASTSSD.test(txt) ? (/^NVMe/.test(x.f.type || '') ? 0.2 : 0) + Math.min(mbps(x.n), 7000) / 7000 * 0.5 - x.p / 2e5 : slot === 'cooler' && q && q.aio && new RegExp(`(?<!\\d)${radOf(q, txt) || 'x'}(?!\\d)`).test(x.n) ? 0.2 : 0;
   const kp = slot === 'ram' ? KIT(txt) : null;
   // замена того же цвета — выше (было 28.12: корпус Nine-Tailed Fox T6 Black → T13 White, хотя чёрный T10 есть)
-  const pts = r => (r.clash ? -0.5 : 0) + (kp && r.x.f.gb === kp.per && (r.x.f.sticks || 1) === 1 ? 0.6 : 0) + (slot === 'gpu' ? (r.chip ? 100 : 50 - 20 * Math.abs((q.tier || 0) - (r.x.f.tier || 0))) - r.x.p / 1e5 : slot === 'cpu' ? -Math.abs((q.md && +q.md.num || 0) - (r.x.f.md && +r.x.f.md.num || 0)) / 1000 - r.x.p / 1e7 : r.sim + extra(r.x) + (br && brandOf(r.x.n) === br ? 0.3 : 0) + (q && q.cert && q.cert === r.x.f.cert ? 0.15 : 0) + (slot === 'mon' && q && q.hz >= 120 ? -Math.abs(Math.min(hzOf(r.x), q.hz * 2) - q.hz) / q.hz * 0.5 : 0));
+  const pts = r => (r.clash ? -0.5 : 0) + (slot === 'hdd' && q && q.type === 'HDD' && nbHdd(r.x.n) !== nbHdd(txt) ? -0.5 : 0) + (kp && r.x.f.gb === kp.per && (r.x.f.sticks || 1) === 1 ? 0.6 : 0) + (slot === 'gpu' ? (r.chip ? 100 : 50 - 20 * Math.abs((q.tier || 0) - (r.x.f.tier || 0))) - r.x.p / 1e5 : slot === 'cpu' ? -Math.abs((q.md && +q.md.num || 0) - (r.x.f.md && +r.x.f.md.num || 0)) / 1000 - r.x.p / 1e7 : r.sim + extra(r.x) + (br && brandOf(r.x.n) === br ? 0.3 : 0) + (q && q.cert && q.cert === r.x.f.cert ? 0.15 : 0) + (slot === 'mon' && q && q.hz >= 120 ? -Math.abs(Math.min(hzOf(r.x), q.hz * 2) - q.hz) / q.hz * 0.5 : 0));
   const alts = (hard ? q : (q && (model || slot === 'mb')) || R.some(r => r.model)) ? R.filter(r => r.fit && r !== one).sort((a, b) => pts(b) - pts(a)).slice(0, 24) : [];
   return { same: one && one.x, alts: alts.map(r => r.x), model: model || slot === 'cpu' || slot === 'gpu' };
 }
@@ -150,9 +155,10 @@ const ramQty = (it, x) => { const kp = KIT(it.name); if (kp && x.f.gb === kp.per
 export function matchPhoto(cat, seen, cur) {
   // «10 системных блоков»: количество в строках делим на число компьютеров
   const qs = seen.items.filter(i => ['cpu', 'mb', 'psu', 'case'].includes(i.slot)).map(i => i.qty), kits = seen.kits > 1 ? seen.kits : qs.length > 1 && qs[0] > 1 && qs.every(q => q === qs[0]) ? qs[0] : 1;
-  const b = {}, rows = [], extra = [], taken = new Set(), g0 = seen.items.find(i => i.slot === 'gpu'), ctx = { gpu: g0 ? (C.parse({ n: RU('gpu', g0.name), cat: SLOT.gpu.cat }) || {}).tier || 0 : 0 };
+  const b = {}, rows = [], extra = [], igpu = [], taken = new Set(), g0 = seen.items.find(i => i.slot === 'gpu'), ctx = { gpu: g0 ? (C.parse({ n: RU('gpu', g0.name), cat: SLOT.gpu.cat }) || {}).tier || 0 : 0 };
   for (const it0 of seen.items) {
     const it = { ...it0 }; if (SLOT[it.slot] && kits > 1 && it.qty % kits === 0) it.qty /= kits; if (it.slot === 'ssd' && taken.has('ssd')) it.slot = 'hdd';
+    if (igpuItem(it)) { igpu.push(it); continue; }
     if (!SLOT[it.slot]) { extra.push(it); continue; }
     if (taken.has(it.slot)) { rows.push({ it, state: 'dup' }); continue; }
     const r = findPart(cat, it, ctx); taken.add(it.slot);
@@ -174,7 +180,7 @@ export function matchPhoto(cat, seen, cur) {
     const pool = it.slot === 'laptop' ? (cat.nb && cat.nb.items || []) : (cat.ex && cat.ex.items || []), tops = pool.length ? rankModel(pool, it.name).slice(0, 3) : [], top = tops[0];
     if (top && !top.clash && top.sim >= 0.5) { for (const t of it.slot === 'laptop' && seen.items.length === 1 ? tops.filter(t => !t.clash && t.sim >= Math.max(0.5, top.sim - 0.15)) : [top]) if (!cards.some(c => c.x === t.x)) cards.push({ it, x: t.x }); } else miss.push({ ...it, vague: !brandOf(it.name) && ![...toks(it.name)].some(namesModel) && !/[a-z][a-z-]{0,5}\d{2,}(?!\s*(gb|hz|w|mm|см|мм))/i.test(it.name) });
   }
-  return { rows, build: n ? build : null, total: n ? v.total : 0, errs: v.errs, warns: v.warns, cards, miss, kits, merged: Object.keys(base).length > 0 };
+  return { rows, build: n ? build : null, total: n ? v.total : 0, errs: v.errs, warns: v.warns, cards, miss, kits, igpu, merged: Object.keys(base).length > 0 };
 }
 const cut = (s, n) => { s = String(s).replace(/\s+/g, ' ').trim(); if (s.length <= n) return s; const c = s.slice(0, n), i = Math.max(c.lastIndexOf(' '), c.lastIndexOf(',')); return c.slice(0, i > n * 0.6 ? i : n).replace(/[\s,;(]+$/, '') + '…'; };
 const plur = (n, a, b, c) => n % 10 === 1 && n % 100 !== 11 ? a : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? b : c;
@@ -185,8 +191,18 @@ export function photoReply(cat, seen, m, doc) {
   L.push(`${On} ${cnt} ${plur(cnt, 'позиция', 'позиции', 'позиций')}.` + (m.build ? (m.merged ? ` Добавлено в вашу сборку, вся сборка — ${money(m.total)}.` : ` Сборка из нашего каталога — ${money(m.total)}${m.kits > 1 ? ` за один компьютер, за ${m.kits} шт. — ${money(m.total * m.kits)}` : ''}.`) : ''));
   if (S.length) L.push(`Есть такие же (${S.length}): ${S.map(r => r.it.slot === 'ssd' ? 'SSD' : NAME[r.it.slot].toLowerCase()).join(', ')}.`);
   const pr = r => { const q = r.it.slot === 'ram' && m.build && m.build.ram_qty > 1 ? m.build.ram_qty : 1; return (q > 1 ? q + ' × ' : '') + money(r.x.p); };
-  if (A.length) L.push('Точно таких нет, поставлена ближайшая замена:\n' + A.map(r => `• ${NAME[r.it.slot]}: ${on} ${cut(r.it.name, 60)} → у нас ${cut(r.x.n, 70)}, ${pr(r)}`).join('\n'));
-  if (P.length) L.push('Точная модель не указана, подобрано по характеристикам:\n' + P.map(r => `• ${NAME[r.it.slot]}: ${cut(r.x.n, 70)}, ${pr(r)}`).join('\n'));
+  // диск другого вида, чем в списке, — говорим прямо (было 28.12: SATA-диск IND-S325S → M.2 NVMe, HDD для ПК → для ноутбука, без слова)
+  const mb0 = m.build && m.build.mb && cat.byK.get(m.build.mb), dn = r => { const t = r.it.name, x = r.x, ty = String(x.f.type || '');
+    if (r.it.slot === 'hdd' && ty === 'HDD') { const a = nbHdd(t), b = nbHdd(x.n); return a === b ? '' : b ? ' — это диск 2,5″ для ноутбука' : ' — это диск 3,5″ для компьютера, в ноутбук не встанет'; }
+    if (!/^(ssd|hdd)$/.test(r.it.slot) || ty === 'HDD') return '';
+    const sata = /sata|2[.,]5/i.test(t) && !/m\.?2|nvme|pcie/i.test(t), nv = /nvme|m\.?2|pcie/i.test(t);
+    if (/^NVMe/.test(ty) && (sata || (!nv && !(mb0 && mb0.f.m2 === 'yes')))) return sata ? ' — это M.2 NVMe, а не SATA: нужен разъём M.2 на плате' : ' — это M.2 NVMe: нужен разъём M.2 на плате';
+    if (!/NVMe|M\.2/.test(ty) && nv && !/sata/i.test(t)) return ' — это SATA 2,5″, медленнее NVMe';
+    return ''; };
+  if (A.length) L.push('Точно таких нет, поставлена ближайшая замена:\n' + A.map(r => `• ${NAME[r.it.slot]}: ${on} ${cut(r.it.name, 60)} → у нас ${cut(r.x.n, 70)}, ${pr(r)}${dn(r)}`).join('\n'));
+  if (P.length) L.push('Точная модель не указана, подобрано по характеристикам:\n' + P.map(r => `• ${NAME[r.it.slot]}: ${cut(r.x.n, 70)}, ${pr(r)}${dn(r)}`).join('\n'));
+  if (m.igpu && m.igpu.length) { const c0 = m.build && m.build.cpu && cat.byK.get(m.build.cpu), g0 = m.build && m.build.gpu;
+    L.push(c0 && c0.f.igpu === false && !g0 ? `${cut(m.igpu[0].name, 50)} — это графика внутри процессора, а у ${cut(c0.n.replace(/^((cpu|процессор)\s+)?((lga\s?\d+|am\d)[\s,]+)?/i, ''), 45)} её нет: нужна видеокарта.` : `${cut(m.igpu[0].name, 50)} — это графика внутри процессора, отдельно её покупать не нужно.`); }
   if (m.cards.length) L.push(`${m.rows.length ? 'Ещё из списка есть' : 'Есть в каталоге'}:\n${m.cards.slice(0, 8).map(c => `• ${cut(c.x.n, 60)} — ${money(c.x.p)}${c.it.qty > 1 ? ` × ${c.it.qty} шт. = ${money(c.x.p * c.it.qty)}` : ''}`).join('\n')}${m.cards.some(c => c.it.slot === 'laptop') ? ' Сверьте память и диск: они могут отличаться от фото.' : ''}`);
   const no = N.map(r => r.it).concat(m.miss.filter(i => !i.vague), m.cards.slice(8).filter(c => c.it.slot !== 'laptop').map(c => c.it)); if (no.length) L.push(`Не нашлось в каталоге: ${no.slice(0, 6).map(i => cut(i.name, 50)).join('; ')}. Уточните в WhatsApp +996 707 198 806.`);
   { const g = G.map(r => r.it).concat(m.miss.filter(i => i.vague)); if (g.length) L.push(`Модель не указана, напишите, какие нужны: ${g.slice(0, 8).map(i => cut(i.name, 45)).join('; ')}.`); }
