@@ -134,7 +134,8 @@ export function findPart(cat, it, ctx = {}) {
   const slot = it.slot, list = cat.bySlot[slot] || [], used = /б\s?\/\s?у|used/i.test(it.name);
   // нейросеть списывает «16GB DDR5» без слов «память» — разбираем название как товар этой категории
   const txt = RU(slot, it.name);
-  let q = C.parse({ n: txt, cat: SLOT[slot].cat }); if (q && q.slot !== (slot === 'ssd' || slot === 'hdd' ? 'disk' : slot)) q = null; if (!q && slot === 'cpu' && XEON(txt)) q = { slot: 'cpu', md: null }; // Xeon без сокета в названии
+  // корпус или кулер без форм-фактора в строке («DEEPCOOL MATREXX 30 SI или эквивалент. Тип корпуса: Mini Tower») — ищем по названию (было 29.12: «не нашлось», хотя он есть)
+  let q = C.parse({ n: txt, cat: SLOT[slot].cat }); if (!q && (slot === 'case' || slot === 'cooler') && brandOf(txt)) { const t0 = rank(list, txt)[0]; if (t0 && t0.sim >= 0.2 && brandOf(t0.x.n) === brandOf(txt)) q = { slot }; } // другой производитель («Zalman Z1») — не подменяем случайным корпусом if (q && q.slot !== (slot === 'ssd' || slot === 'hdd' ? 'disk' : slot)) q = null; if (!q && slot === 'cpu' && XEON(txt)) q = { slot: 'cpu', md: null }; // Xeon без сокета в названии
   const R = rank(list, txt).filter(r => used || !r.x.f.used).map(r => ({ ...r, ...compare(slot, q, r.x, txt, it.qty) }));
   const br = brandOf(txt), need = EQ_SIM[slot] != null ? EQ_SIM[slot] : 0.6;
   const eq = R.filter(r => r.eq && !r.clash && r.sim >= need && (['cpu', 'gpu', 'ram'].includes(slot) || r.model || (r.sim >= 0.75 && !!br)) && (!br || !brandOf(r.x.n) || brandOf(r.x.n) === br) && sameVer(txt, r.x.n)), one = eq[0] || null;
@@ -149,7 +150,11 @@ export function findPart(cat, it, ctx = {}) {
   return { same: one && one.x, alts: alts.map(r => r.x), model: model || slot === 'cpu' || slot === 'gpu' };
 }
 // «16 ГБ (2×8)» — две планки по 8 ГБ: ставим две такие, а не одну на 16 (было 27.12: 2×8 HIKSEMI → одна планка 16 ГБ, одноканальный режим)
-const KIT = t => { const m = String(t).match(/(?<![\d.])([2-4])\s*[x×х*]\s*(4|8|16|24|32|48|64)(?![\d.])/i); return m ? { n: +m[1], per: +m[2] } : null; };
+// «16 ГБ (8+8)», «Объём одного модуля 8 GB, Количество модулей 2» (техзадания) — тоже две планки (было 29.12: ТЗ 8+8 → одна планка 8 ГБ)
+const KIT = t => { const s = String(t), m = s.match(/(?<![\d.])([2-4])\s*[x×х*]\s*(4|8|16|24|32|48|64)(?![\d.])/i); if (m) return { n: +m[1], per: +m[2] };
+  const p = s.match(/(?<![\d.+])(4|8|16|32|64)\s*(?:гб|gb)?((?:\s*\+\s*\1\s*(?:гб|gb)?){1,3})(?![\d.+])/i); if (p) return { n: 1 + (p[2].match(/\+/g) || []).length, per: +p[1] };
+  const per = s.match(/объ[её]м\s+(?:одного\s+)?модул[а-яё]*\s*:?\s*(4|8|16|32|64)\s*(?:гб|gb)/i), cnt = s.match(/количеств[а-яё]*\s+модул[а-яё]*\s*:?\s*([1-4])(?!\d)/i);
+  return per && cnt && +cnt[1] > 1 ? { n: +cnt[1], per: +per[1] } : null; };
 const ramQty = (it, x) => { const kp = KIT(it.name); if (kp && x.f.gb === kp.per && (x.f.sticks || 1) === 1) return Math.min(4, kp.n * it.qty); const m = C.parse({ n: RU('ram', it.name), cat: SLOT.ram.cat }), want = m && m.gb ? m.gb * it.qty : 0; return Math.max(1, Math.min(4, want && x.f.gb ? Math.round(want / x.f.gb) : it.qty)); };
 
 // список с фото → сборка из каталога. cur — сборка, которая уже стоит у клиента (одна-две детали с фото добавляются к ней)
