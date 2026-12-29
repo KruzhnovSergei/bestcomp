@@ -112,7 +112,12 @@ export function autoBuild(cat, o) {
       mon = (hz ? cheapest(S('mon'), x => is4(x) && hz4(x) >= hz) : null) || (o.profile === 'esports' || (+o.budget || 0) >= 200000 ? cheapest(S('mon'), x => is4(x) && hz4(x) >= 144) : null) || cheapest(S('mon'), is4)
         || cheapest(S('mon'), x => x.f.inch >= inch - 0.5 && qhdOf(x) && hzOf(x) >= 120); }
   }
-  const left = B - (mon ? mon.p : 0);
+  // жёсткий диск, который назвал клиент (hdd_gb), — как монитор: его цена заранее вычитается из бюджета; диск для ПК (3,5″), а не для ноутбука
+  // (было 29.12: список «… Жёсткий диск (HDD) 1 ТБ, SATA III, 7200 об/мин …» → в сборке диска нет)
+  const hddGb = +o.hdd_gb || 0, nbH = x => /notebook|laptop|ноутбук|slim|(?<![\d.,])2[.,]5(?![\d])/i.test(x.n);
+  const hdd = hddGb ? cheapest(S('hdd'), x => x.f.type === 'HDD' && x.f.gb >= hddGb * 0.9 && x.f.gb <= hddGb * 2.2 && !nbH(x)) || cheapest(S('hdd'), x => x.f.type === 'HDD' && x.f.gb >= hddGb * 0.9) : null;
+  const extraP = (mon ? mon.p : 0) + (hdd ? hdd.p : 0);
+  const left = B - extraP;
 
   // память: сколько ГБ и самый дешёвый способ набрать их двумя планками (для каждого типа DDR)
   const ramGb = +o.ram_gb || (o.profile === 'work' || (o.profile === 'render3d' && left >= 100000) ? 32 : left > 180000 ? 32 : o.profile === 'office' && left < 25000 ? 8 : 16); // 3D от 100 000 — 32 ГБ (сцены и текстуры); самый дешёвый офисный — 8 ГБ, чтобы «минимум» совпадал с тем, что реально можно собрать
@@ -232,7 +237,7 @@ export function autoBuild(cat, o) {
   }
   // перебор сравнивает варианты по очереди и иногда проходит мимо сборки, которая и сильнее, и дешевле, — берём её
   if (B && best) for (const f of all) { const x = f(); if ((x.score > best.score && x.total <= best.total) || (x.score === best.score && x.total < best.total)) best = x; }
-  if (!best) return { ok: false, min: isFinite(cheapestTotal) ? cheapestTotal + (mon ? mon.p : 0) : 0 };
+  if (!best) return { ok: false, min: isFinite(cheapestTotal) ? cheapestTotal + extraP : 0 };
   // киберспорт: заметная часть бюджета осталась — среди сборок почти того же уровня в CS2 берём ту, что сильнее в остальных играх,
   // а при близкой силе — с новой видеокартой (было 25.12: CS2 за 200 000 → 161 980 с б/у RTX 3080 при новых RTX 5070 в каталоге)
   if (cands.length && left - best.total > Math.max(5000, left * 0.06)) {
@@ -287,8 +292,9 @@ export function autoBuild(cat, o) {
   }
   const build = {}; for (const [id, x] of Object.entries(best.parts)) if (x && !/^own_/.test(x.k)) build[id] = x.k;
   if (mon) build.mon = mon.k;
+  if (hdd) build.hdd = hdd.k;
   if (best.cset.fan) { build.fan = best.cset.fan.k; build.fan_qty = best.cset.q; }
   if (best.cset.ctl) build.ctl = best.cset.ctl.k;
   if (best.parts.ram) build.ram_qty = best.ramQ;
-  return { ok: true, build, total: best.total + (mon ? mon.p : 0), profile: prof.name, res: hiRes ? o.res : 'fhd', fps: { esports: best.fpsE, aaa: best.fpsA } };
+  return { ok: true, build, total: best.total + extraP, profile: prof.name, res: hiRes ? o.res : 'fhd', fps: { esports: best.fpsE, aaa: best.fpsA } };
 }

@@ -591,6 +591,17 @@ export function userWishes(messages) {
   }
   return out;
 }
+// жёсткий диск, который назвал клиент: «HDD 1 ТБ», «жёсткий диск на 2тб» → объём в ГБ (без объёма — 1 ТБ); «без HDD», «HDD не нужен», «HDD свой» → 0
+export function hddWish(texts) { let gb = 0;
+  for (const t0 of texts) { const t = String(t0).replace(/\n\([^)]*\)$/, '');
+    const ask = /\?/.test(t) && !/(добав|постав|нуж|над[оа]|хочу|включ)/i.test(t); // «игры на HDD тормозят?» — вопрос, а не просьба; «а без HDD?» — отказ
+    for (const m of t.matchAll(/(?<![a-zа-яё])(hdd|жёстк[а-яё]*\s+диск[а-яё]*|жестк[а-яё]*\s+диск[а-яё]*|винчестер[а-яё]*|хард[а-яё]*(?:\s+диск[а-яё]*)?)(?![a-zа-яё])/gi)) {
+      const before = t.slice(Math.max(0, m.index - 25), m.index), after = t.slice(m.index + m[0].length, m.index + m[0].length + 45);
+      if (/(без|кроме|не\s+(нуж|над))[^,.;]{0,12}$/i.test(before) || /^[^,.;\d]{0,15}(не\s*(нуж|над)|есть|сво[йяе]|убер|убра)/i.test(after)) { gb = 0; continue; }
+      if (ask) continue;
+      const v = after.match(/^[^,.;]{0,25}?(\d+(?:[.,]\d+)?)\s*(тб|tb|гб|gb)(?![a-zа-яё])/i) || before.match(/(\d+(?:[.,]\d+)?)\s*(тб|tb|гб|gb)\s*$/i);
+      const n = v ? parseFloat(v[1].replace(',', '.')) * (/[тt]/i.test(v[2]) ? 1000 : 1) : 1000; if (n >= 250 && n <= 24000) gb = n; } }
+  return gb; }
 // мощность блока питания и частота памяти, которые назвал клиент (было: просил 650 Вт и 6000 МГц — получил 550 Вт и 4800 «точно под ваши требования»)
 export function specWish(userMsgs) {
   let psu = 0, mhz = 0;
@@ -625,6 +636,7 @@ async function consult1(env, cat, messages, build) {
   const ownGpu = skipU.includes('gpu') ? (() => { for (const t of userMsgs.slice().reverse()) { const m = t.replace(/\btrx(?=\s?\d)/gi, 'rtx').match(/(rtx|gtx|rx)\s?\d{3,4}(\s?(ti|super|xtx|xt|gre))*(\s?\d{1,2}\s?(gb|гб))?/i); if (!m) continue; const f = C.parse({ cat: 'Видеокарты', n: m[0].replace(/гб/i, 'GB') }); if (f && f.tier) return { n: m[0].toUpperCase(), w: f.w, tier: f.tier }; } return null; })() : null;
   // «а с новым процессором?», «какой нафиг зеон» — до конца разговора старые платформы не предлагаем
   const modernU = userMsgs.some(t => /(нов[а-яё]*|свеж[а-яё]*|современн[а-яё]*|поновее|посвежее)\s+(\S+\s+)?(проц|цпу|cpu|камень|камн|платформ)|(проц[а-яё]*|платформ[а-яё]*)\s+(\S+\s+){0,2}(поновее|посвежее|нов(ый|ее|ого|ым|ую)|современн|свеж)|(без|не\s+надо|не\s+хочу|нафиг|зачем|какой|убер[а-яё]*|замен[а-яё]*)\s+(\S+\s+){0,2}(зеон|ксеон|xeon)/i.test(t) && !/или\s+б\s?\/?\s?у|проц[а-яё]*\s+нов(ый|ые|ая)\s*\?/i.test(t)); // «процессор новый или б/у?» — вопрос о состоянии
+  const hddW = hddWish(userMsgs);
   const lastU0 = userMsgs[userMsgs.length - 1] || '', QUAL = /(нормальн|хорош|получше|лучше|качествен|здрав|надёжн|надежн|брендов|топов|норм(?![а-яё]))/i,
     // «получше» относится к той детали, рядом с которой стоит: «корпус с хорошей вентиляцией» — не про БП и память
     // (было 29.12: список «… Блок питания 650 Вт … кулер … Корпус ATX, с хорошей вентиляцией» → память за 48 300 и БП 850 Вт вместо 650)
@@ -936,7 +948,10 @@ async function consult1(env, cat, messages, build) {
         let r = null;
         // «сделай нормальный БП, кулер, оперативку» — программа сама берёт детали получше (модель иногда отвечала, что и так всё хорошо)
         if (qualU.length) { ao.quality = qualU; log.push('получше: ' + qualU.join(', ')); }
+        if (hddW && !skipU.includes('hdd')) { ao.hdd_gb = hddW; log.push(`жёсткий диск ${hddW >= 1000 ? hddW / 1000 + ' ТБ' : hddW + ' ГБ'} (просил клиент)`); }
         for (const s of [{ psu_w: spec.psu, ram_mhz: spec.mhz }, { psu_w: spec.psu }, { ram_mhz: spec.mhz }, {}, { quality: [] }]) { r = autoBuild(cat, { ...ao, ...s }); if (r.ok) { Object.assign(ao, s); break; } }
+        // с жёстким диском в бюджет не помещается — сборка без него, а клиенту говорим об этом
+        let hddCut = false; if (!r.ok && ao.hdd_gb) { const r2 = autoBuild(cat, { ...ao, hdd_gb: 0 }); if (r2.ok) { r = r2; hddCut = true; log.push('с жёстким диском не помещается — без него'); } }
         // свои процессор и плата: 32 ГБ и большой SSD не помещаются — уступаем в объёме, а не выходим за бюджет
         if (!r.ok && ownOk && +ao.budget > 0) for (const s of [{ ram_gb: 16 }, { ram_gb: 16, ssd_gb: 512 }, { ram_gb: 16, ssd_gb: 256 }]) { const r2 = autoBuild(cat, { ...ao, ...s }); if (r2.ok) { r = r2; Object.assign(ao, s); log.push(`чтобы уложиться: память 16 ГБ${s.ssd_gb ? `, SSD ${s.ssd_gb} ГБ` : ''}`); break; } }
         // монитор 144 Гц мог попросить не клиент, а модель — тогда впритык к бюджету тоже берём попроще (было 27.12: комплект за 25 000 и 30 000 → «минимум 28 970» вместо 28 080)
@@ -1016,6 +1031,8 @@ async function consult1(env, cat, messages, build) {
           const v = validate(cat, { ...r.build, budget: 0 }, { allowUsed: true }); auto = { r, v };
           text = `Лучший вариант (${r.profile}) за ${money(r.total)}:\n` + buildLines(v.b) + `\nОриентировочно (${RESL[r.res] || 'FHD'}): CS2/Valorant в среднем ~${r.fps.esports} fps на низких-средних (в тяжёлые моменты ниже), тяжёлые игры ~${r.fps.aaa} fps на высоких. Это грубая оценка ±20%.\nЧтобы показать клиенту, вызови propose_build с этими ключами (ram_qty: ${r.build.ram_qty}${r.build.fan ? ', fan_qty: ' + r.build.fan_qty : ''}); можешь заменить отдельные детали по пожеланиям клиента.`;
           text += relaxed;
+          if (r.build.hdd) { const h = cat.byK.get(r.build.hdd); if (h) text += `\nЖёсткий диск ${h.n.slice(0, 50)} (${money(h.p)}) клиент просил сам — он в сборке и в сумме, скажи об этом одной фразой.`; }
+          else if (ao.hdd_gb) { const g = ao.hdd_gb >= 1000 ? ao.hdd_gb / 1000 + ' ТБ' : ao.hdd_gb + ' ГБ'; text += hddCut ? `\nЖёсткий диск на ${g} клиент просил, но с ним сборка в бюджет не помещается — его здесь нет. Скажи об этом одной фразой.` : `\nЖёсткого диска на ${g} в каталоге сейчас нет — в сборке его нет. Скажи об этом клиенту одной фразой и предложи уточнить в WhatsApp.`; if (!hddCut) log.push('жёсткого диска нет в каталоге'); }
           // GTA V, Minecraft, EA FC намного легче «тяжёлых игр» — их оценку на них не переносим (было 26.12: RTX 2060 — «в GTA V примерно 55 fps»)
           { const g = gameOf(userMsgs); lightNote = g && /^(GTA V|Minecraft|Roblox|EA FC|Мира танков)$/.test(g.n) && r.build.gpu ? { fps: r.fps.aaa, gpu: r.build.gpu, weak: r.fps.aaa < 30, line: r.fps.aaa < 30 ? `Видеокарта здесь слабая: ${({ 'Мира танков': '«Мир танков»' })[g.n] || g.n} легче тяжёлых новых игр, но рассчитывайте на низкие настройки.` : `Оценка около ${r.fps.aaa} fps — для тяжёлых новых игр; ${({ 'Мира танков': '«Мир танков»' })[g.n] || g.n} заметно легче, кадров в ${/Minecraft|Roblox|танков/.test(g.n) ? 'нём' : 'ней'} будет больше.` } : null;
             if (lightNote) text += `\nЭта игра намного легче тяжёлых: число ${r.fps.aaa} fps на неё не переноси${lightNote.weak ? ' и не называй; не обещай, что кадров будет много' : ''}. Скажи так: «${lightNote.line}»`; }
@@ -1127,6 +1144,7 @@ async function consult1(env, cat, messages, build) {
         for (const id of skipU) { if (args[id]) log.push('убрано (у клиента своё): ' + id); delete args[id]; if (id === 'case') { delete args.fan; delete args.fan_qty; delete args.ctl; } if (id === 'ram') delete args.ram_qty; }
         if (base && !(args.cpu && args.mb)) { const filled = []; for (const id of SLOT_IDS) if (args[id] === undefined && base[id] && !skipU.includes(id) && !(skipU.includes('case') && /^(fan|ctl)$/.test(id)) && (id !== 'mon' || wantMon)) { args[id] = base[id]; filled.push(id); } if (!args.ram_qty && base.ram_qty && args.ram === base.ram) args.ram_qty = base.ram_qty; if (!args.fan_qty && base.fan_qty && args.fan === base.fan) args.fan_qty = base.fan_qty; if (filled.length) log.push('дополнено из текущей сборки: ' + filled.join(', ')); }
         if (wantMon && !args.mon && base && base.mon) { args.mon = base.mon; log.push('монитор оставлен'); }
+        if (hddW && !args.hdd) { const hb = (auto && auto.r && auto.r.build && auto.r.build.hdd) || (base && base.hdd); if (hb) { args.hdd = hb; log.push('жёсткий диск оставлен'); } }
         if (+args.budget > 0) turnBudget = +args.budget; else if (turnBudget) { args.budget = turnBudget; log.push(`бюджет ${money(turnBudget)} оставлен`); }
         // вентиляторы корпуса, которые подобрала программа, модель иногда забывает передать — возвращаем
         { const src = [auto && auto.r.build, build].find(z => z && z.fan && z.case === args.case); if (!args.fan && src) { args.fan = src.fan; args.fan_qty = src.fan_qty; if (!args.ctl && src.ctl) args.ctl = src.ctl; } else if (args.fan && src && src.fan === args.fan && !args.fan_qty) args.fan_qty = src.fan_qty; }
