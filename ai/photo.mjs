@@ -61,7 +61,7 @@ const CYR = { а: 'a', в: 'b', с: 'c', е: 'e', н: 'h', к: 'k', м: 'm', о:
 export function toks(n) {
   const w = String(n).toLowerCase().replace(/[а-яё]*\d[a-zа-яё\d]*/g, s => s.replace(/[авсенкмортху]/g, c => CYR[c])).replace(/[®™©]/g, ' ').split(/[^a-zа-яё0-9]+/i).filter(Boolean), out = new Set();
   let skip = -1;
-  w.forEach((t, i) => { const nx = w[i + 1]; if (nx && ((/^[a-z]{1,4}$/.test(t) && !/^(gb|tb|lga|ddr|usb|atx|rtx|gtx|rx|am|pc|no|to|x|cl|tdp|plus|gold|rgb|argb|type|gen|ver|pro|max|fan|up|of|dp|bit|cpu|ram|ssd|hdd|nvme|sata|pcie)$/.test(t) && /^\d/.test(nx) && !(SPEC.test(nx) && /[a-z]/.test(nx))) || (/^\d{3,5}$/.test(t) && /^[a-z]{1,3}$/.test(nx) && !SPEC.test(t + nx) && !/^(to|no|pc|in)$/.test(nx)) || (/^[a-z]{1,2}\d{3}[a-z]?$/.test(t) && /^[a-z]$/.test(nx)))) { out.add(t + nx); skip = i + 1; } else if (t.length > 1 && i !== skip) out.add(t); });
+  w.forEach((t, i) => { const nx = w[i + 1]; if (nx && ((/^[a-z]{1,4}$/.test(t) && !/^(in|out|gb|tb|lga|ddr|usb|atx|rtx|gtx|rx|am|pc|no|to|x|cl|tdp|plus|gold|rgb|argb|type|gen|ver|pro|max|fan|up|of|dp|bit|cpu|ram|ssd|hdd|nvme|sata|pcie)$/.test(t) && /^\d/.test(nx) && !(SPEC.test(nx) && /[a-z]/.test(nx))) || (/^\d{3,5}$/.test(t) && /^[a-z]{1,3}$/.test(nx) && !SPEC.test(t + nx) && !/^(to|no|pc|in)$/.test(nx)) || (/^[a-z]{1,2}\d{3}[a-z]?$/.test(t) && /^[a-z]$/.test(nx)))) { out.add(t + nx); skip = i + 1; } else if (t.length > 1 && i !== skip) out.add(t); });
   return out;
 }
 const SPEC = /^(\d+([x]\d+)*(gb|tb|mb|mm|w|mhz|ghz|hz|v|a|pin|rpm|bit|mbps|hp|in|ms)?|\d+x\w*|ddr\d\w*|gddr\w+|usb\w*|lga\w*|am\d|pcie\w*|sata\w*|atx\w*|\d+(cores?|threads?|fans?)|m2|nvme\w*|80plus|rtx\w*|gtx\w*|rx\d\w*|ryzen\w*|core\w*|ultra\w*|[abhxzqw]\d{3}[a-z]?|fhd|qhd|uhd|hdmi\w*|\d?dp\w*)$/;
