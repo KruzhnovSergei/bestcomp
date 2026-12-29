@@ -90,7 +90,8 @@ function rankModel(list, text) {
 const near = (a, b, d) => !a || !b || Math.abs(a - b) / Math.max(a, b) <= d;
 const same = (a, b) => !a || !b || a === b;
 const BRANDS = /(gigabyte|asus|msi|palit|zotac|colorful|inno3d|pny|asrock|sapphire|powercolor|xfx|galax|gainward|maxsun|kingston|samsung|lexar|adata|patriot|corsair|crucial|hynix|g\.?skill|netac|apacer|team|deepcool|aerocool|thermalright|id-cooling|cougar|zalman|be quiet|chieftec|seasonic|intel|amd)/i;
-const brandOf = t => (String(t).toLowerCase().match(BRANDS) || [''])[0];
+// «Intel LGA1700 … DEEPCOOL AG300» — Intel и AMD здесь сокеты, а производитель — Deepcool (было 29.12: кулер AG300 → коробочный Intel за 310 сом)
+const brandOf = t => { const all = [...String(t).toLowerCase().matchAll(new RegExp(BRANDS.source, 'gi'))].map(m => m[0]); return all.find(b => !/^(intel|amd)$/.test(b)) || all[0] || ''; };
 const VAR = { mb: [/wi-?fi|\bwf\d/i], ram: [/rgb/i], gpu: [], case: [/argb/i, /\ble\b/i], cooler: [/argb|rgb/i, /\bpro\b/i], psu: [] };
 // размер водянки из названия, даже если он не разобран: «Freezer III 360(WHITE)» (было 26.12: вместо 360 мм — 120 мм за 2 020)
 const radOf = (f, t) => (f && f.rad) || +((String(t).match(/(?<![\dа-яa-z])(120|240|280|360|420)(?!\d|\s*(w|вт|hz|гц|gb|гб))/i) || [])[1] || 0);
@@ -143,7 +144,7 @@ export function findPart(cat, it, ctx = {}) {
   const extra = x => slot === 'mon' && !(q && q.res) && (GMON.test(txt) || ctx.gpu >= 7) ? (GMON.test(txt) && !(q && q.hz) ? Math.min(hzOf(x), 240) / 240 * 0.3 : 0) + (ctx.gpu >= 7 && hi(x) ? 0.6 : 0) - x.p / 1e6 : slot === 'ssd' && FASTSSD.test(txt) ? (/^NVMe/.test(x.f.type || '') ? 0.2 : 0) + Math.min(mbps(x.n), 7000) / 7000 * 0.5 - x.p / 2e5 : slot === 'cooler' && q && q.aio && new RegExp(`(?<!\\d)${radOf(q, txt) || 'x'}(?!\\d)`).test(x.n) ? 0.2 : 0;
   const kp = slot === 'ram' ? KIT(txt) : null;
   // замена того же цвета — выше (было 28.12: корпус Nine-Tailed Fox T6 Black → T13 White, хотя чёрный T10 есть)
-  const pts = r => (r.clash ? -0.5 : 0) + (slot === 'hdd' && q && q.type === 'HDD' && nbHdd(r.x.n) !== nbHdd(txt) ? -0.5 : 0) + (kp && r.x.f.gb === kp.per && (r.x.f.sticks || 1) === 1 ? 0.6 : 0) + (slot === 'gpu' ? (r.chip ? 100 : 50 - 20 * Math.abs((q.tier || 0) - (r.x.f.tier || 0))) - r.x.p / 1e5 : slot === 'cpu' ? -Math.abs((q.md && +q.md.num || 0) - (r.x.f.md && +r.x.f.md.num || 0)) / 1000 - r.x.p / 1e7 : r.sim + extra(r.x) + (br && brandOf(r.x.n) === br ? 0.3 : 0) + (q && q.cert && q.cert === r.x.f.cert ? 0.15 : 0) + (slot === 'mon' && q && q.hz >= 120 ? -Math.abs(Math.min(hzOf(r.x), q.hz * 2) - q.hz) / q.hz * 0.5 : 0));
+  const pts = r => (r.clash ? -0.5 : 0) + (slot === 'hdd' && q && q.type === 'HDD' && nbHdd(r.x.n) !== nbHdd(txt) ? -0.5 : 0) + (kp && r.x.f.gb === kp.per && (r.x.f.sticks || 1) === 1 ? 0.6 : 0) + (slot === 'gpu' ? (r.chip ? 100 : 50 - 20 * Math.abs((q.tier || 0) - (r.x.f.tier || 0))) - r.x.p / 1e5 : slot === 'cpu' ? (q && q.igpu === true && r.x.f.igpu === false ? -1.5 : 0) - Math.abs((q.md && +q.md.num || 0) - (r.x.f.md && +r.x.f.md.num || 0)) / 1000 - r.x.p / 1e7 : r.sim + extra(r.x) + (br && brandOf(r.x.n) === br ? 0.3 : 0) + (q && q.cert && q.cert === r.x.f.cert ? 0.15 : 0) + (slot === 'mon' && q && q.hz >= 120 ? -Math.abs(Math.min(hzOf(r.x), q.hz * 2) - q.hz) / q.hz * 0.5 : 0));
   const alts = (hard ? q : (q && (model || slot === 'mb')) || R.some(r => r.model)) ? R.filter(r => r.fit && r !== one).sort((a, b) => pts(b) - pts(a)).slice(0, 24) : [];
   return { same: one && one.x, alts: alts.map(r => r.x), model: model || slot === 'cpu' || slot === 'gpu' };
 }
@@ -193,6 +194,8 @@ export function photoReply(cat, seen, m, doc) {
   const pr = r => { const q = r.it.slot === 'ram' && m.build && m.build.ram_qty > 1 ? m.build.ram_qty : 1; return (q > 1 ? q + ' × ' : '') + money(r.x.p); };
   // диск другого вида, чем в списке, — говорим прямо (было 28.12: SATA-диск IND-S325S → M.2 NVMe, HDD для ПК → для ноутбука, без слова)
   const mb0 = m.build && m.build.mb && cat.byK.get(m.build.mb), dn = r => { const t = r.it.name, x = r.x, ty = String(x.f.type || '');
+    // в списке процессор со встроенной графикой («i3-12100», «видеоядро UHD 730»), а замена без неё (…F) — говорим (было 29.12: ТЗ с UHD 730 → i3-12100F без слова)
+    if (r.it.slot === 'cpu') { const q = C.parse({ n: RU('cpu', t), cat: SLOT.cpu.cat }); return q && q.igpu === true && x.f.igpu === false ? ' — без встроенной графики: нужна видеокарта' : ''; }
     if (r.it.slot === 'hdd' && ty === 'HDD') { const a = nbHdd(t), b = nbHdd(x.n); return a === b ? '' : b ? ' — это диск 2,5″ для ноутбука' : ' — это диск 3,5″ для компьютера, в ноутбук не встанет'; }
     if (!/^(ssd|hdd)$/.test(r.it.slot) || ty === 'HDD') return '';
     const sata = /sata|2[.,]5/i.test(t) && !/m\.?2|nvme|pcie/i.test(t), nv = /nvme|m\.?2|pcie/i.test(t);
