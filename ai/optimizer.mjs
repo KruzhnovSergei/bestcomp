@@ -3,6 +3,7 @@
 // Из всех вариантов в пределах бюджета берётся самый производительный для задачи (при равенстве — дешевле).
 // Совместимость проверяет cfg-lib.js — те же правила, что и в конфигураторе на сайте.
 import '../cfg-lib.js';
+import { vram, isNV, gpuScore } from './neuro.mjs';
 const C = globalThis.CFG;
 
 // Игровая производительность процессора (10 ≈ Ryzen 7 9800X3D): в играх важнее архитектура и частота, чем число ядер
@@ -43,6 +44,7 @@ const PROFILES = {
   gaming: { name: 'игры вообще', score: (c, g) => { const e = fpsE(c, g); return Math.min(e, 300) / 2 + Math.max(0, e - 300) * 0.1 + fpsA(c, g) * 2; } },
   work: { name: 'монтаж, стримы, работа', score: (c, g, t, B, cw) => (0.6 * cw + 0.4 * Math.min(g, 7)) * 40 },
   render3d: { name: '3D-моделирование и рендер', score: (c, g, t, B, cw) => (0.35 * cw + 0.65 * Math.min(g, 8)) * 40 }, // Blender, 3ds Max: рендер и вьюпорт на видеокарте
+  ai: { name: 'локальные нейросети', score: (c, g, t, B, cw, G) => gpuScore(G) + Math.min(cw, 7) * 6 }, // видеопамять важнее всего; остаток — на процессор и платформу посвежее
   office: { name: 'офис, учёба', igpu: true, score: (c, g, t, B) => Math.min(c, 6) * 40 - 120 * t / B },
 };
 const val = x => x.p * (x.st ? 1 : 1.06); // при близкой цене — то, что в наличии
@@ -120,7 +122,7 @@ export function autoBuild(cat, o) {
   const left = B - extraP;
 
   // память: сколько ГБ и самый дешёвый способ набрать их двумя планками (для каждого типа DDR)
-  const ramGb = +o.ram_gb || (o.profile === 'work' || (o.profile === 'render3d' && left >= 100000) ? 32 : left > 180000 ? 32 : o.profile === 'office' && left < 25000 ? 8 : 16); // 3D от 100 000 — 32 ГБ (сцены и текстуры); самый дешёвый офисный — 8 ГБ, чтобы «минимум» совпадал с тем, что реально можно собрать
+  const ramGb = +o.ram_gb || (o.profile === 'ai' && (left >= 78000 || !B) || o.profile === 'work' || (o.profile === 'render3d' && left >= 100000) ? 32 : left > 180000 ? 32 : o.profile === 'office' && left < 25000 ? 8 : 16); // 3D от 100 000 — 32 ГБ (сцены и текстуры); самый дешёвый офисный — 8 ГБ, чтобы «минимум» совпадал с тем, что реально можно собрать
   const RAM = {};
   for (const x of S('ram')) {
     const f = x.f, opts = [];
@@ -136,7 +138,7 @@ export function autoBuild(cat, o) {
   // SSD
   // видеокарта названа, а бюджет нет («На RTX 3080») — к мощной (от RTX 3060 Ti) SSD 512 ГБ, а не самый дешёвый (решение владельца 26.12.2026)
   const strongNoB = !B && o.gpu_key && ((((cat.byK.get(o.gpu_key) || {}).f || {}).tier || 0) >= 5.5);
-  const ssdGb = +o.ssd_gb || (o.profile === 'work' ? 1000 : o.profile === 'office' || (left < 50000 && !strongNoB) ? 256 : 512);
+  const ssdGb = +o.ssd_gb || (o.profile === 'work' || (o.profile === 'ai' && left >= 110000) ? 1000 : o.profile === 'office' || (left < 50000 && !strongNoB) ? 256 : 512);
   // ssd_cheap — самый дешёвый диск этого объёма, любого типа (обычно SATA); клиент назвал 512 ГБ — 480 вместо них не ставим
   const ssdAny = cheapest(S('ssd'), x => x.f.gb >= (o.ssd_cheap && +o.ssd_gb === 512 ? 500 : ssdGb * 0.9)), ssdSata = cheapest(S('ssd'), x => x.f.gb >= ssdGb * 0.9 && !/^(NVMe|M\.2)/.test(x.f.type));
   const ssdNvme = cheapest(S('ssd'), x => x.f.gb >= ssdGb * 0.9 && /^NVMe/.test(x.f.type));
@@ -166,6 +168,7 @@ export function autoBuild(cat, o) {
   if (o.cpu_key) { const c = S('cpu').filter(x => x.k === o.cpu_key); if (c.length) cpus = c; }
   let gpuFixed = false; // видеокарту назвал клиент: без неё (на встроенной графике) не собираем — иначе «RTX 3070 за 85 000» молча превращалась в ПК без видеокарты
   if (o.gpu_key) { const g = S('gpu').filter(x => x.k === o.gpu_key); if (g.length) { gpus = g; gpuFixed = true; } }
+  if (o.vram_min && !gpuFixed) { gpus = gpus.filter(x => vram(x) >= o.vram_min && isNV(x)); gpuFixed = true; } // «следующая ступень» по видеопамяти
   // клиент покупает не всё: «без дисков, без БП, без ОЗУ» — у него свои (обычные запросы — полная сборка)
   const ownG = ((o.skip || []).includes('gpu') && o.own_gpu) || {}; // видеокарта клиента (мощность и уровень), если он её назвал
   const SK = new Set(o.skip || []), NOSET = { case: null, fan: null, q: 0, ctl: null, p: 0, cost: 0 };
@@ -216,7 +219,7 @@ export function autoBuild(cat, o) {
       if (!cset) continue;
       const total = base0 + cset.p;
       const gT = gpu ? gpu.f.tier : ownG.tier || 0.4; // встроенная графика (UHD 630 и т.п.): CS2 ~30 fps на минимальных
-      if (gpu && gT >= 3.5 && cpuG < Math.min(5, gT * 0.95)) continue;
+      if (gpu && gT >= 3.5 && cpuG < (prof === PROFILES.ai ? 4.2 : Math.min(5, gT * 0.95))) continue;
       if ((gpu || ownG.tier) && weakPair(cpuG, gT)) continue;
       if (hiRes && gpu && gT >= 5 && cpuG < 5.5) continue; // в 2K/4K с мощной видеокартой — не меньше 6 современных ядер, иначе рывки в тяжёлых играх // процессор слабоват для такой видеокарты — упрётся в него
       if (total < cheapestTotal) cheapestTotal = total; // «минимум» — только из сборок, которые программа и правда предложила бы
@@ -225,7 +228,7 @@ export function autoBuild(cat, o) {
       // без этой поправки побеждал самый слабый процессор (Pentium), хотя за те же деньги есть 6-ядерный i5
       // 3D и монтаж: V-Ray GPU, Octane, Redshift, OptiX в Blender работают на GeForce — Radeon и Arc для этих задач слабее, чем в играх
       const gS = pro && gpu && !NV(gpu) ? gT - 1.5 : gT;
-      const score = prof.score(cpuG, gS, total, left || total, cpuW) + (!gpu && !ownG.tier && !prof.igpu && prof !== PROFILES.work && prof !== PROFILES.render3d ? cpuG * 2 : 0);
+      const score = prof.score(cpuG, gS, total, left || total, cpuW, gpu) + (!gpu && !ownG.tier && !prof.igpu && prof !== PROFILES.work && prof !== PROFILES.render3d && prof !== PROFILES.ai ? cpuG * 2 : 0);
       // при разнице в производительности меньше 3% берём дешевле
       // бюджет не назван, но видеокарта задана клиентом — самая дешёвая сбалансированная сборка вокруг неё, а не самая дорогая
       const mk = () => ({ score, total, fpsE: Math.round(fpsE(cpuG, gT)), fpsA: Math.round(fpsA(cpuG, gT)), parts: { cpu, mb: plat.mb, ram: plat.ram.x, gpu, ssd: plat.ssd, cooler: cool, psu, case: cset.case }, cset, ramQ: plat.ram.q });
@@ -257,7 +260,7 @@ export function autoBuild(cat, o) {
     const upGpu = () => {
       if (!P.gpu || gpuFixed || prof.igpu || prof === PROFILES.esports || slack < 5000) return;
       const cur = P.gpu, ct = pro && !NV(cur) ? cur.f.tier - 1.5 : cur.f.tier;
-      const L = gpus.filter(g => (!pro || NV(g)) && (g.f.tier > ct * (pro ? 1.02 : 1.08) || /* в играх +3% не стоят 8 000 сом */ (left >= 100000 && usedV(cur) && !usedV(g) && g.f.tier >= ct * 0.97))).sort((a, b) => b.f.tier - a.f.tier || usedV(a) - usedV(b) || a.p - b.p);
+      const L = gpus.filter(g => (prof !== PROFILES.ai || (isNV(g) && vram(g) >= vram(cur))) && (!pro || NV(g)) && (g.f.tier > ct * (pro ? 1.02 : 1.08) || /* в играх +3% не стоят 8 000 сом */ (left >= 100000 && usedV(cur) && !usedV(g) && g.f.tier >= ct * 0.97))).sort((a, b) => b.f.tier - a.f.tier || usedV(a) - usedV(b) || a.p - b.p);
       for (const g of L) {
         if (weakPair(cpuGame(cf, P.cpu.n), g.f.tier)) continue;
         const rec = C.powerNeed({ cpu: { f: cf }, gpu: { f: g.f } }).rec, ps = !P.psu ? null : P.psu.f.w >= rec ? P.psu : psuFor(rec, true, g.f.w), cs = P.case ? setFor(P.mb.f.ff, g, P.cooler) : best.cset;
@@ -272,8 +275,8 @@ export function autoBuild(cat, o) {
     // дорогая игровая сборка, а 16 ГБ памяти и остаток бюджета — добираем до 32 ГБ (двумя планками), если хватает остатка
     // (было: Cyberpunk в 2K за 150 000 — сборка 129 590 с 16 ГБ, 20 000 не потрачены)
     // монтаж и 3D от 150 000 — 64 ГБ, если остаются деньги (было 25.12: 3D за 160 000 — 134 840, 25 000 не потрачены)
-    const ramT = /^(work|render3d)$/.test(o.profile || '') && left >= 150000 ? 64 : 32;
-    if (P.ram && left >= 100000 && /^(gaming|aaa|render3d|esports|work)$/.test(o.profile || 'gaming') && !(+o.ram_gb) && (P.ram.f.gb || 0) * best.ramQ < ramT) {
+    const ramT = /^(work|render3d|ai)$/.test(o.profile || '') && left >= 150000 ? 64 : 32;
+    if (P.ram && left >= 100000 && /^(gaming|aaa|render3d|esports|work|ai)$/.test(o.profile || 'gaming') && !(+o.ram_gb) && (P.ram.f.gb || 0) * best.ramQ < ramT) {
       const pl = /^AM/i.test(P.mb.f.socket || '') ? 'amd' : 'intel'; let r32 = null;
       for (const x of S('ram')) { const f = x.f; if (f.ddr !== P.mb.f.ddr || (+o.ram_mhz && f.mhz < +o.ram_mhz) || (f.only && f.only !== pl) || (o.ram_ddr && f.ddr !== o.ram_ddr)) continue;
         const q = f.sticks >= 2 && f.gb >= ramT ? 1 : f.sticks === 1 && f.gb * 2 >= ramT ? 2 : 0; if (!q || (P.mb.f.ramSlots && f.sticks * q > P.mb.f.ramSlots)) continue;
@@ -297,4 +300,21 @@ export function autoBuild(cat, o) {
   if (best.cset.ctl) build.ctl = best.cset.ctl.k;
   if (best.parts.ram) build.ram_qty = best.ramQ;
   return { ok: true, build, total: best.total + extraP, profile: prof.name, res: hiRes ? o.res : 'fhd', fps: { esports: best.fpsE, aaa: best.fpsA } };
+}
+
+// Компьютер для нейросетей: сначала видеопамять. Диск на 512 ГБ вместо 1 ТБ — если так помещается карта с большей памятью;
+// 64 ГБ оперативной — если модель клиента не помещается в видеопамять, а карта от этого не становится хуже.
+export function autoAi(cat, o, want) {
+  const vr = r => r.ok && r.build.gpu ? vram(cat.byK.get(r.build.gpu)) : 0;
+  let r = autoBuild(cat, o); if (o.gpu_key || !(+o.budget > 0)) return r;
+  if (!(+o.ssd_gb)) for (const s of [{ ssd_gb: 512 }, { ssd_gb: 512, ram_gb: +o.ram_gb || 32 }]) { const z = autoBuild(cat, { ...o, ...s }); if (vr(z) > vr(r) && vr(z) >= 12) { r = z; o = { ...o, ...s }; break; } }
+  if (want && !want.img && want.need > vr(r) && !(+o.ram_gb >= 64)) for (const s of [{}, { ssd_gb: 512 }]) { const z = autoBuild(cat, { ...o, ...s, ram_gb: 64 }); if (z.ok && vr(z) >= vr(r) && vr(z) >= 12) { r = z; break; } }
+  return r;
+}
+// следующая ступень по видеопамяти: { gb, total, chip, used } — самая дешёвая разумная сборка (32 ГБ памяти, SSD 512 ГБ)
+export function aiNext(cat, o, cur) {
+  for (const gb of [12, 16, 24, 32]) { if (gb <= cur) continue;
+    const p = { ...o, vram_min: gb, ram_gb: Math.max(gb >= 16 ? 32 : 16, +o.ram_gb || 0), ssd_gb: +o.ssd_gb || 512 }; delete p.gpu_key; const m = autoBuild(cat, { ...p, budget: 1 }).min; if (!m) continue;
+    for (const k of [1, 1.03, 1.08]) { const z = autoBuild(cat, { ...p, budget: Math.ceil(m * k / 500) * 500 }); if (!z.ok || !z.build.gpu) continue; const g = cat.byK.get(z.build.gpu); return { gb: vram(g), total: z.total, chip: g.f.chip || g.n.slice(0, 40), used: !!(g.f.used || g.f.oldGpu || g.f.hid) }; } }
+  return null;
 }

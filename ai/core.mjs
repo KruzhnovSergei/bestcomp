@@ -5,7 +5,8 @@
 // Модель меняется настройками: AI_PROVIDER=gemini (Google) или openai (любой совместимый сервер,
 // например свой: vLLM / llama.cpp / Ollama), AI_MODEL, AI_BASE_URL.
 import '../cfg-lib.js';
-import { autoBuild, cpuGame, caseSet, fits, CHEAP_MAX } from './optimizer.mjs';
+import { autoBuild, autoAi, aiNext, cpuGame, caseSet, fits, CHEAP_MAX } from './optimizer.mjs';
+import { isNeuro, wantModel, facts as neuroFacts, runs, vram } from './neuro.mjs';
 import { nbFpsE, nbFpsA } from './laptop.mjs';
 import { lookWish, applyLook, lookText, isWhite } from './look.mjs';
 const C = globalThis.CFG;
@@ -256,7 +257,7 @@ const TOOLS = [
     required: ['keys', 'reply'] } },
   { name: 'auto_build', description: 'Подобрать лучшую по производительности совместимую сборку из каталога под задачу и бюджет (считает программа магазина). Вызывай первым при любом подборе, в том числе «подешевле»/«подороже» — с новым бюджетом.',
     parameters: { type: 'object', properties: {
-      profile: { type: 'string', enum: ['esports', 'aaa', 'gaming', 'work', 'render3d', 'office'], description: 'esports — CS2, Valorant, Dota 2, Fortnite, PUBG на высокий FPS; aaa — тяжёлые игры на высоких (Cyberpunk, GTA 5, Warzone, RDR2, Stalker 2, Battlefield 6); gaming — игры вообще/разные, а также нетяжёлые Minecraft, Roblox, EA FC 26 (футбол), Мир танков; work — монтаж видео, стримы, программирование; render3d — 3D-моделирование, Blender, 3ds Max, рендер, архитектурная визуализация (важна видеокарта) тяжёлое; office — офис, 1С, учёба, интернет' },
+      profile: { type: 'string', enum: ['esports', 'aaa', 'gaming', 'work', 'render3d', 'ai', 'office'], description: 'ai — локальные нейросети: языковые модели (Qwen, Llama, Ollama), Stable Diffusion, ComfyUI, обучение (важна видеопамять); esports — CS2, Valorant, Dota 2, Fortnite, PUBG на высокий FPS; aaa — тяжёлые игры на высоких (Cyberpunk, GTA 5, Warzone, RDR2, Stalker 2, Battlefield 6); gaming — игры вообще/разные, а также нетяжёлые Minecraft, Roblox, EA FC 26 (футбол), Мир танков; work — монтаж видео, стримы, программирование; render3d — 3D-моделирование, Blender, 3ds Max, рендер, архитектурная визуализация (важна видеокарта) тяжёлое; office — офис, 1С, учёба, интернет' },
       budget: { type: 'number', description: 'бюджет в сомах на всё, что подбираем (включая монитор, если он нужен)' },
       monitor: { type: 'string', enum: ['none', 'fhd', 'fhd144', 'qhd', '4k'], description: 'монитор: 4k — монитор 4K (для игр в 4K); none — не нужен (по умолчанию; ставь другое ТОЛЬКО если клиент сам попросил монитор); fhd — обычный Full HD; fhd144 — игровой 144+ Гц; qhd — 2K' },
       res: { type: 'string', enum: ['fhd', 'qhd', '4k'], description: 'разрешение для игр: fhd — Full HD 1080p (по умолчанию), qhd — 2K 1440p, 4k — 4K 2160p. Ставь qhd/4k, только если клиент сам назвал 2K/1440p/4K' },
@@ -681,6 +682,9 @@ async function consult1(env, cat, messages, build) {
   const capB = moreB || capB0;
   const gpuCap = (() => { for (const t of [...userMsgs].reverse()) { const m = t.match(/(?:видео\s?карт|видюх|карт)[а-яё]*\s+(?:[а-яё]+\s+)?(?:за|до|около|примерно|в районе)\s*(\d{1,3}(?:[\s\u00a0]\d{3})+|\d{2,6})\s*(к(?![а-яё])|тыс)?/i); if (m) { let v = +m[1].replace(/\D/g, ''); if (v < 1000 && m[2]) v *= 1000; if (v >= 5000) return v; } } return 0; })();
   const kyrgyz = !!env.KY || /[өүң]/i.test(userMsgs[userMsgs.length - 1] || '') || ((userMsgs[userMsgs.length - 1] || '').match(/(^|[^а-яё])(керек|канча|барбы|болобу|жакшы|оюн|учун|кандай|минге|сатып|алайын|болот|бар бекен|рахмат)(?![а-яё])/gi) || []).length >= 2;
+  let aiLine = ''; const purposeLater = () => { const OTHER = /игр|г[еэ]йм|cs2|cs ?go|valorant|dota|pubg|gta|cyberpunk|warzone|fortnite|офис|учёб|учеб|1с|бухгалт|монтаж|premiere|davinci|blender|рендер|autocad|архикад/i; for (let i = userMsgs.length - 1; i >= 0; i--) { if (isNeuro(userMsgs[i])) return 'ai'; if (OTHER.test(userMsgs[i])) return ''; } return ''; };
+  // локальные нейросети: справка магазина о видеопамяти — только в таком разговоре
+  const aiNow = purposeLater() === 'ai', aiWant = aiNow ? wantModel(userMsgs) : null; if (aiNow) hist[hist.length - 1].parts[0].text += neuroFacts(cat, userMsgs);
   if (kyrgyz) hist[hist.length - 1].parts[0].text += '\n[Клиент пишет по-киргизски — весь ответ (reply) пиши по-киргизски]';
   // какую периферию просил клиент и сколько на неё оставить из бюджета (по ценам каталога)
   const PERIPH = { keyboard: /клавиатур|(^|[^а-яё])клав(а|у|ой|е|ы|ишк[а-яё]*)?([^а-яё]|$)/i, mouse: /мыш/i, headset: /наушник|гарнитур/i, speakers: /колонк|акустик/i, pad: /коврик/i };
@@ -727,7 +731,7 @@ async function consult1(env, cat, messages, build) {
   const allU = userMsgs.join(' \n '), streamGame = /стрим/i.test(allU) && /игр|cs2|cs ?go|valorant|dota|pubg|gta|cyberpunk|warzone|fortnite/i.test(allU) && !/монтаж|premiere|davinci|after effects|(^|[^а-яёa-z0-9])3\s?[dд](?![а-яёa-z])|рендер|blender/i.test(allU); // «7800х3д» — процессор, а не 3D (было 25.12)
   // «для игр и учёбы», «монитор офисный, мне нужен геймерский» — это игры, а не офис (было 25.12: после этого игровой подбор стал офисным)
   const GAMEW = /игр|г[еэ]йм|cs2|cs ?go|valorant|dota|дот[ауы]|pubg|gta|cyberpunk|warzone|fortnite/i, NOGAME = /(не\s+для|без)\s+игр|игр[а-яё]*\s+не\s/i;
-  const purposeOf = t => { for (const [k, re] of PURP) if (re.test(t)) return k === 'office' && GAMEW.test(t) && !NOGAME.test(t) ? 'game' : k; return GAMEW.test(t) && !NOGAME.test(t) ? 'game' : ''; };
+  const purposeOf = t => { if (isNeuro(t)) return 'ai'; for (const [k, re] of PURP) if (re.test(t)) return k === 'office' && GAMEW.test(t) && !NOGAME.test(t) ? 'game' : k; return GAMEW.test(t) && !NOGAME.test(t) ? 'game' : ''; };
   const gameKit = [...userMsgs].reverse().map(purposeOf).find(Boolean) === 'game'; // игровой компьютер — игровые клавиатура и мышь
   // игровой монитор — от 144 Гц
   const gameMon = userMsgs.some(t => /(игров|г[еэ]йм)[а-яё]*\s+(монитор|экран|моник)|(монитор|экран|моник)[^.!?\n]{0,50}(игровой|игровый|г[еэ]ймерск)(?!\s+(пк|комп|системн))/i.test(t));
@@ -898,6 +902,9 @@ async function consult1(env, cat, messages, build) {
         // (было 27.12: Valorant за 70 000 → 330 fps, потом «компьютер, бюджет 75 000» → 303 fps в Valorant за большие деньги)
         if (prevPurpose === 'game' && args.profile === 'gaming' && !gameOf([lastU]) && !/игр|стрим/i.test(lastU)) { const g0 = gameOf(userMsgs.slice(0, -1)); if (g0 && /^(CS2|Valorant|Dota 2|Fortnite)$/.test(g0.n)) { log.push(`профиль gaming → esports (${g0.n} назван раньше)`); args.profile = 'esports'; } }
         if (prevPurpose && prevPurpose !== 'game' && /^(gaming|aaa|esports)$/.test(args.profile || '')) { log.push(`профиль ${args.profile} → ${prevPurpose} (задача названа раньше)`); args.profile = prevPurpose; }
+        if (aiNow && args.profile !== 'ai') { log.push(`профиль ${args.profile} → ai (нейросети)`); args.profile = 'ai'; }
+        if (args.profile === 'ai') { if (+args.ram_gb && !new RegExp(`(?<!\\d)${+args.ram_gb}(?!\\d)`).test(allU)) delete args.ram_gb; if (+args.ssd_gb && !/ssd|ссд|диск|накопител|(?<!\d)[1248]\s?(тб|tb)/i.test(allU)) delete args.ssd_gb; if (args.gpu_key && !gpuModels(allU).size) delete args.gpu_key; }
+        const isAI = args.profile === 'ai', auto1 = (c, o) => isAI ? autoAi(c, o, aiWant) : autoBuild(c, o);
         const resU = [...userMsgs].reverse().map(t => /(^|[^a-zа-яё0-9])(4\s?[kк]|2160p?|uhd)([^a-zа-яё0-9]|$)/i.test(t) ? '4k' : /(^|[^a-zа-яё0-9])(2\s?[kк]|1440p?|qhd)([^a-zа-яё0-9]|$)/i.test(t) ? 'qhd' : /full\s?hd|fhd|1080p?/i.test(t) ? 'fhd' : '').find(Boolean);
         // клиент просит DDR5/DDR4 — подбираем на этом типе памяти в пределах бюджета (а не меняем память вручную с выходом за бюджет)
         const ddrU = [...userMsgs].reverse().map(t => /(не|без)\s+(на\s+)?ddr\s?[45]/i.test(t) ? '' : /ddr\s?5|ддр\s?5/i.test(t) ? 'DDR5' : /ddr\s?4|ддр\s?4/i.test(t) ? 'DDR4' : '').find(Boolean);
@@ -930,12 +937,12 @@ async function consult1(env, cat, messages, build) {
         const FREE = /(бюджет|цена|деньги|сумма)[^.!?]{0,20}(не\s+важ|любой|любая|не\s+огранич|без\s+огранич)|без\s+огранич|не\s+важно\s+сколько|(самый|самая|самое)\s+(мощн|топ|лучш|крут|дорог)|топов|на\s+максимум/i, CHEAP = /дешёв|дешев|бюджетн|недорог|минимальн|подешевле|попроще|эконом/i;
         if (!goalMin && !saidSum && !build && !args.gpu_key && !args.cpu_key && !own && !skipU.length && !gpuModels(allU).size && !new RegExp(CPUM, 'i').test(allU) && !FREE.test(allU)) {
           const game = gameOf(userMsgs), pr = args.profile || 'gaming', play = /^(gaming|aaa|esports)$/.test(pr), heavy = play && (game ? game.heavy : pr === 'aaa');
-          const enough = z => z.ok && (!play || (z.build.gpu && (heavy ? z.fps.aaa >= (ao.res === '4k' ? 40 : 60) : z.fps.esports >= 150))) && (pr !== 'render3d' || z.build.gpu && z.fps.aaa >= 55);
+          const enough = z => z.ok && (!play || (z.build.gpu && (heavy ? z.fps.aaa >= (ao.res === '4k' ? 40 : 60) : z.fps.esports >= 150))) && (pr !== 'render3d' || z.build.gpu && z.fps.aaa >= 55) && (pr !== 'ai' || z.build.gpu && vram(cat.byK.get(z.build.gpu)) >= (aiWant && aiWant.need >= 15 ? 16 : aiWant && aiWant.need <= 7 ? 8 : 12));
           let base = null; if (askMemo.k !== pr + ao.monitor + ao.res) { for (let b = pr === 'office' ? 18000 : 30000; b <= 260000; b += b < 60000 ? 2500 : b < 120000 ? 5000 : 15000) { const z = autoBuild(cat, { ...ao, budget: b, lean: true }); if (enough(z)) { base = z; break; } } askMemo = { k: pr + ao.monitor + ao.res, z: base }; } else base = askMemo.z;
           const lastA = [...messages].reverse().find(m => m.role === 'assistant'), asked = lastA && /\?/.test(lastA.text || '') && /бюджет|сумм|рассчитыва/i.test(lastA.text || '');
           if (base && (asked || CHEAP.test(allU))) { log.push(`бюджет не назван${asked ? ' (уже спрашивали)' : ', просит недорого'}: ${money(+args.budget || 0)} → ${money(base.total)}`); ao.budget = args.budget = base.total; }
           else if (!asked) { const from = base ? Math.ceil((base.total + periphCost) / 1000) * 1000 : 0, g3 = base && base.build.gpu && cat.byK.get(base.build.gpu), used = g3 && (g3.f.used || g3.f.oldGpu || g3.f.hid);
-            const task = play ? (game ? `Для ${game.n}` : heavy ? 'Для тяжёлых игр' : 'Для игр') + ` в ${RESL[ao.res] || 'Full HD'}` : pr === 'office' ? 'Для офиса и учёбы' : pr === 'render3d' ? 'Для 3D и дизайна' : 'Для монтажа и работы', what = [wantMon ? 'монитором' : '', ...periphKinds.map(k => ({ keyboard: 'клавиатурой', mouse: 'мышью', headset: 'наушниками', speakers: 'колонками', pad: 'ковриком' })[k])].filter(Boolean);
+            const task = play ? (game ? `Для ${game.n}` : heavy ? 'Для тяжёлых игр' : 'Для игр') + ` в ${RESL[ao.res] || 'Full HD'}` : pr === 'office' ? 'Для офиса и учёбы' : pr === 'render3d' ? 'Для 3D и дизайна' : pr === 'ai' ? (aiWant && aiWant.n === 'Qwen 4 35B' ? 'Для Qwen 4 35B в 4 битах, частично из оперативной памяти,' : 'Для локальных нейросетей') : 'Для монтажа и работы', what = [wantMon ? 'монитором' : '', ...periphKinds.map(k => ({ keyboard: 'клавиатурой', mouse: 'мышью', headset: 'наушниками', speakers: 'колонками', pad: 'ковриком' })[k])].filter(Boolean);
             const whatT = what.length ? ` вместе с ${what.length > 1 ? what.slice(0, -1).join(', ') + ' и ' + what[what.length - 1] : what[0]}` : '';
             log.push(`бюджет не назван (модель взяла ${money(+args.budget || 0)}) — спрашиваем${from ? ', ориентир ' + money(from) : ''}`);
             const top = goal && goalK ? autoBuild(cat, { ...ao, budget: 400000 }) : null; // цель по кадрам, которой нет ни у одной сборки («600 fps»)
@@ -953,7 +960,7 @@ async function consult1(env, cat, messages, build) {
         // «сделай нормальный БП, кулер, оперативку» — программа сама берёт детали получше (модель иногда отвечала, что и так всё хорошо)
         if (qualU.length) { ao.quality = qualU; log.push('получше: ' + qualU.join(', ')); }
         if (hddW && !skipU.includes('hdd')) { ao.hdd_gb = hddW; log.push(`жёсткий диск ${hddW >= 1000 ? hddW / 1000 + ' ТБ' : hddW + ' ГБ'} (просил клиент)`); }
-        for (const s of [{ psu_w: spec.psu, ram_mhz: spec.mhz }, { psu_w: spec.psu }, { ram_mhz: spec.mhz }, {}, { quality: [] }]) { r = autoBuild(cat, { ...ao, ...s }); if (r.ok) { Object.assign(ao, s); break; } }
+        for (const s of [{ psu_w: spec.psu, ram_mhz: spec.mhz }, { psu_w: spec.psu }, { ram_mhz: spec.mhz }, {}, { quality: [] }]) { r = auto1(cat, { ...ao, ...s }); if (r.ok) { Object.assign(ao, s); break; } }
         // с жёстким диском в бюджет не помещается — сборка без него, а клиенту говорим об этом
         let hddCut = false; if (!r.ok && ao.hdd_gb) { const r2 = autoBuild(cat, { ...ao, hdd_gb: 0 }); if (r2.ok) { r = r2; hddCut = true; log.push('с жёстким диском не помещается — без него'); } }
         // свои процессор и плата: 32 ГБ и большой SSD не помещаются — уступаем в объёме, а не выходим за бюджет
@@ -1034,6 +1041,11 @@ async function consult1(env, cat, messages, build) {
         if (r.ok) {
           const v = validate(cat, { ...r.build, budget: 0 }, { allowUsed: true }); auto = { r, v };
           text = `Лучший вариант (${r.profile}) за ${money(r.total)}:\n` + buildLines(v.b) + `\nОриентировочно (${RESL[r.res] || 'FHD'}): CS2/Valorant в среднем ~${r.fps.esports} fps на низких-средних (в тяжёлые моменты ниже), тяжёлые игры ~${r.fps.aaa} fps на высоких. Это грубая оценка ±20%.\nЧтобы показать клиенту, вызови propose_build с этими ключами (ram_qty: ${r.build.ram_qty}${r.build.fan ? ', fan_qty: ' + r.build.fan_qty : ''}); можешь заменить отдельные детали по пожеланиям клиента.`;
+          if (isAI) { const g = r.build.gpu && cat.byK.get(r.build.gpu), vv = vram(g), rm = r.build.ram && cat.byK.get(r.build.ram), rg = rm ? (rm.f.gb || 0) * (r.build.ram_qty || 1) : 0, nx = !args.gpu_key && !look ? aiNext(cat, ao, vv) : null;
+            aiLine = `${vv ? `Видеопамяти здесь ${vv} ГБ, оперативной — ${rg} ГБ. ` : ''}На такой сборке пойдут ${runs(vv, rg)}.`;
+            text = text.replace(/\nОриентировочно \([^\n]*±20%\./, `\nЭто сборка для нейросетей, FPS не называй. Видеопамять ${vv} ГБ, оперативная ${rg} ГБ. Пойдёт: ${runs(vv, rg)}.${aiWant ? ` Клиенту нужно: ${aiWant.n} — 4-битной версии надо около ${aiWant.need} ГБ${aiWant.need > vv ? `, в видеопамять ${vv} ГБ целиком она НЕ помещается: скажи об этом прямо${aiWant.need > vv + rg ? ' и что на этой сборке она не пойдёт' : ' и что часть уйдёт в оперативную память, работать будет медленнее'}` : ' — в видеопамять помещается'}.` : ''}`);
+            if (nx) { text += `\nСледующая ступень — ${nx.gb} ГБ видеопамяти: сборка с ${nx.chip}${nx.used ? ' (б/у)' : ''} стоит от ${money(nx.total)}. Скажи об этом одной фразой; других сумм не называй.`; log.push(`следующая ступень ${nx.gb} ГБ — от ${money(nx.total)}`); }
+            log.push(`нейросети: видеопамять ${vv} ГБ, память ${rg} ГБ`); }
           text += relaxed;
           if (r.build.hdd) { const h = cat.byK.get(r.build.hdd); if (h) text += `\nЖёсткий диск ${h.n.slice(0, 50)} (${money(h.p)}) клиент просил сам — он в сборке и в сумме, скажи об этом одной фразой.`; }
           else if (ao.hdd_gb) { const g = ao.hdd_gb >= 1000 ? ao.hdd_gb / 1000 + ' ТБ' : ao.hdd_gb + ' ГБ'; text += hddCut ? `\nЖёсткий диск на ${g} клиент просил, но с ним сборка в бюджет не помещается — его здесь нет. Скажи об этом одной фразой.` : `\nЖёсткого диска на ${g} в каталоге сейчас нет — в сборке его нет. Скажи об этом клиенту одной фразой и предложи уточнить в WhatsApp.`; if (!hddCut) log.push('жёсткого диска нет в каталоге'); }
@@ -1138,7 +1150,7 @@ async function consult1(env, cat, messages, build) {
             let r3 = autoBuild(cat, { ...ao, ...(min3 < r.min ? minOpt : {}), budget: Math.ceil(min3 / 500) * 500 });
             if (min3 < r.min && !r3.ok) r3 = autoBuild(cat, { ...ao, budget: Math.ceil(r.min / 500) * 500 }); const cut3 = min3 < r.min && r3.ok && r3.total < r.min;
             if (r3.ok) { auto = { r: r3, v: validate(cat, { ...r3.build, budget: 0 }, { allowUsed: true }) };
-              text += `\nБлижайшая сборка — ${money(r3.total)}:\n${buildLines(auto.v.b)}\nОценка: CS2/Valorant в среднем ~${r3.fps.esports} fps, тяжёлые игры ~${r3.fps.aaa} fps. Покажи её через propose_build (budget: ${r3.total}, ram_qty: ${r3.build.ram_qty}${r3.build.fan ? ', fan_qty: ' + r3.build.fan_qty : ''}), прямо скажи, что в бюджет не уложиться и на сколько дороже, и честно опиши, на что её хватит.${cut3 ? ` Диск в ней — ${minNote}: скажи об этом клиенту.` : ''}`; log.push(`ближайшая ${money(r3.total)}`); overNoted = true; text += stepUp(r3, +args.budget || 0); }
+              text += `\nБлижайшая сборка — ${money(r3.total)}:\n${buildLines(auto.v.b)}\n${isAI ? `Видеопамять ${vram(cat.byK.get(r3.build.gpu))} ГБ: пойдут ${runs(vram(cat.byK.get(r3.build.gpu)), 16)}. FPS не называй.` : `Оценка: CS2/Valorant в среднем ~${r3.fps.esports} fps, тяжёлые игры ~${r3.fps.aaa} fps.`} Покажи её через propose_build (budget: ${r3.total}, ram_qty: ${r3.build.ram_qty}${r3.build.fan ? ', fan_qty: ' + r3.build.fan_qty : ''}), прямо скажи, что в бюджет не уложиться и на сколько дороже, и честно опиши, на что её хватит.${cut3 ? ` Диск в ней — ${minNote}: скажи об этом клиенту.` : ''}`; log.push(`ближайшая ${money(r3.total)}`); overNoted = true; text += stepUp(r3, +args.budget || 0); }
           } }
       } else if (name === 'search_parts' && ++searches > 3) { text = 'Поиск исчерпан. Используй уже найденное или сборку из auto_build и вызови propose_build.';
       } else if (name === 'search_parts') { text = search(cat, args); log.push(`поиск ${args.slot} «${args.query || ''}»`); }
@@ -1189,7 +1201,7 @@ async function consult1(env, cat, messages, build) {
             if (alt) { args.ram = alt.x.k; args.ram_qty = alt.q; log.push('память получше: ' + alt.x.n.slice(0, 40)); args.reply = `${String(args.reply || '').trim()} Память заменили на более быструю: ${alt.x.n.slice(0, 50)}.`; } } }
         const v = validate(cat, args, { allowUsed, wantNew, gpuUsed: !wantNew, skip: skipU, own: ownOk }); last = { args, v };
         // намного дороже бюджета, хотя клиент не называл видеокарту и не просил мощнее/дороже — сначала вариант в бюджете
-        if (v.ok && capB && v.total > capB * 1.1 && !overNoted && !gpuModels(lastU).size && !PRICEQ.test(lastU) && !/дороже|мощн|добав|доплач|больше|сильнее/i.test(lastU)) {
+        if (v.ok && capB && v.total > capB * (aiNow ? 1.005 : 1.1) && !overNoted && !gpuModels(lastU).size && !PRICEQ.test(lastU) && !/дороже|мощн|добав|доплач|больше|сильнее/i.test(lastU)) {
           overNoted = true; log.push(`сборка ${money(v.total)} при бюджете ${money(capB)} — просим вариант в бюджете`);
           const pcB = capB - (periphKinds.length && periphCost < capB * 0.3 ? periphCost : 0);
           results.push({ result: { name, id: p.call.id, text: `Сборка за ${money(v.total)} намного дороже бюджета клиента ${money(capB)}, а он не просил выходить за бюджет. Покажи вариант В БЮДЖЕТЕ: auto_build с бюджетом ${money(pcB)} без gpu_key${allowUsed ? ', used_ok: true' : ''}, затем propose_build. Более дорогой вариант можно упомянуть одной фразой с суммой ${money(v.total)}.` } }); turnBudget = 0; continue;
@@ -1272,12 +1284,12 @@ async function consult1(env, cat, messages, build) {
       const h2 = hist.slice(0, nClient).map(m => ({ role: m.role, parts: m.parts.map(p => ({ text: p.text })) }));
       h2.push({ role: 'model', parts: [{ text: 'Подбираю сборку.' }] });
       const pres = {}; addPeriph(pres, auto.r.total, 0);
-      h2.push({ role: 'user', parts: [{ text: `[Служебное] Программа подобрала сборку:\n${buildLines(auto.v.b)}\nИтого ${money(auto.r.total)}.${pres.items ? ` Рядом с ней клиент видит товары: ${pres.items.map(x => `«${x.n.slice(0, 60)}» — ${money(x.p)}`).join('; ')} — других моделей периферии не называй.` : ''} Оценка среднего FPS (${RESL[auto.r.res] || 'FHD'}): CS2 ~${auto.r.fps.esports}, тяжёлые игры ~${auto.r.fps.aaa}. Напиши клиенту ответ про эту сборку (3–5 предложений): почему она подходит под его задачу и ориентировочный FPS диапазоном.` }] });
+      h2.push({ role: 'user', parts: [{ text: `[Служебное] Программа подобрала сборку:\n${buildLines(auto.v.b)}\nИтого ${money(auto.r.total)}.${pres.items ? ` Рядом с ней клиент видит товары: ${pres.items.map(x => `«${x.n.slice(0, 60)}» — ${money(x.p)}`).join('; ')} — других моделей периферии не называй.` : ''} ${aiNow ? `${aiLine} Напиши клиенту ответ про эту сборку (3–5 предложений): какие нейросети на ней пойдут. FPS и игры не упоминай.` : `Оценка среднего FPS (${RESL[auto.r.res] || 'FHD'}): CS2 ~${auto.r.fps.esports}, тяжёлые игры ~${auto.r.fps.aaa}. Напиши клиенту ответ про эту сборку (3–5 предложений): почему она подходит под его задачу и ориентировочный FPS диапазоном.`}` }] });
       const { parts } = await call(env, system, h2, true);
       const out = { ...auto.r.build }, reply = parts.map(p => p.text || '').join('').replace(/\*\*/g, '').trim().replace(/^Подбираю сборку\.\s*/, '');
       log.push('показан вариант auto_build');
       const g = auto.v.b.gpu ? auto.v.b.gpu.x.n.replace(/^(видеокарта|vga( card)?)\s*/i, '').slice(0, 40) : skipU.includes('gpu') ? `под вашу видеокарту${ownGpu ? ' ' + ownGpu.n : ''} (она в сумму не входит)` : 'встроенная графика';
-      const canned = `Подобрал сборку за ${money(auto.r.total)}: ${auto.v.b.cpu ? auto.v.b.cpu.x.n.replace(/^(процессор|cpu)\s*/i, '').slice(0, 40) : ownOk && ownOk.cpu ? 'под ваш ' + ownOk.cpu.n : 'остальные детали'}, ${g}.${auto.v.b.gpu ? ` Ориентировочно в ${RESL[auto.r.res] || 'Full HD'}: CS2 — в среднем около ${auto.r.fps.esports} fps (в напряжённые моменты ниже), тяжёлые игры — около ${auto.r.fps.aaa} fps на высоких.` : ''}${auto.v.b.gpu && (auto.v.b.gpu.f.used || auto.v.b.gpu.f.hid) ? ' Видеокарта в этой сборке б/у.' : ''}${auto.v.b.mon ? ` Монитор ${auto.v.b.mon.x.n.replace(/^монитор\s*/i, '').slice(0, 35).trim()} включён в сумму.` : ''}`;
+      const canned = `Подобрал сборку за ${money(auto.r.total)}: ${auto.v.b.cpu ? auto.v.b.cpu.x.n.replace(/^(процессор|cpu)\s*/i, '').slice(0, 40) : ownOk && ownOk.cpu ? 'под ваш ' + ownOk.cpu.n : 'остальные детали'}, ${g}.${aiNow ? ' ' + aiLine : auto.v.b.gpu ? ` Ориентировочно в ${RESL[auto.r.res] || 'Full HD'}: CS2 — в среднем около ${auto.r.fps.esports} fps (в напряжённые моменты ниже), тяжёлые игры — около ${auto.r.fps.aaa} fps на высоких.` : ''}${auto.v.b.gpu && (auto.v.b.gpu.f.used || auto.v.b.gpu.f.hid) ? ' Видеокарта в этой сборке б/у.' : ''}${auto.v.b.mon ? ` Монитор ${auto.v.b.mon.x.n.replace(/^монитор\s*/i, '').slice(0, 35).trim()} включён в сумму.` : ''}`;
       // запасной ответ модель пишет без проверки: убираем рассуждения вслух, а если текст не о той сборке — пишем сами
       // (было 26.12: «Сейчас заменю БП… Ищу блок…», «без монитора, 650 Вт, 81 790» — а в сборке монитор, 550 Вт и 89 670)
       const said = reply.replace(/([^\s.!?][.!?])(?=[А-ЯЁ][а-яё])/g, '$1 ').split(/(?<=[.!?])\s+(?=[А-ЯЁA-Z])/).filter(z => !/^(сейчас|ищу|нашёл|нашел|собираю|делаю|подбираю|проверяю|пересобираю|заменяю)(?![а-яё])/i.test(z)).join(' ');
