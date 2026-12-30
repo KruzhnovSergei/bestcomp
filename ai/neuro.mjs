@@ -10,10 +10,11 @@ export const isNeuro = t => { t = String(t || ''); return NAMES.test(t) || (TASK
 
 const VR = { 'RTX 5090': 32, 'RTX 4090': 24, 'RTX 3090': 24, 'RTX 3090 Ti': 24, 'RTX 5080': 16, 'RTX 5070 Ti': 16, 'RTX 4080': 16, 'RTX 4080 Super': 16, 'RTX 4070 Ti': 12, 'RTX 5070': 12, 'RTX 4070': 12, 'RTX 4070 Super': 12, 'RTX 3060': 12, 'RTX 3080 Ti': 12, 'RTX 3080': 10, 'RTX 3070': 8, 'RTX 3070 Ti': 8, 'RTX 3060 Ti': 8, 'RTX 5060': 8, 'RTX 5060 Ti': 8, 'RTX 4060': 8, 'RTX 4060 Ti': 8, 'RTX 3050': 6 };
 // видеопамять, ГБ — из названия товара, а если там нет — по модели (меньшее из возможных)
-export const vram = x => { if (!x) return 0; const m = String(x.n).match(/(?<![\d.,])(\d{1,2})\s?(?:gb|гб)(?![a-zа-яё])/i); return m ? +m[1] : VR[x.f && x.f.chip] || 0; };
+// GT 710/730/1030 — старые или совсем слабые карты: для нейросетей не годятся, сколько бы памяти ни было (было 30.12: GT 730 4 ГБ — «пойдёт Stable Diffusion 1.5»)
+export const vram = x => { if (!x || /^GT\s?\d/i.test(x.f && x.f.chip || '') || /(?<![a-z])gt[\s-]?(7[1-4]0|1030|6[1-4]0)/i.test(x.n)) return 0; const m = String(x.n).match(/(?<![\d.,])(\d{1,2})\s?(?:gb|гб)(?![a-zа-яё])/i); return m ? +m[1] : VR[x.f && x.f.chip] || 0; };
 export const isNV = x => /^(RTX|GTX|GT|Quadro|Tesla)/i.test(x && x.f && x.f.chip || '');
 // ценность видеокарты: ступени по видеопамяти, внутри ступени — скорость; Radeon и Arc без CUDA заводятся не во всех программах
-export function gpuScore(x) { if (!x) return 0; const v = vram(x), step = v >= 32 ? 520 : v >= 24 ? 420 : v >= 16 ? 300 : v >= 12 ? 200 : v >= 10 ? 135 : v >= 8 ? 105 : v >= 6 ? 60 : 25; return step * (isNV(x) ? 1 : 0.6) + (x.f.tier || 0) * 6; }
+export function gpuScore(x) { const v = vram(x); if (!v) return 0; const step = v >= 32 ? 520 : v >= 24 ? 420 : v >= 16 ? 300 : v >= 12 ? 200 : v >= 10 ? 135 : v >= 8 ? 105 : v >= 6 ? 60 : 25; return step * (isNV(x) ? 1 : 0.6) + (x.f.tier || 0) * 6; }
 
 // какая модель нужна клиенту: need — сколько памяти занимает 4-битная версия с небольшим контекстом, ГБ
 const MODELS = [
@@ -39,7 +40,7 @@ export function runs(v, ram) {
   if (v >= 12) return `в 4 битах целиком в видеопамяти: модели до 12–15 млрд параметров, SDXL с запасом, Flux в сжатом виде; ${big}`;
   if (v >= 8) return 'в 4 битах целиком в видеопамяти: модели до 7–9 млрд параметров, SDXL впритык';
   if (v > 0) return 'только маленькие модели (до 3–4 млрд параметров) и Stable Diffusion 1.5';
-  return 'без видеокарты — только маленькие модели на процессоре, медленно; картинки практически не генерировать';
+  return 'только маленькие языковые модели на процессоре, медленно; для генерации картинок этот компьютер не подходит';
 }
 const topVram = cat => Math.max(0, ...(cat.bySlot.gpu || []).filter(isNV).map(vram));
 // справка для модели — добавляется к сообщению клиента, только когда разговор о нейросетях
