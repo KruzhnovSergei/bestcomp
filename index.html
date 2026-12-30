@@ -107,6 +107,7 @@ nav.nav a.nav-cat svg{width:16px;height:16px;fill:none;stroke:currentColor;strok
 .att-p button{flex:none;width:44px;height:44px;border:0;background:transparent;color:var(--text);font-size:24px;line-height:1;cursor:pointer}
 .msg img.att-m{display:block;max-width:min(220px,100%);max-height:200px;border-radius:6px;margin:0 0 6px}.msg b.att-n{display:block;overflow-wrap:anywhere}
 .ai .kit[hidden]{display:none}
+.notice-bar{position:relative;z-index:21;background:var(--a3);color:#111;font:700 15px/1.4 var(--body)}.notice-bar .wrap{display:flex;align-items:center;gap:10px;padding-top:10px;padding-bottom:10px}.notice-bar svg{flex:none}.notice-bar span{flex:1;min-width:0}.notice-bar button{flex:none;background:none;border:0;color:inherit;font-size:24px;line-height:1;width:44px;height:44px;margin:-8px -8px -8px 0;cursor:pointer;border-radius:8px}.notice-bar button:hover{background:rgba(0,0,0,.08)}
 @media (max-width:640px){.ai .follow{flex-wrap:wrap}.ai .follow input{flex:1 1 100%;order:-1}.ai .follow .btn{flex:1}}
 .inst{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:center;justify-content:space-between;padding:20px 22px;text-decoration:none;color:var(--text);border-color:var(--a2)}.inst:hover{background:var(--slot)}
 .inst-t{flex:1 1 280px;display:flex;flex-direction:column;gap:4px;font-size:16px;line-height:1.4}.inst-t>b{font-size:24px;line-height:1.2}
@@ -534,6 +535,7 @@ header.top:not(.open) nav.nav a:nth-child(n+4){display:none}
 <script src="files.js?v=2" defer></script>
 <script src="stats.js?v=2610232302"></script>
 <script src="pcs.js?v=2612241700"></script>
+<script src="notice.js?v=2610232302"></script>
 <script>
 (function(){
   const $=id=>document.getElementById(id), NF=new Intl.NumberFormat('ru-RU'), money=v=>NF.format(Math.round(v))+' сом';
