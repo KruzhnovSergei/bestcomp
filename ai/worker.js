@@ -4,6 +4,7 @@
 import { DurableObject } from 'cloudflare:workers';
 import { indexParts, indexLaptops, indexExtras, consult } from './core.mjs';
 import { consultPhoto, listAnswer } from './photo.mjs';
+import { warning, withNote, stripNote } from './notice.mjs';
 
 let CAT = null, CAT_AT = 0;
 async function catalog(env) {
@@ -14,6 +15,19 @@ async function catalog(env) {
   try { const n = await fetch(env.LAPTOPS_URL || 'https://bestcomp.kg/data/laptops.json', { cf: { cacheTtl: 300 } }); cat.nb = n.ok ? indexLaptops(await n.json()) : (CAT && CAT.nb); } catch (e) { cat.nb = CAT && CAT.nb; }
   try { const n = await fetch(env.EXTRAS_URL || 'https://bestcomp.kg/data/extras.json', { cf: { cacheTtl: 300 } }); cat.ex = n.ok ? indexExtras(await n.json()) : (CAT && CAT.ex); } catch (e) { cat.ex = CAT && CAT.ex; }
   CAT = cat; CAT_AT = Date.now(); return CAT;
+}
+
+// объявление магазина на сайте (sitecat/notice, пишется в «Склад и касса»): о выходных консультант предупреждает по нему
+let NOTE = null, NOTE_AT = 0;
+async function notice(env) {
+  if (Date.now() - NOTE_AT < 2 * 60 * 1000) return NOTE;
+  const P = env.FS_PROJECT, K = env.FS_API_KEY || FS_WEB_KEY; if (!P || !K) return null;
+  try {
+    const r = await fetch(`https://firestore.googleapis.com/v1/projects/${P}/databases/(default)/documents/sitecat/notice?key=${K}`, { signal: AbortSignal.timeout(2500) });
+    if (r.ok) { const f = (await r.json()).fields || {}, v = k => f[k] && f[k].stringValue || ''; NOTE = { text: v('text'), until: v('until'), at: v('at') }; NOTE_AT = Date.now(); }
+    else if (r.status === 404) { NOTE = null; NOTE_AT = Date.now(); } // объявление убрали
+  } catch (e) { console.log('notice error', String(e && e.message || e)); } // база не ответила — живём со старым
+  return NOTE;
 }
 
 // Дневные лимиты — один общий счётчик на Cloudflare (Durable Object), сутки по Бишкеку (UTC+6):
@@ -249,7 +263,8 @@ export default {
       src = file ? { text: file.text } : { images: imgs };
       body.caption = cap; body.messages = (Array.isArray(body.messages) ? body.messages : []).concat({ role: 'user', text: cap || (file ? 'Подберите по файлу' : 'Подберите по фото') });
     }
-    const allMsgs = Array.isArray(body.messages) ? body.messages.filter(m => m && typeof m.text === 'string' && m.text.trim()) : [], messages = allMsgs.slice(-14);
+    const rawMsgs = Array.isArray(body.messages) ? body.messages.filter(m => m && typeof m.text === 'string' && m.text.trim()) : [];
+    const allMsgs = rawMsgs.map(m => m.role === 'assistant' ? { ...m, text: stripNote(m.text) || m.text } : m), messages = allMsgs.slice(-14); // предупреждение о выходных в разборе разговора не участвует
     // длинный разговор: слова клиента из начала (бюджет, «комплект», «монитор», «своя видеокарта») нужны программе, модель их не получает
     // (было 25.12: на 13-м вопросе из комплекта пропал монитор)
     { let sum = messages.reduce((s, m) => s + m.text.length, 0);
@@ -260,10 +275,13 @@ export default {
     const over = await overLimit(env, ip, String(body.cid || ''), photo);
     if (over) { console.log('limit', over); return json({ error: LIMIT_MSG[over] || LIMIT_MSG.all, limit: over }, 429, h); }
     try {
-      const cat = await catalog(env);
+      const [cat, nt] = await Promise.all([catalog(env), notice(env)]);
+      let warn = null; try { warn = warning(nt); } catch (e) { console.log('notice parse', String(e && e.message || e)); }
+      cat.note = warn ? warn.prompt : '';
       const cur = body.build && typeof body.build === 'object' ? body.build : null;
       const penv = /^claudetest/.test(String(body.cid || '')) ? { ...env, AI_FALLBACK: 'off' } : env; // наши проверки не тратят запасную платную модель
       const out = photo ? await consultPhoto(penv, cat, src, body.caption, messages.slice(0, -1), cur) : (listAnswer(cat, messages, cur) || await consult(penv, cat, messages, cur)); // список деталей текстом — разбирает программа
+      out.reply = withNote(out.reply, warn, rawMsgs);
       if (photo) messages[messages.length - 1].text = `${body.doc ? '📄 ' + (body.doc.name || 'Файл') + (body.caption ? '\n' + body.caption : '') + '\nВ файле:' : '📷 ' + (body.caption || 'Фото без подписи') + '\nНа фото:'}\n${out.seenText || 'не прочитано'}`.slice(0, 1900); // в журнал — то, что прочитано с фото
       console.log(JSON.stringify({ q: messages[messages.length - 1].text.slice(0, 200), log: out.log, tokens: out.tokens }));
       if (ctx && ctx.waitUntil) ctx.waitUntil(saveChat(env, cat, body, messages, out, null, whoOf(req, body)));
