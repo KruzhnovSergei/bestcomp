@@ -864,6 +864,9 @@ async function consult1(env, cat, messages, build) {
         else if (!askB && !(+args.budget > 0) && prevB && !(PRICEQ.test(lastU) && (args.cpu_key || args.gpu_key))) { log.push(`бюджет 0 → ${money(prevB)} (назван раньше)`); args.budget = prevB; }
         // клиент новый бюджет не называл, а модель сама подняла его намного выше названного раньше (было 25.12: «бюджет 40 000» → «все новинки на высоких» → сборка за 129 550)
         else if (!askB && prevB && +args.budget > prevB * 1.1 && !args.gpu_key && !args.cpu_key && !/дорож|больше|мощн|сильн|увелич|добав|подним|не\s+важ|не\s+огранич|любой|без\s+(огранич|бюджет)|сколько\s+(стоит|будет|нужно|надо)/i.test(lastU)) { log.push(`бюджет ${money(+args.budget)} → ${money(prevB)} (назван раньше)`); args.budget = prevB; }
+        // модель сама выбрала процессор или видеокарту (клиент их не называл) и подняла бюджет выше названного — бюджет остаётся клиентский
+        // (было 30.12: «с монитором, бюджет 110.000» → «для ГТА 6, роблокс, КС 2» → подбор на 118 700 с i5-14600KF → сборка 117 410 «в пределах бюджета»)
+        else if (!askB && prevB && +args.budget > prevB * 1.02 && (args.gpu_key || args.cpu_key) && !gpuModels(allU).size && !new RegExp(CPUM, 'i').test(allU) && !/дорож|больше|мощн|сильн|увелич|добав|подним|не\s+важ|не\s+огранич|любой|без\s+(огранич|бюджет)|сколько\s+(стоит|будет|нужно|надо)/i.test(lastU)) { log.push(`бюджет ${money(+args.budget)} → ${money(prevB)} (назван раньше)`); args.budget = prevB; }
         // клиент сменил задачу, новый бюджет не называл, а модель взяла бюджетом цену прошлой сборки — бюджет остаётся тем, что назвал клиент
         // (было 27.12: «CS2, бюджет 70 000» → сборка 68 330 → «для Fallout 4 и The Last of Us» → подбор на 68 330 вместо 70 000)
         // и когда клиент раньше просил клавиатуру и мышь: тогда бюджет — названный минус деньги на них (было 28.12: комплект с клавиатурой → «до 100 000 с монитором» → «потянет ГТА6» → подбор на 92 630 — цену прошлой сборки)
@@ -1302,8 +1305,11 @@ async function consult1(env, cat, messages, build) {
       const sums = [...said.matchAll(/(\d{1,3}(?:[\s\u00a0\u202f]\d{3})+|\d{5,7})\s*сом/gi)].map(m => +m[1].replace(/\D/g, ''));
       const wrong = sums.some(n => n >= 10000 && !okS.has(n)) || (!kyrgyz && !sums.includes(auto.r.total) && said.length < 120)
         || (pw && [...said.matchAll(/(?:бп|блок[а-яё]*\s+питани)[^.!?\d]{0,30}(\d{3,4})\s*(?:w|вт)/gi)].some(m => +m[1] !== pw)) || (auto.v.b.mon ? /без\s+монитор/i.test(said) : /(с|вместе\s+с|плюс)\s+монитор|монитор[а-яё]*\s+(уже\s+)?(включ|вход)/i.test(said));
-      if (wrong) log.push('текст не о той сборке — написали сами');
-      const res = { reply: tellMiss(said.length > 40 && !wrong && !/^[{\[]/.test(said) ? said : canned, specMiss(spec, auto.v.b)), build: out, total: auto.r.total, warns: auto.v.warns, tokens, cached, log };
+      // служебный код в тексте (было 30.12: «…покажу в конфигураторе. {"cpu_key": …, "reply": …}») и «в пределах бюджета», когда сборка дороже бюджета клиента
+      const allP = auto.r.total + (pres.items || []).reduce((s2, x) => s2 + x.p, 0);
+      const wrong2 = wrong || /[{}]|"[a-z_]+"\s*:|\b[a-z]+_key\b/i.test(said) || (capB && allP > capB * 1.02 && /(?<!не\s)(?:уложил|укладыва|в\s+пределах|в\s+(?:ваш\S*\s+)?бюджет[её]?(?![а-яё])|помест|влез)/i.test(said));
+      if (wrong2) log.push('текст не о той сборке — написали сами');
+      const res = { reply: tellMiss(said.length > 40 && !wrong2 && !/^[{\[]/.test(said) ? said : canned, specMiss(spec, auto.v.b)), build: out, total: auto.r.total, warns: auto.v.warns, tokens, cached, log };
       if (pres.items) res.items = pres.items;
       const all = auto.r.total + (pres.items || []).reduce((s2, x) => s2 + x.p, 0);
       if (capB && all > capB * (overNoted ? 1 : 1.02) && !kyrgyz) res.reply += ` Обратите внимание: ${pres.items ? 'всё вместе' : 'сборка'} стоит ${money(all)} — это на ${money(all - capB)} больше вашего бюджета.`;
