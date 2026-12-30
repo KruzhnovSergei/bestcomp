@@ -251,6 +251,16 @@ export function autoBuild(cat, o) {
     if (top && usedG(top) && left >= 100000) { const nw = pool.filter(x => !usedG(x) && x.fpsA >= top.fpsA * 0.92).sort((a, b) => b.fpsA - a.fpsA || b.score - a.score || a.total - b.total)[0]; if (nw) top = nw; }
     if (top && top.fpsA > best.fpsA * 1.05) best = top; // заметно сильнее, а не +1 fps за лишние тысячи
   }
+  // большой бюджет, а процессор самый простой: в 2K/4K он почти не меняет оценку FPS, и перебор брал самый дешёвый —
+  // берём процессор сильнее при той же видеокарте, тратя не больше 60% остатка (было 30.12: Battlefield 6 в 4K за 1 000 000 —
+  // RTX 5080 с Ryzen 5 5600 на A520M и медленной памятью, 725 000 не потрачены)
+  if (B && best.parts.gpu && !o.cpu_key) { const slack0 = left - best.total;
+    if (slack0 >= Math.max(30000, left * 0.15)) {
+      const g0 = best.parts.gpu, cg = x => cpuGame(x.parts.cpu.f, x.parts.cpu.n), c0 = cg(best); let up = null;
+      for (const f of all) { const x = f(); if (x.parts.gpu !== g0 || x.total > left || x.total - best.total > slack0 * 0.6) continue;
+        const c = cg(x); if (c < c0 * 1.05) continue; if (!up || c > up.c || (c === up.c && x.total < up.x.total)) up = { x, c }; }
+      if (up) best = up.x;
+    } }
   if (B) {
     const P = best.parts; let slack = left - best.total;
     const swap = (id, x) => { if (!x || x === P[id]) return; slack -= x.p - P[id].p; best.total += x.p - P[id].p; P[id] = x; };
