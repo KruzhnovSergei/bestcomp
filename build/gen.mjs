@@ -40,8 +40,9 @@ const tplSrc = fs.readFileSync(path.join(ROOT, 'builds.html'), 'utf8');
 const HEADER = tplSrc.slice(tplSrc.indexOf('<header class="top">'), tplSrc.indexOf('</script>', tplSrc.indexOf('<header class="top">')) + 9).replace(/ aria-current="page"/g, '');
 const FOOTER = tplSrc.slice(tplSrc.indexOf('<footer class="foot">'), tplSrc.indexOf('</footer>') + 9);
 const CSSV = (tplSrc.match(/site\.css\?v=(\d+)/) || [])[1] || '1';
+const LANG_BTN = '<button class="lang" type="button" aria-label="Кыргызчага которуу"><span class="on">РУС</span><span>КЫР</span></button>';
 const SCRIPTS = (tplSrc.match(/<script src="(?:https:\/\/www\.gstatic|config\.js|stats\.js|notice\.js|share\.js|tg\.js|order\.js)[^"]*"><\/script>/g) || []).join('\n');
-function page({ url, title, desc, body, ld = [], og = SITE + '/logo-600.jpg?v=3', robots = '', canon = url }) {
+function page({ url, title, desc, body, ld = [], og = SITE + '/logo-600.jpg?v=3', robots = '', canon = url, ky = false }) { // ky — страница переведена на кыргызский (kg.js): в шапке кнопка РУС / КЫР
   return `<!doctype html>
 <html lang="ru">
 <head>
@@ -63,12 +64,13 @@ ${/rezerv-link/.test(og) ? '<meta property="og:image:width" content="1200">\n<me
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="site.css?v=${CSSV}">
+<script src="lang.js?v=1"${ky ? '' : ' defer'}></script>
 <script>/*NY*/window.BC_NY=function(){try{var L=localStorage,q=location.search,m=/[?&]ny=([01])/.exec(q);if(m)L.setItem('bc_ny',m[1]);var v=L.getItem('bc_ny'),on=new Date(Date.now()+216e5).toISOString().slice(0,10)<'2027-01-15'&&v!=='0'&&(1||v==='1');if(on){document.documentElement.setAttribute('data-ny','');var e=document.createElement('script');e.src='/ny.js?v=1';document.head.appendChild(e)}else if(L.getItem('bc_bg')==='ny')L.removeItem('bc_bg');return !!on}catch(e){return false}}()</script>
 <script>try{(function(d,L,q){if(/[?&]nd=0/.test(q))L.setItem('bc_nd','0');else if(/[?&]nd=1/.test(q))L.removeItem('bc_nd');if(L.getItem('bc_nd')==='0')return;var h=d.documentElement,t=L.getItem('bc_th');h.classList.add('nd');h.setAttribute('data-theme',t||'classic');h.setAttribute('data-bg',L.getItem('bc_bg')||(window.BC_NY?'ny':'circuit'));d.write('<link rel="stylesheet" href="/nd.css?v=15">');d.addEventListener('DOMContentLoaded',function(){var D=d.createElement('div');D.className='decor';D.setAttribute('aria-hidden','true');D.innerHTML='<i class="g1"></i><i class="g2"></i><i class="floor"></i><i class="bgx"></i><i class="bgy"></i>';d.body.insertBefore(D,d.body.firstChild)})})(document,localStorage,location.search)}catch(e){}</script>
 ${ld.map(x => `<script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', ...x }).replace(/</g, '\\u003c')}</script>`).join('\n')}
 </head>
 <body>
-${HEADER}
+${ky ? HEADER.replace('<a class="btn btn-accent" href="tel:', LANG_BTN + '<a class="btn btn-accent" href="tel:') : HEADER}
 ${body}
 ${FOOTER}
 ${SCRIPTS}
@@ -342,7 +344,7 @@ const instLine = (p, n) => p >= INST_MIN ? `<p class="g-more" style="margin:0;li
   <div class="faq">${faq.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</div>
   <p style="margin-top:24px;color:var(--muted)">Рассрочку предоставляет банк, решение и лимит — за банком.</p>
 </div></section></main>`;
-  write(INST_URL, page({ url: INST_URL, title: 'Компьютер в рассрочку в Бишкеке: Pay,Da!, Тумар, Zero | Bestcomp',
+  write(INST_URL, page({ url: INST_URL, ky: true, title: 'Компьютер в рассрочку в Бишкеке: Pay,Da!, Тумар, Zero | Bestcomp',
     desc: 'Компьютеры, ноутбуки и комплектующие в рассрочку на 3 или 6 месяцев: Pay,Da! (Optima Bank), Тумар (Bakai Bank), Zero (Айыл Банк). Магазин Bestcomp, Бишкек, ул. Сыдыкова 178.',
     body, ld: [crumbLd(C), { '@type': 'FAQPage', mainEntity: faq.map(([q, a]) => ({ '@type': 'Question', name: q, acceptedAnswer: { '@type': 'Answer', text: a } })) }] }));
   urls.push([INST_URL, 0.8]);

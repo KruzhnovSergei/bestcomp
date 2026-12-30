@@ -279,9 +279,10 @@ export default {
       let warn = null; try { warn = warning(nt); } catch (e) { console.log('notice parse', String(e && e.message || e)); }
       cat.note = warn ? warn.prompt : '';
       const cur = body.build && typeof body.build === 'object' ? body.build : null;
-      const penv = /^claudetest/.test(String(body.cid || '')) ? { ...env, AI_FALLBACK: 'off' } : env; // наши проверки не тратят запасную платную модель
+      const penv = /^claudetest/.test(String(body.cid || '')) ? { ...env, AI_FALLBACK: 'off' } : { ...env }; if (body.lang === 'ky') penv.KY = true; // на сайте выбран кыргызский язык
+      // наши проверки не тратят запасную платную модель
       const out = photo ? await consultPhoto(penv, cat, src, body.caption, messages.slice(0, -1), cur) : (listAnswer(cat, messages, cur) || await consult(penv, cat, messages, cur)); // список деталей текстом — разбирает программа
-      out.reply = withNote(out.reply, warn, rawMsgs);
+      out.reply = withNote(out.reply, warn, rawMsgs, body.lang === 'ky');
       if (photo) messages[messages.length - 1].text = `${body.doc ? '📄 ' + (body.doc.name || 'Файл') + (body.caption ? '\n' + body.caption : '') + '\nВ файле:' : '📷 ' + (body.caption || 'Фото без подписи') + '\nНа фото:'}\n${out.seenText || 'не прочитано'}`.slice(0, 1900); // в журнал — то, что прочитано с фото
       console.log(JSON.stringify({ q: messages[messages.length - 1].text.slice(0, 200), log: out.log, tokens: out.tokens }));
       if (ctx && ctx.waitUntil) ctx.waitUntil(saveChat(env, cat, body, messages, out, null, whoOf(req, body)));

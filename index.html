@@ -18,6 +18,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Russo+One&family=Exo+2:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&family=Unbounded:wght@600;800&family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="lang.js?v=1"></script>
 <script>/*NY*/window.BC_NY=function(){try{var L=localStorage,q=location.search,m=/[?&]ny=([01])/.exec(q);if(m)L.setItem('bc_ny',m[1]);var v=L.getItem('bc_ny'),on=new Date(Date.now()+216e5).toISOString().slice(0,10)<'2027-01-15'&&v!=='0'&&(1||v==='1');if(on){document.documentElement.setAttribute('data-ny','');var e=document.createElement('script');e.src='/ny.js?v=1';document.head.appendChild(e)}else if(L.getItem('bc_bg')==='ny')L.removeItem('bc_bg');return !!on}catch(e){return false}}()</script>
 <script>try{var t=localStorage.getItem('bc_th');if(/^(lava|toxic|cyber)$/.test(t)){t='';localStorage.removeItem('bc_th')}var g=localStorage.getItem('bc_bg');if(/^(crt|stars|speed|glow|iso|rings)$/.test(g)){g='';localStorage.removeItem('bc_bg')}document.documentElement.dataset.bg=g||(window.BC_NY?'ny':'circuit');if(t)document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="stylesheet" href="bg.css?v=16">
@@ -340,6 +341,7 @@ header.top:not(.open) nav.nav a:nth-child(n+4){display:none}
     <nav class="nav" aria-label="Основное меню">
       <a class="nav-cat" href="catalog.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><span>Каталог<span class="w2"> товаров</span></span></a><a class="nav-cfg" href="configurator.html"><b>Собрать ПК</b><small>сам или с помощью ИИ</small></a><a href="builds.html">Готовые ПК</a><a href="skupka.html">Скупка</a><a href="#contacts">Контакты</a>
     </nav>
+    <button class="lang" type="button" aria-label="Кыргызчага которуу"><span class="on">РУС</span><span>КЫР</span></button>
     <a class="btn phone" href="tel:+996707198806" aria-label="Позвонить: +996 707 198 806"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.900v3a2 2 0 0 1-2.200 2 19.800 19.800 0 0 1-8.600-3.100 19.500 19.500 0 0 1-6-6A19.800 19.800 0 0 1 2.100 4.200 2 2 0 0 1 4.100 2h3a2 2 0 0 1 2 1.700c.1.9.4 1.800.7 2.700a2 2 0 0 1-.5 2.100L8 9.800a16 16 0 0 0 6 6l1.300-1.300a2 2 0 0 1 2.100-.4c.9.3 1.800.6 2.700.7a2 2 0 0 1 1.700 2z"/></svg><span class="lbl">+996 707 198 806</span></a>
   </div></header>
   <div class="wrap fs"><form class="card" id="fsF" action="catalog.html" role="search">
@@ -654,7 +656,7 @@ header.top:not(.open) nav.nav a:nth-child(n+4){display:none}
     hist.push({role:'user',text:text||(pic.doc?'Подберите по списку из файла':'Подберите такие же детали, как на фото'),...(pic?pic.doc?{file:pic.name}:{img:pic.thumb}:{})});busy=true;aSent=!!pic;aDrop();render();
     try{
       const r=await fetch(AI.replace(/\/$/,'')+(pic?'/photo':'/chat'),{method:'POST',headers:{'content-type':'application/json'},
-        body:JSON.stringify({...(pic?{...(pic.text?{doc:{name:pic.name,text:pic.text}}:{images:pic.images}),text}:{}),messages:(pic?prev:hist.filter(m=>m.role!=='err')).map(m=>({role:m.role,text:m.text,...(m.lines&&m.laptops?{ex:m.laptops.map(x=>x.k)}:m.lines?{ex:[]}:{})})),build:last,cid:(()=>{try{let c=localStorage.getItem('bc_cid');if(!c){c=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('bc_cid',c)}return c}catch(e){return ''}})(),ref:(()=>{try{let r=sessionStorage.getItem('bc_ref');if(r===null){r=document.referrer&&!/bestcomp\.kg/.test(document.referrer)?document.referrer:'';sessionStorage.setItem('bc_ref',r)}return r}catch(e){return ''}})(),page:location.pathname})});
+        body:JSON.stringify({...(pic?{...(pic.text?{doc:{name:pic.name,text:pic.text}}:{images:pic.images}),text}:{}),messages:(pic?prev:hist.filter(m=>m.role!=='err')).map(m=>({role:m.role,text:m.text,...(m.lines&&m.laptops?{ex:m.laptops.map(x=>x.k)}:m.lines?{ex:[]}:{})})),build:last,...(window.BC_LANG==='ky'?{lang:'ky'}:{}),cid:(()=>{try{let c=localStorage.getItem('bc_cid');if(!c){c=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('bc_cid',c)}return c}catch(e){return ''}})(),ref:(()=>{try{let r=sessionStorage.getItem('bc_ref');if(r===null){r=document.referrer&&!/bestcomp\.kg/.test(document.referrer)?document.referrer:'';sessionStorage.setItem('bc_ref',r)}return r}catch(e){return ''}})(),page:location.pathname})});
       const j=await r.json().catch(()=>({}));
       if(!r.ok||!j.reply)throw new Error(j.error||'Консультант не ответил — попробуйте ещё раз.');
       const m={role:'assistant',text:j.reply};
