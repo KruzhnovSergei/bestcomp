@@ -14,6 +14,7 @@ async function catalog(env) {
   const cat = indexParts(await r.json());
   try { const n = await fetch(env.LAPTOPS_URL || 'https://bestcomp.kg/data/laptops.json', { cf: { cacheTtl: 300 } }); cat.nb = n.ok ? indexLaptops(await n.json()) : (CAT && CAT.nb); } catch (e) { cat.nb = CAT && CAT.nb; }
   try { const n = await fetch(env.EXTRAS_URL || 'https://bestcomp.kg/data/extras.json', { cf: { cacheTtl: 300 } }); cat.ex = n.ok ? indexExtras(await n.json()) : (CAT && CAT.ex); } catch (e) { cat.ex = CAT && CAT.ex; }
+  try { const n = await fetch('https://bestcomp.kg/data/kits.json', { cf: { cacheTtl: 300 } }); cat.kits = n.ok ? await n.json() : (CAT && CAT.kits) || []; } catch (e) { cat.kits = (CAT && CAT.kits) || []; } // комплекты резервного питания
   CAT = cat; CAT_AT = Date.now(); return CAT;
 }
 

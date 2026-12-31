@@ -302,6 +302,7 @@ const KITS = [
   { id: 'lfp', name: 'Литий', label: 'VMH1.2k (1200 Вт) + LiFePO4 200 А·ч', parts: ['vmh12', 'lfp200'], w: 1200, wh: 2000, kind: 'литиевая батарея LiFePO4 200 А·ч',
     facts: [['10–14 ч', 'роутер, ноутбук, свет и телевизор'], ['× 3', 'запас энергии против AGM 100 А·ч'], ['в разы', 'дольше срок службы батареи']] },
 ].filter(k => k.parts.every(p => kitPart[p])).map(k => ({ ...k, items: k.parts.map(p => kitPart[p]), total: k.parts.reduce((t, p) => t + kitPart[p].p, 0) }));
+write('data/kits.json', JSON.stringify(KITS.map(k => ({ name: k.name, label: k.label, w: k.w, wh: k.wh, total: k.total })))); // для ИИ-консультанта: работа без света
 const kitOf = new Map(); for (const k of KITS) for (const x of k.items) { if (!kitOf.has(x)) kitOf.set(x, []); kitOf.get(x).push(k); }
 // ---------- рассрочка: банки и сроки назвал владелец 26.12.2026; цену в рассрочку подтверждает менеджер ----------
 const WAR_URL = 'garantiya-dostavka.html';
