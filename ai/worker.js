@@ -210,7 +210,7 @@ export default {
       })());
       return new Response(null, { status: 302, headers: { location: to, 'cache-control': 'no-store', 'x-robots-tag': 'noindex' } });
     }
-    if (url.pathname === '/health') return json({ ok: true, provider: env.AI_PROVIDER || 'gemini', model: env.AI_MODEL || '' }, 200, h);
+    if (url.pathname === '/health') return json({ ok: true, provider: env.AI_PROVIDER || 'gemini', model: env.AI_MODEL || '', claude: !!env.ANTHROPIC_API_KEY }, 200, h);
     if (url.pathname === '/chats') { // журнал разговоров — только с ключом LOG_KEY (его знает только задача проверки на GitHub)
       const k = req.headers.get('x-log-key') || '';
       if (!env.LOG_KEY || !env.LIM || k.length !== env.LOG_KEY.length || k !== env.LOG_KEY) return json({ error: 'forbidden' }, 403, h);
@@ -280,18 +280,20 @@ export default {
       let warn = null; try { warn = warning(nt); } catch (e) { console.log('notice parse', String(e && e.message || e)); }
       cat.note = warn ? warn.prompt : '';
       const cur = body.build && typeof body.build === 'object' ? body.build : null;
-      const penv = /^claudetest/.test(String(body.cid || '')) ? { ...env, AI_FALLBACK: 'off' } : { ...env }; if (body.lang === 'ky') penv.KY = true; // на сайте выбран кыргызский язык
+      const penv = /^claudetest/.test(String(body.cid || '')) ? { ...env, AI_FALLBACK: 'off' } : { ...env }; if (/^claudetest/.test(String(body.cid || ''))) penv.USE = {};
+      { const m = String(body.cid || '').match(/^claudetest-(haiku|sonnet)/); if (m && env.ANTHROPIC_API_KEY) Object.assign(penv, { AI_PROVIDER: 'claude', AI_MODEL: m[1] === 'haiku' ? 'claude-haiku-5-5' : 'claude-sonnet-5-6', AI_THINKING: m[1] === 'haiku' ? 'medium' : 'low' }); } // сравнение моделей: клиентам отвечает AI_MODEL
+      if (body.lang === 'ky') penv.KY = true; // на сайте выбран кыргызский язык
       // наши проверки не тратят запасную платную модель
       const out = photo ? await consultPhoto(penv, cat, src, body.caption, messages.slice(0, -1), cur) : (listAnswer(cat, messages, cur) || await consult(penv, cat, messages, cur)); // список деталей текстом — разбирает программа
       out.reply = withNote(out.reply, warn, rawMsgs, body.lang === 'ky', isEn(out.reply || ''));
       if (photo) messages[messages.length - 1].text = `${body.doc ? '📄 ' + (body.doc.name || 'Файл') + (body.caption ? '\n' + body.caption : '') + '\nВ файле:' : '📷 ' + (body.caption || 'Фото без подписи') + '\nНа фото:'}\n${out.seenText || 'не прочитано'}`.slice(0, 1900); // в журнал — то, что прочитано с фото
       console.log(JSON.stringify({ q: messages[messages.length - 1].text.slice(0, 200), log: out.log, tokens: out.tokens }));
       if (ctx && ctx.waitUntil) ctx.waitUntil(saveChat(env, cat, body, messages, out, null, whoOf(req, body)));
-      return json({ reply: out.reply, build: out.build, total: out.total || 0, warns: out.warns || [], laptops: out.laptops || null, items: out.items || null }, 200, h);
+      return json({ reply: out.reply, build: out.build, total: out.total || 0, warns: out.warns || [], laptops: out.laptops || null, items: out.items || null, ...(penv.USE ? { use: penv.USE, model: penv.AI_MODEL, log: out.log } : {}) }, 200, h);
     } catch (e) {
       console.log('error', String(e && e.message || e));
       if (ctx && ctx.waitUntil && CAT) ctx.waitUntil(saveChat(env, CAT, body, messages, null, 'Консультант сейчас недоступен: ' + String(e && e.message || e).slice(0, 200), whoOf(req, body)));
-      return json({ error: 'Консультант сейчас недоступен — попробуйте через минуту или напишите нам в WhatsApp.' }, 502, h);
+      return json({ error: 'Консультант сейчас недоступен — попробуйте через минуту или напишите нам в WhatsApp.', ...(/^claudetest/.test(String(body.cid || '')) ? { why: String(e && e.message || e).slice(0, 300) } : {}) }, 502, h);
     }
   },
 };

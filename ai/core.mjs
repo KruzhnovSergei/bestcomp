@@ -376,6 +376,26 @@ async function callGemini(env, system, hist, noTools) {
   }
   return { parts: out, usage: j.usageMetadata };
 }
+// Claude напрямую (api.anthropic.com, ключ — секрет ANTHROPIC_API_KEY). Правила магазина и описания инструментов кэшируются — повторные обращения дешевле.
+async function callClaude(env, system, hist, noTools) {
+  const msgs = [];
+  for (const m of hist) {
+    if (m.role === 'user') { const res = m.parts.filter(p => p.result), txt = m.parts.filter(p => p.text != null && String(p.text).trim());
+      const c = [...res.map(p => ({ type: 'tool_result', tool_use_id: p.result.id, content: String(p.result.text || '—') })), ...txt.map(p => ({ type: 'text', text: p.text }))]; if (c.length) msgs.push({ role: 'user', content: c });
+    } else { // ответ модели возвращаем как пришёл: вместе с блоками размышлений, без них сервер не примет вызов инструмента
+      const c = m.parts.raw || m.parts.filter(p => p.call || String(p.text || '').trim()).map(p => p.call ? { type: 'tool_use', id: p.call.id, name: p.call.name, input: p.call.args } : { type: 'text', text: p.text }); if (c.length) msgs.push({ role: 'assistant', content: c }); }
+  }
+  const r = await fetch('https://api.anthropic.com/v1/messages', { method: 'POST', signal: AbortSignal.timeout(+env.AI_TIMEOUT_MS || 25000),
+    headers: { 'content-type': 'application/json', 'x-api-key': env.ANTHROPIC_API_KEY, 'anthropic-version': '2023-06-01' },
+    body: JSON.stringify({ model: env.AI_MODEL, max_tokens: 6000, output_config: { effort: env.AI_THINKING || 'low' }, system: [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }],
+      tools: TOOLS.map(f => ({ name: f.name, description: f.description, input_schema: f.parameters })), ...(noTools ? { tool_choice: { type: 'none' } } : {}), messages: msgs }) });
+  if (!r.ok) throw new Error(`Claude ${r.status}: ${(await r.text()).slice(0, 300)}`);
+  const j = await r.json(), out = [];
+  for (const b of j.content || []) { if (b.type === 'text' && b.text.trim()) out.push({ text: b.text }); else if (b.type === 'tool_use') out.push({ call: { id: b.id, name: b.name, args: JSON.parse(JSON.stringify(b.input || {})) } }); }
+  out.raw = j.content || [];
+  const u = j.usage || {}, use = { in: u.input_tokens || 0, cw: u.cache_creation_input_tokens || 0, cr: u.cache_read_input_tokens || 0, out: u.output_tokens || 0 };
+  return { parts: out, use, usage: { total_tokens: use.in + use.cw + use.cr + use.out, cachedContentTokenCount: use.cr } };
+}
 async function callOpenAI(env, system, hist, noTools) {
   const msgs = [{ role: 'system', content: system }];
   for (const m of hist) {
@@ -493,7 +513,7 @@ export async function consult(env, cat, messages, build) {
   return out;
 }
 async function consult0(env, cat, messages, build) {
-  if ((env.AI_PROVIDER || 'gemini') !== 'openai') { // Gemini: если основная модель не ответила — отвечает резервная (дешёвая)
+  if (!/^(openai|claude)$/.test(env.AI_PROVIDER || 'gemini')) { // Gemini: если основная модель не ответила — отвечает резервная (дешёвая)
     const fb = env.FALLBACK_MODEL;
     if (!fb || fb === env.AI_MODEL || env.AI_FALLBACK === 'off') return consult1(env, cat, messages, build);
     try { return await consult1(env, cat, messages, build); }
@@ -755,7 +775,8 @@ async function consult1(env, cat, messages, build) {
   // игровой монитор — от 144 Гц
   const gameMon = userMsgs.some(t => /(игров|г[еэ]йм)[а-яё]*\s+(монитор|экран|моник)|(монитор|экран|моник)[^.!?\n]{0,50}(игровой|игровый|г[еэ]ймерск)(?!\s+(пк|комп|системн))/i.test(t));
   const prevPurpose = purposeOf(lastU) ? '' : (() => { for (let i = userMsgs.length - 2; i >= 0; i--) { const k = purposeOf(userMsgs[i]); if (k) return k; } return ''; })();
-  const call = (env.AI_PROVIDER || 'gemini') === 'openai' ? callOpenAI : callGemini;
+  const call0 = { openai: callOpenAI, claude: callClaude }[env.AI_PROVIDER] || callGemini, call = async (...a) => { const z = await call0(...a);
+    if (env.USE) { const u = z.usage || {}, x = z.use || { in: (u.prompt_tokens || 0) - ((u.prompt_tokens_details || {}).cached_tokens || 0), cw: 0, cr: (u.prompt_tokens_details || {}).cached_tokens || 0, out: u.completion_tokens || 0, cost: u.cost || 0 }; for (const k in x) env.USE[k] = (env.USE[k] || 0) + x[k]; env.USE.calls = (env.USE.calls || 0) + 1; } return z; }; // USE — расход, только для наших проверок
   const log = []; let tokens = 0, cached = 0, last = null, onlySearch = 0;
   // модели клавиатур и мышей, которые модель хотела поставить, а программа заменила: в тексте их быть не должно
   // (было 25.12: в тексте Bloody B318 и P91S, а в карточках другие клавиатура и мышь)
