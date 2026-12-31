@@ -170,7 +170,7 @@ async function saveChat(env, cat, body, messages, out, err, who) {
       cid: String(body.cid || '').replace(/[^a-z0-9]/gi, '').slice(0, 40), page: String(body.page || '').slice(0, 120),
       turn: messages.filter(m => m.role !== 'assistant').length, q: String(messages[messages.length - 1].text).slice(0, 2000), a: reply.slice(0, 3000),
       total: out && +out.total || 0, parts, cards, flags: flags.slice(0, 8), steps: log.join(' → ').slice(0, 800),
-      model: String((log.some(x => /резерв/.test(x)) ? env.FALLBACK_MODEL : env.AI_MODEL) || '').slice(0, 40),
+      model: String((log.some(x => /резерв: Muse/.test(x)) && !log.some(x => /резерв: (?!Muse)/.test(x)) ? env.ALT_MODEL : log.some(x => /резерв/.test(x)) ? env.FALLBACK_MODEL : env.AI_MODEL) || '').slice(0, 40),
       cfg: b ? ('https://bestcomp.kg/configurator.html#' + Object.keys(SN).filter(id => b[id]).map(id => id + '.' + b[id] + (b[id + '_qty'] > 1 ? '.' + b[id + '_qty'] : '')).join('~')).slice(0, 600) : '',
     };
     if (who) Object.assign(rec, who);
@@ -281,7 +281,8 @@ export default {
       cat.note = warn ? warn.prompt : '';
       const cur = body.build && typeof body.build === 'object' ? body.build : null;
       const penv = /^claudetest/.test(String(body.cid || '')) ? { ...env, AI_FALLBACK: 'off' } : { ...env }; if (/^claudetest/.test(String(body.cid || ''))) penv.USE = {};
-      { const m = String(body.cid || '').match(/^claudetest-(haiku|sonnet)/); if (m && env.ANTHROPIC_API_KEY) Object.assign(penv, { AI_PROVIDER: 'claude', AI_MODEL: m[1] === 'haiku' ? 'claude-haiku-5-5' : 'claude-sonnet-5-6', AI_THINKING: m[1] === 'haiku' ? 'medium' : 'low' }); } // сравнение моделей: клиентам отвечает AI_MODEL
+      { const m = String(body.cid || '').match(/^claudetest-(haiku|muse|nokey)/); // проверка: другая модель или «ключ не работает»
+        if (m) Object.assign(penv, m[1] === 'haiku' ? { AI_MODEL: 'claude-haiku-5-5', AI_THINKING: 'medium' } : m[1] === 'muse' ? { AI_PROVIDER: 'openai', AI_MODEL: env.ALT_MODEL, AI_THINKING: env.ALT_THINKING } : { ANTHROPIC_API_KEY: 'x' }); }
       if (body.lang === 'ky') penv.KY = true; // на сайте выбран кыргызский язык
       // наши проверки не тратят запасную платную модель
       const out = photo ? await consultPhoto(penv, cat, src, body.caption, messages.slice(0, -1), cur) : (listAnswer(cat, messages, cur) || await consult(penv, cat, messages, cur)); // список деталей текстом — разбирает программа

@@ -7,15 +7,19 @@ workers_dev = true
 routes = [{ pattern = "go.bestcomp.kg", custom_domain = true }]
 
 [vars]
-# Какая нейросеть отвечает клиентам. С 24.12.2026 основная — Muse Ember 1.1 через OpenRouter, запасная — Gemini.
-#   Вернуть Gemini основной: AI_PROVIDER = "gemini", AI_MODEL = "gemini-4-hydrogen", AI_THINKING = "low", FALLBACK_MODEL = "gemini-3.5-flash-lite".
-#   Свой сервер (vLLM / llama.cpp): AI_BASE_URL = "https://ваш-сервер/v1", ключ — секрет GitHub QWEN_API_KEY.
+# Какая нейросеть отвечает клиентам. С 01.01.2027 основная — Claude Sonnet 5.6 (кредиты API 100 $ в месяц из подписки Max, секрет ANTHROPIC_API_KEY),
+#   запасная — Muse Ember 1.1 через OpenRouter (ALT_*), последняя — Gemini (FALLBACK_MODEL).
+#   Вернуть Muse основной: AI_PROVIDER = "openai", AI_MODEL = "meta/muse-ember-1.1", AI_THINKING = "medium".
+#   Свой сервер (vLLM / llama.cpp): AI_PROVIDER = "openai", AI_BASE_URL — адрес сервера, ключ — секрет GitHub QWEN_API_KEY.
 #   Ключ OpenRouter — секрет GitHub OPENROUTER_API_KEY; первый ключ действует до 22.06.2027.
-AI_PROVIDER = "openai"
-AI_MODEL = "meta/muse-ember-1.1"
-AI_THINKING = "medium"
+AI_PROVIDER = "claude"
+AI_MODEL = "claude-sonnet-5-6"
+AI_THINKING = "low"
+ALT_MODEL = "meta/muse-ember-1.1"      # отвечает, если Claude не ответил или кредиты закончились
+ALT_THINKING = "medium"
+PHOTO_MODEL = "meta/muse-ember-1.1"    # разбирает фото и файлы
 AI_BASE_URL = "https://openrouter.ai/api/v1"
-FALLBACK_MODEL = "gemini-4-hydrogen"   # отвечает, если основная не ответила, упёрлась в лимит или закончились деньги
+FALLBACK_MODEL = "gemini-4-hydrogen"   # отвечает, если не ответили обе первые
 AI_TIMEOUT_MS = "20000"    # ждать один запрос к модели
 AI_DEADLINE_MS = "30000"   # ждать весь ответ, потом отвечает запасная
 PARTS_URL = "https://bestcomp.kg/data/parts.json"

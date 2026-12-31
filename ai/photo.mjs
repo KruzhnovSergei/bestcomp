@@ -44,7 +44,7 @@ async function readGemini(env, src) {
   const j = await r.json(); return { seen: cleanSeen(parseJson((j.candidates?.[0]?.content?.parts || []).filter(p => p.text && !p.thought).map(p => p.text).join(''))), tokens: j.usageMetadata?.totalTokenCount || 0 };
 }
 export async function readPhoto(env, src) {
-  if ((env.AI_PROVIDER || 'gemini') !== 'openai') return readGemini(env, src);
+  if (!/^(openai|claude)$/.test(env.AI_PROVIDER || 'gemini')) return readGemini(env, src); // при основном Claude фото читает PHOTO_MODEL (Muse)
   try { return await readOpenAI(env, src); }
   catch (e) { if (!env.GEMINI_API_KEY || env.AI_FALLBACK === 'off') throw e; console.log('фото: отвечает Gemini:', String(e && e.message || e).slice(0, 200)); return { ...await readGemini(env, src), fb: true }; }
 }

@@ -512,7 +512,19 @@ export async function consult(env, cat, messages, build) {
   }
   return out;
 }
+// Claude не ответил (кончились кредиты, ключ истёк, сбой) — сразу отвечает Muse, а если и она молчит — Gemini
+let claudeOff = 0; // кредиты или ключ закончились — 10 минут Claude не дёргаем
 async function consult0(env, cat, messages, build) {
+  if (env.AI_PROVIDER === 'claude' && env.ALT_MODEL) {
+    let why = !env.ANTHROPIC_API_KEY ? 'нет ключа' : Date.now() < claudeOff ? 'пауза' : '';
+    if (!why) { let tm; const dl = new Promise((_, rej) => { tm = setTimeout(() => rej(new Error('нет ответа за ' + ((+env.AI_DEADLINE_MS || 30000) / 1000) + ' с')), +env.AI_DEADLINE_MS || 30000); });
+      try { return await Promise.race([consult1(env, cat, messages, build), dl]); }
+      catch (e) { why = String(e && e.message || e).slice(0, 200); if (!env.USE && /Claude 40[0-3]/.test(why) && /credit|billing|api-key|authentication|expired|permission/i.test(why)) claudeOff = Date.now() + 6e5; }
+      finally { clearTimeout(tm); } }
+    console.log(`${env.AI_MODEL} не ответила, отвечает ${env.ALT_MODEL}:`, why);
+    const out = await consult0({ ...env, AI_PROVIDER: 'openai', AI_MODEL: env.ALT_MODEL, AI_THINKING: env.ALT_THINKING || 'medium' }, cat, messages, build);
+    out.log = ['(резерв: Muse)'].concat(out.log || []); return out;
+  }
   if (!/^(openai|claude)$/.test(env.AI_PROVIDER || 'gemini')) { // Gemini: если основная модель не ответила — отвечает резервная (дешёвая)
     const fb = env.FALLBACK_MODEL;
     if (!fb || fb === env.AI_MODEL || env.AI_FALLBACK === 'off') return consult1(env, cat, messages, build);
