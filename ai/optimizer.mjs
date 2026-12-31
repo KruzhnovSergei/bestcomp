@@ -47,6 +47,9 @@ const PROFILES = {
   ai: { name: 'локальные нейросети', score: (c, g, t, B, cw, G) => gpuScore(G) + Math.min(cw, 7) * 6 }, // видеопамять важнее всего; остаток — на процессор и платформу посвежее
   office: { name: 'офис, учёба', igpu: true, score: (c, g, t, B) => Math.min(c, 6) * 40 - 120 * t / B },
 };
+// сила процессора в работе (монтаж, 3D): большой кэш X3D помогает в играх, а в работе — нет; без этого 8-ядерный 9800X3D
+// считался равным 12–16-ядерным Ryzen 9 и брался как более дешёвый (решение владельца 31.12.2026)
+const workTier = (f, g) => !f.md ? g : C.cpuTier(/x3d/.test(f.md.sfx) ? { ...f, md: { ...f.md, sfx: f.md.sfx.replace(/x3d/, '') } } : f);
 const val = x => x.p * (x.st ? 1 : 1.06); // при близкой цене — то, что в наличии
 const cheapest = (list, ok) => { let best = null; for (const x of list) if (ok(x) && (!best || val(x) < val(best))) best = x; return best; };
 const WHITE = /white|\bwh\b|(?<![а-яё])бел/;
@@ -183,7 +186,7 @@ export function autoBuild(cat, o) {
   const weakPair = (c, g) => (prof === PROFILES.aaa || prof === PROFILES.gaming) && !o.cpu_key && g >= 6.5 && c < 5.5;
   let best = null, cheapestTotal = Infinity; const cands = [], all = [];
   for (const cpu of cpus) {
-    const cf = cpu.f, cpuG = cpuGame(cf, cpu.n), cpuW = cf.md ? C.cpuTier(cf) : cpuG;
+    const cf = cpu.f, cpuG = cpuGame(cf, cpu.n), cpuW = workTier(cf, cpuG);
     if (o.profile === 'office' && cpuG < 3 && cpus.some(x => cpuGame(x.f, x.n) >= 3)) continue;
     // платформа: плата + память + SSD + кулер
     let plat = null;
@@ -191,7 +194,8 @@ export function autoBuild(cat, o) {
     const hot = /\bi[79][\s-]*1[0-4]\d{3}K|\bi9[\s-]*1[0-4]\d{3}|ultra\s*[79][\s-]*2\d{2}K|ultra\s*9[\s-]*2\d{2}/i.test(cpu.n); // и Core Ultra 7/9 K (было 25.12: Ultra 9 285K на H810M); любой i9 и Ultra 9 — тоже (решение владельца 27.12.2026: i9-13900F на Aigo B760 Max за 6 670); и прошлых поколений — i9-10900, i7-10700K (было 28.12: i9-10900 на Biostar B460GTQ за 3 680)
     for (const mb of mbs) {
       if (C.blocks('mb', mb.f, { cpu: { f: cf } })) continue;
-      if (hot && !(o.own && o.own.mb) && (/^h/i.test(mb.f.chipset || '') || mb.p < 9000)) continue;
+      // и не на самые простые платы B-серии: MAXSUN Challenger, Aigo и всё дешевле 10 000 (решение владельца 31.12.2026: было 30.12 — i9-13900F на MAXSUN Challenger B760M за 9 110)
+      if (hot && !(o.own && o.own.mb) && (/^h/i.test(mb.f.chipset || '') || mb.p < 10000 || /maxsun.{0,12}challenger|(^|[\s(])aigo\b/i.test(mb.n))) continue;
       const chk = C.check({ cpu: { f: cf }, mb: { f: mb.f } });
       if (chk.some(c => c.lvl === 'err' && !/видеокарт|Кулер/.test(c.t))) continue;
       const ram = SK.has('ram') ? { x: null, q: 0, cost: 0, sticks: 0 } : RAM[mb.f.ddr + '|' + (/^AM/i.test(mb.f.socket || '') ? 'amd' : 'intel')]; if (!ram || (mb.f.ramSlots && ram.sticks > mb.f.ramSlots)) continue;
@@ -256,7 +260,8 @@ export function autoBuild(cat, o) {
   // RTX 5080 с Ryzen 5 5600 на A520M и медленной памятью, 725 000 не потрачены)
   if (B && best.parts.gpu && !o.cpu_key) { const slack0 = left - best.total;
     if (slack0 >= Math.max(30000, left * 0.15)) {
-      const g0 = best.parts.gpu, cg = x => cpuGame(x.parts.cpu.f, x.parts.cpu.n), c0 = cg(best); let up = null;
+      // монтаж и 3D — по силе в работе (ядра), а не в играх (было 30.12: монтаж за 350 000 — 8-ядерный Ryzen 7 9800X3D вместо Ryzen 9)
+      const g0 = best.parts.gpu, cg = x => pro ? workTier(x.parts.cpu.f, cpuGame(x.parts.cpu.f, x.parts.cpu.n)) : cpuGame(x.parts.cpu.f, x.parts.cpu.n), c0 = cg(best); let up = null;
       for (const f of all) { const x = f(); if (x.parts.gpu !== g0 || x.total > left || x.total - best.total > slack0 * 0.6) continue;
         const c = cg(x); if (c < c0 * 1.05) continue; if (!up || c > up.c || (c === up.c && x.total < up.x.total)) up = { x, c }; }
       if (up) best = up.x;
