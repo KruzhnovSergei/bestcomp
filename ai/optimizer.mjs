@@ -258,7 +258,8 @@ export function autoBuild(cat, o) {
   // большой бюджет, а процессор самый простой: в 2K/4K он почти не меняет оценку FPS, и перебор брал самый дешёвый —
   // берём процессор сильнее при той же видеокарте, тратя не больше 60% остатка (было 30.12: Battlefield 6 в 4K за 1 000 000 —
   // RTX 5080 с Ryzen 5 5600 на A520M и медленной памятью, 725 000 не потрачены)
-  if (B && best.parts.gpu && !o.cpu_key) { const slack0 = left - best.total;
+  // 3D — нет: там остаток важнее отдать видеокарте (ниже upGpu), иначе вместо RTX 5070 оставалась б/у RTX 3080
+  if (B && best.parts.gpu && !o.cpu_key && prof !== PROFILES.render3d) { const slack0 = left - best.total;
     if (slack0 >= Math.max(30000, left * 0.15)) {
       // монтаж и 3D — по силе в работе (ядра), а не в играх (было 30.12: монтаж за 350 000 — 8-ядерный Ryzen 7 9800X3D вместо Ryzen 9)
       const g0 = best.parts.gpu, cg = x => pro ? workTier(x.parts.cpu.f, cpuGame(x.parts.cpu.f, x.parts.cpu.n)) : cpuGame(x.parts.cpu.f, x.parts.cpu.n), c0 = cg(best); let up = null;
