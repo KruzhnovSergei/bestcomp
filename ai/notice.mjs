@@ -6,6 +6,7 @@ const MKY = ['январь', 'февраль', 'март', 'апрель', 'ма
 const DAY = 864e5, iso = t => new Date(t).toISOString().slice(0, 10), at0 = s => Date.parse(s + 'T00:00:00Z');
 const ru = s => +s.slice(8) + ' ' + MON[+s.slice(5, 7) - 1], ky = s => +s.slice(8) + '-' + MKY[+s.slice(5, 7) - 1];
 const M = '(' + MON.join('|') + ')';
+const MEN = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'], enD = s => MEN[+s.slice(5, 7) - 1] + ' ' + +s.slice(8);
 // год в объявлении не пишут: берём ближайшую к опорному дню дату
 const near = (d, m, base) => { const b = at0(base), y = +base.slice(0, 4); return [y - 1, y, y + 1].map(Y => Date.UTC(Y, m, d)).sort((p, q) => Math.abs(p - b) - Math.abs(q - b))[0]; };
 const mi = w => MON.indexOf(w.toLowerCase());
@@ -39,6 +40,7 @@ export function warning(n, now = Date.now()) {
   const span = one ? ru(c.from) : `с ${ru(c.from)} по ${ru(c.to)}`, spanKy = one ? ky(c.from) + ' күнү' : `${ky(c.from)} – ${ky(c.to)} күндөрү`;
   return {
     back: B, backKy: ky(c.back),
+    en: shut ? `⚠️ The shop is closed now and reopens on ${enD(c.back)}. You can choose everything now, but we will process your order only on ${enD(c.back)}.` : `⚠️ Please note: the shop is closed ${one ? 'on ' + enD(c.from) : `from ${enD(c.from)} to ${enD(c.to)}`}. Orders placed during this time will be processed only on ${enD(c.back)}.`,
     ru: shut ? `⚠️ Магазин сейчас закрыт и откроется ${B}. Подобрать всё можно уже сейчас, но ваш заказ обработаем только ${B}.` : `⚠️ Обратите внимание: ${span} магазин не работает. Заказы, оставленные в это время, обработаем только ${B}.`,
     ky: shut ? `⚠️ Дүкөн азыр жабык, ${ky(c.back)} күнү ачылат. Буюртмаңызды ${ky(c.back)} күнү гана иштеп чыгабыз.` : `⚠️ Көңүл буруңуз: ${spanKy} дүкөн иштебейт. Бул убакта калтырылган буюртмаларды ${ky(c.back)} күнү гана иштеп чыгабыз.`,
     prompt: `\n\nСЕЙЧАС ВАЖНО — выходные магазина. Сегодня ${ru(day)}. ${one ? ru(c.from) : 'С ' + ru(c.from) + ' по ' + ru(c.to) + ' включительно'} магазин не работает, открывается ${B}. Обычный график: Пн–Сб 8:00–18:00, обед 13:00–14:00, воскресенье — выходной. Подбирай и советуй как обычно. ${shut ? `Любой заказ сейчас обработают только ${B}: не обещай, что товар можно забрать, привезти или отправить раньше, и что менеджер ответит сегодня.` : `Сегодня магазин работает по обычному графику; заказ, оставленный в выходные дни, обработают только ${B}.`} Если клиент спрашивает, работаете ли вы, когда забрать, когда привезут или отправят, — отвечай по этим датам. ${B} — это день, когда заказ начнут обрабатывать, а не день выдачи: не обещай, что компьютер или товар будет готов именно ${B}, скажи, что день готовности назовёт менеджер после обработки заказа. Общее предупреждение о выходных программа сама добавит в конец ответа — сам его не пиши.`,
@@ -47,8 +49,8 @@ export function warning(n, now = Date.now()) {
 const TAIL = /\n*⚠️[^\n]*\s*$/;
 export const stripNote = t => String(t).replace(TAIL, '');
 // предупреждение — к первому ответу, потом примерно к каждому четвёртому; если дата открытия уже названа — не повторяем
-export function withNote(reply, w, msgs, kyr = false) {
+export function withNote(reply, w, msgs, kyr = false, en = false) {
   if (!w || !reply || reply.includes(w.back) || reply.includes(w.backKy)) return reply;
   if (msgs.slice(-7).some(m => m.role === 'assistant' && /⚠️/.test(m.text))) return reply;
-  return reply.trimEnd() + '\n\n' + (kyr || /[ңөү]/i.test(reply) ? w.ky : w.ru);
+  return reply.trimEnd() + '\n\n' + (kyr || /[ңөү]/i.test(reply) ? w.ky : en ? w.en : w.ru);
 }

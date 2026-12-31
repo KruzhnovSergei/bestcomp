@@ -62,17 +62,20 @@ export const fanWant = gpu => !gpu ? 0 : (gpu.w || 0) >= 200 ? 4 : (gpu.w || 0) 
 // Молекс-вентиляторы (подсветка без переключения цветов) — только в дешёвых сборках до 50 000 сом за системный блок;
 // дороже — корпус не из самых простых, ARGB-вентиляторы и контроллер с пультом (решение владельца 24.12.2026).
 export const CHEAP_MAX = 50000;
+// «не подходит к процессору» для пары деталей — запоминаем, чтобы не проверять заново в каждом подборе
+const BLK = new WeakMap(), blk = (id, f, cf) => { let m = BLK.get(f); if (!m) BLK.set(f, m = new WeakMap()); let v = m.get(cf); if (v === undefined) m.set(cf, v = !!C.blocks(id, f, { cpu: { f: cf } })); return v; };
+const isW = (m => x => { let v = m.get(x); if (v === undefined) m.set(x, v = WHITEN.test(x.n)); return v; })(new WeakMap());
 export function caseSet(cat, o) {
   const want = fanWant(o.gpu), F = (cat.bySlot.fan || []).filter(x => !x.f.used && !x.f.rev && !!x.f.argb === !!o.argb);
   // вентиляторы — сначала свои со склада, потом поставщиков
   const own = ok => cheapest(F, x => x.st && ok(x)) || cheapest(F, ok);
-  const fan = o.argb ? (cheapest(F, x => x.st && WHITEN.test(x.n) === !!o.white) || own(() => true)) : own(x => x.f.molex && WHITEN.test(x.n) === !!o.white) || own(x => x.f.molex) || own(() => true); // к белому корпусу — белые вентиляторы, если есть (было 25.12: чёрные в белом T13)
+  const fan = o.argb ? (cheapest(F, x => x.st && isW(x) === !!o.white) || own(() => true)) : own(x => x.f.molex && isW(x) === !!o.white) || own(x => x.f.molex) || own(() => true); // к белому корпусу — белые вентиляторы, если есть (было 25.12: чёрные в белом T13)
   const ctl = o.argb ? cheapest(cat.bySlot.ctl || [], x => x.f.remote && !x.f.used) : null, need = o.low != null ? o.low : o.argb ? 3 : 2;
   let best = null;
   for (const x of o.cases || cat.bySlot.case || []) {
-    const f = x.f; if (f.psuW || f.used || (o.white && !WHITEN.test(x.n)) || x.p < Math.max(o.min || 0, o.argb && !o.cases1 ? 2500 : 0)) continue;
+    const f = x.f; if (f.psuW || f.used || (o.white && !isW(x)) || x.p < Math.max(o.min || 0, o.argb && !o.cases1 ? 2500 : 0)) continue;
     if (C.blocks('case', f, { mb: { f: { ff: o.ff || '' } } }) || !fits(f, o.gpu, o.cool)) continue;
-    if (o.argb && !o.cases1 && (!f.vga || (!o.white && WHITEN.test(x.n)))) continue; // без размеров в описании и белые без просьбы клиента — не берём
+    if (o.argb && !o.cases1 && (!f.vga || (!o.white && isW(x)))) continue; // без размеров в описании и белые без просьбы клиента — не берём
     if (o.argb && f.fans && !/a-?rgb/i.test(x.n)) continue;
     const have = f.fans || 0, room = f.fmax != null ? Math.max(0, f.fmax - have) : 0, q = fan ? Math.min(room, Math.max(0, want - have)) : 0;
     if (want && have + q < need) continue;
@@ -93,7 +96,7 @@ export function autoBuild(cat, o) {
   const B = +o.budget || 0;
   // gpu_used — б/у видеокарту можно ставить сразу, без отдельного согласия клиента (решение владельца 24.12.2026); остальные детали б/у — только с used_ok
   const ok = x => o.used_ok || !x.f.used || (o.gpu_used && !o.gpu_new && x.f.slot === 'gpu');
-  const S = id => (cat.bySlot[id] || []).filter(ok);
+  const sMemo = {}, S = id => sMemo[id] || (sMemo[id] = (cat.bySlot[id] || []).filter(ok)); // считаем один раз: у Cloudflare мало процессорного времени на запрос (31.12.2026: ответы обрывались)
 
   // монитор — заранее, его цена вычитается из бюджета
   let mon = null;
@@ -156,7 +159,8 @@ export function autoBuild(cat, o) {
   // блоки питания по мощности
   const psus = S('psu').filter(x => (!good || x.f.cert) && !(+o.psu_w && x.f.w < +o.psu_w)); // psu_w — мощность, которую назвал клиент
   // «нормальный БП» — Gold и с запасом: к видеокарте от 200 Вт — от 750 Вт (было 25.12: просьба про БП, корпус и память — остался Zumax 650 Вт)
-  const psuFor = (w, cert, gw) => (Q.has('psu') && cheapest(psus, x => x.f.w >= Math.max(w, (gw || 0) >= 200 ? 750 : 650) && /gold|plat|titan/i.test((x.f.cert || '') + ' ' + x.n))) || cheapest(psus, x => x.f.w >= w && (!cert || x.f.cert));
+  const psuMemo = new Map(), psuFor = (w, cert, gw) => { const k = w + '|' + !!cert + '|' + ((gw || 0) >= 200); if (!psuMemo.has(k)) psuMemo.set(k, psuFor0(w, cert, gw)); return psuMemo.get(k); };
+  const psuFor0 = (w, cert, gw) => (Q.has('psu') && cheapest(psus, x => x.f.w >= Math.max(w, (gw || 0) >= 200 ? 750 : 650) && /gold|plat|titan/i.test((x.f.cert || '') + ' ' + x.n))) || cheapest(psus, x => x.f.w >= w && (!cert || x.f.cert));
 
   // процессоры и видеокарты — по одной (самой выгодной) позиции каждой модели
   const uniq = (list, key) => { const m = new Map(); for (const x of list) { const k = key(x), c = m.get(k); if (!c || val(x) < val(c)) m.set(k, x); } return [...m.values()]; };
@@ -193,21 +197,22 @@ export function autoBuild(cat, o) {
     // горячие i7/i9 K-серии (до 250 Вт) не ставим на H-чипсеты и самые дешёвые платы — у них слабое питание процессора
     const hot = /\bi[79][\s-]*1[0-4]\d{3}K|\bi9[\s-]*1[0-4]\d{3}|ultra\s*[79][\s-]*2\d{2}K|ultra\s*9[\s-]*2\d{2}/i.test(cpu.n); // и Core Ultra 7/9 K (было 25.12: Ultra 9 285K на H810M); любой i9 и Ultra 9 — тоже (решение владельца 27.12.2026: i9-13900F на Aigo B760 Max за 6 670); и прошлых поколений — i9-10900, i7-10700K (было 28.12: i9-10900 на Biostar B460GTQ за 3 680)
     for (const mb of mbs) {
-      if (C.blocks('mb', mb.f, { cpu: { f: cf } })) continue;
+      if (blk('mb', mb.f, cf)) continue;
       // и не на самые простые платы B-серии: MAXSUN Challenger, Aigo и всё дешевле 10 000 (решение владельца 31.12.2026: было 30.12 — i9-13900F на MAXSUN Challenger B760M за 9 110)
       if (hot && !(o.own && o.own.mb) && (/^h/i.test(mb.f.chipset || '') || mb.p < 10000 || /maxsun.{0,12}challenger|(^|[\s(])aigo\b/i.test(mb.n))) continue;
-      const chk = C.check({ cpu: { f: cf }, mb: { f: mb.f } });
-      if (chk.some(c => c.lvl === 'err' && !/видеокарт|Кулер/.test(c.t))) continue;
       const ram = SK.has('ram') ? { x: null, q: 0, cost: 0, sticks: 0 } : RAM[mb.f.ddr + '|' + (/^AM/i.test(mb.f.socket || '') ? 'amd' : 'intel')]; if (!ram || (mb.f.ramSlots && ram.sticks > mb.f.ramSlots)) continue;
       const ssd = SK.has('ssd') ? null : mb.f.m2 === 'no' ? ssdSata : mb.f.m2 === '?' ? (ssdSata || ssdAny) : (o.profile === 'office' || o.ssd_cheap ? ssdAny : ssdNvme || ssdAny); if (!ssd && !SK.has('ssd')) continue;
-      const cost = val(mb) + ram.cost + (ssd ? val(ssd) : 0) + chk.filter(c => c.lvl === 'warn').length * 1500;
+      const cost0 = val(mb) + ram.cost + (ssd ? val(ssd) : 0); if (plat && cost0 >= plat.cost) continue; // уже есть платформа дешевле — полную проверку не делаем
+      const chk = C.check({ cpu: { f: cf }, mb: { f: mb.f } });
+      if (chk.some(c => c.lvl === 'err' && !/видеокарт|Кулер/.test(c.t))) continue;
+      const cost = cost0 + chk.filter(c => c.lvl === 'warn').length * 1500;
       if (!plat || cost < plat.cost) plat = { mb, ram, ssd, cost };
     }
     if (!plat) continue;
     let cool = null;
     if (cf.needCooler && !SK.has('cooler')) {
       // i7/i9 K-серии (до 250 Вт) — охлаждение не слабее самого процессора (было 25.12: i9-14900KF с кулером за 1 600 сом)
-      cool = (cf.w >= 240 && cheapest(coolers, x => !C.blocks('cooler', x.f, { cpu: { f: cf } }) && x.f.tdp >= cf.w)) || (Q.has('cooler') && cheapest(coolers, x => !C.blocks('cooler', x.f, { cpu: { f: cf } }) && x.f.tdp >= 200 && !x.f.aio)) || cheapest(coolers, x => !C.blocks('cooler', x.f, { cpu: { f: cf } }) && (x.f.tdp ? x.f.tdp >= cf.w * 0.75 : cf.w <= 90));
+      cool = (cf.w >= 240 && cheapest(coolers, x => !blk('cooler', x.f, cf) && x.f.tdp >= cf.w)) || (Q.has('cooler') && cheapest(coolers, x => !blk('cooler', x.f, cf) && x.f.tdp >= 200 && !x.f.aio)) || cheapest(coolers, x => !blk('cooler', x.f, cf) && (x.f.tdp ? x.f.tdp >= cf.w * 0.75 : cf.w <= 90));
       if (!cool) continue;
     }
     const opts = gpus.slice(); if ((cf.igpu === true || SK.has('gpu')) && !gpuFixed) opts.push(null);
@@ -216,6 +221,7 @@ export function autoBuild(cat, o) {
       const need = C.powerNeed(SK.has('gpu') ? { ...b, gpu: { f: { w: ownG.w || 220 } } } : b), psu = SK.has('psu') ? null : psuFor(Math.max(need.rec, SK.has('gpu') ? 550 : 0), gpu && gpu.f.w >= 150, gpu ? gpu.f.w : SK.has('gpu') ? ownG.w || 220 : 0); // своя видеокарта клиента — БП с запасом под неё
       if (!psu && !SK.has('psu')) continue;
       const base0 = cpu.p + plat.mb.p + (plat.ram.x ? plat.ram.x.p * plat.ram.q : 0) + (plat.ssd ? plat.ssd.p : 0) + (cool ? cool.p : 0) + (gpu ? gpu.p : 0) + (psu ? psu.p : 0);
+      if (B && base0 > left && base0 >= cheapestTotal) continue; // без корпуса уже дороже бюджета — корпус не подбираем
       let cset = SK.has('case') ? NOSET : setFor(plat.mb.f.ff, gpu, cool); // не хватает немного — вентиляторов поменьше, но хотя бы один (решение владельца 25.12.2026), чем терять видеокарту классом выше
       if (!SK.has('case') && gpu && B && (!cset || base0 + cset.p > left)) cset = setFor(plat.mb.f.ff, gpu, cool, 0, argbOf(gpu) ? 2 : 1) || cset;
       // дешёвая белая сборка: белые ARGB не влезают — лучше обычные вентиляторы, чем видеокарта слабее
@@ -287,7 +293,7 @@ export function autoBuild(cat, o) {
       }
     };
     if (prof === PROFILES.render3d) upGpu(); // 3D — сначала видеокарта, потом 64 ГБ памяти
-    if (P.cooler && slack >= 1500) swap('cooler', cheapest(coolers, x => !C.blocks('cooler', x.f, { cpu: { f: cf } }) && x.f.tdp >= Math.max(150, cf.w * 1.1) && (!P.case || fits(P.case.f, null, x.f)) && x.p - P.cooler.p <= slack * 0.3 && x.p > P.cooler.p));
+    if (P.cooler && slack >= 1500) swap('cooler', cheapest(coolers, x => !blk('cooler', x.f, cf) && x.f.tdp >= Math.max(150, cf.w * 1.1) && (!P.case || fits(P.case.f, null, x.f)) && x.p - P.cooler.p <= slack * 0.3 && x.p > P.cooler.p));
     // дорогая игровая сборка, а 16 ГБ памяти и остаток бюджета — добираем до 32 ГБ (двумя планками), если хватает остатка
     // (было: Cyberpunk в 2K за 150 000 — сборка 129 590 с 16 ГБ, 20 000 не потрачены)
     // монтаж и 3D от 150 000 — 64 ГБ, если остаются деньги (было 25.12: 3D за 160 000 — 134 840, 25 000 не потрачены)

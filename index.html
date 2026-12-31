@@ -649,13 +649,15 @@ header.top:not(.open) nav.nav a:nth-child(n+4){display:none}
   $('atF').onchange=e=>aPick(e.target.files[0]);$('atX').onclick=aDrop;
   [['askQ','askF'],['folQ','folF']].forEach(([i,f])=>$(i).addEventListener('paste',e=>{const x=e.clipboardData&&e.clipboardData.files[0];if(x&&!e.clipboardData.getData('text/plain')){e.preventDefault();aPick(x,f)}}));
   {const Z=document.querySelector('.hero-l'),has=e=>e.dataTransfer&&[...e.dataTransfer.types].includes('Files');Z.addEventListener('dragover',e=>{if(has(e)){e.preventDefault();Z.classList.add('drop')}});Z.addEventListener('dragleave',e=>{if(!Z.contains(e.relatedTarget))Z.classList.remove('drop')});Z.addEventListener('drop',e=>{if(has(e)){e.preventDefault();Z.classList.remove('drop');aPick(e.dataTransfer.files[0],e.target.closest('#ai')?'folF':'askF')}})}
+  // связь оборвалась — один раз спрашиваем ещё раз сами (31.12.2026: изредка сервер обрывает ответ)
+  const aiFetch=async(u,o)=>{const no=e=>e.name==='AbortError'?e:new Error('Связь оборвалась — отправьте вопрос ещё раз.');try{return await fetch(u,o)}catch(e){if(e.name==='AbortError')throw e;await new Promise(z=>setTimeout(z,1500));try{return await fetch(u,o)}catch(e2){throw no(e2)}}};
   async function ask(text){
     const pic=aPic;if((!text&&!pic)||busy||(pic&&pic.wait))return;
     if(!AI){hist.push({role:'err',text:'Подбор сейчас недоступен — напишите нам в WhatsApp.'});render();return}
     const prev=hist.filter(m=>m.role!=='err');
     hist.push({role:'user',text:text||(pic.doc?'Подберите по списку из файла':'Подберите такие же детали, как на фото'),...(pic?pic.doc?{file:pic.name}:{img:pic.thumb}:{})});busy=true;aSent=!!pic;aDrop();render();
     try{
-      const r=await fetch(AI.replace(/\/$/,'')+(pic?'/photo':'/chat'),{method:'POST',headers:{'content-type':'application/json'},
+      const r=await aiFetch(AI.replace(/\/$/,'')+(pic?'/photo':'/chat'),{method:'POST',headers:{'content-type':'application/json'},
         body:JSON.stringify({...(pic?{...(pic.text?{doc:{name:pic.name,text:pic.text}}:{images:pic.images}),text}:{}),messages:(pic?prev:hist.filter(m=>m.role!=='err')).map(m=>({role:m.role,text:m.text,...(m.lines&&m.laptops?{ex:m.laptops.map(x=>x.k)}:m.lines?{ex:[]}:{})})),build:last,...(window.BC_LANG==='ky'?{lang:'ky'}:{}),cid:(()=>{try{let c=localStorage.getItem('bc_cid');if(!c){c=Math.random().toString(36).slice(2)+Date.now().toString(36);localStorage.setItem('bc_cid',c)}return c}catch(e){return ''}})(),ref:(()=>{try{let r=sessionStorage.getItem('bc_ref');if(r===null){r=document.referrer&&!/bestcomp\.kg/.test(document.referrer)?document.referrer:'';sessionStorage.setItem('bc_ref',r)}return r}catch(e){return ''}})(),page:location.pathname})});
       const j=await r.json().catch(()=>({}));
       if(!r.ok||!j.reply)throw new Error(j.error||'Консультант не ответил — попробуйте ещё раз.');

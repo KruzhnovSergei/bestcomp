@@ -425,7 +425,8 @@ export function noPromises(reply, names = '', tell = true) { // tell — доп�
   const rule = q => { const d = durs(q); return d.length > 0 && (!d.some(x => /^год/.test(x.u) || x.n === 12) || /кроме|друго[йм]\s+срок|на\s+странице/i.test(q))
     && d.every(x => (/^год/.test(x.u) && x.n === 1) || (/^мес/.test(x.u) && (x.n === 12 || (x.from && x.n === 1 && USEDQ.test(q)) || (x.from && /^6$|^9$/.test(String(x.n)) && /ибп|инвертор|стабилизатор|бесперебойн/i.test(q))))); };
   const keep = String(reply || '').split(/(?<=[.!?])\s+/).filter(q => {
-    if (/гаранти[яиюейё](?![а-яё])|гарантийн/i.test(q) && !/гаранти/i.test(names)) { if (warOk(q) || rule(q) || (ok(q) && !durs(q).length)) return true; if (/(?<![а-яё])нет(?![а-яё])|не\s+на\s+вс[её]/i.test(q) && !/ограничен|проблем|нет\s+(ли|только)/i.test(q) && durs(q).some(x => x.n > 1 || x.n === 9)) return true; war = true; return false; }
+    if (/гаранти[яиюейё](?![а-яё])|гарантийн/i.test(q) && !/гаранти/i.test(names)) { if (/законч|ист[её]к|уже\s+(не\s+действ|прош)|вышел\s+срок/i.test(q) && !/но\s+(мы|можем)|бесплатно\s+(почин|отремонт|замен)/i.test(q) && durs(q).every(x => /^д(е|н)/.test(x.u) || (/^год/.test(x.u) && x.n === 1) || (/^мес/.test(x.u) && x.n === 12))) return true; // «гарантия 12 месяцев уже закончилась»
+      if (warOk(q) || rule(q) || (ok(q) && !durs(q).length)) return true; if (/(?<![а-яё])нет(?![а-яё])|не\s+на\s+вс[её]/i.test(q) && !/ограничен|проблем|нет\s+(ли|только)/i.test(q) && durs(q).some(x => x.n > 1 || x.n === 9)) return true; war = true; return false; }
     if (ok(q)) return true;
     if (/(про)?тестир(у|ован)[а-яё]*|(провер(яем|яют|яются|яется|ены?|ена))(?![а-яё])/i.test(q) && !/конфигуратор|совместим|программ/i.test(q) && (USEDQ.test(q) || CARD.test(q) || /детал|комплектующ|нагрузк|экземпляр/i.test(q))) {
       if (CARD.test(q) && !/нагрузк|стресс|бенчмарк|тест(ах|ы|ов)|температур|термопаст|обслуж|час(а|ов)|полностью|каждую\s+деталь|майнинг/i.test(q)) return true; test = true; return false; }
@@ -459,7 +460,7 @@ export function shownKit(cat, messages, build) {
   const items = m.ex.slice(0, 8).map(k => cat.ex.byK.get(String(k))).filter(Boolean); if (!items.length) return null;
   const total = validate(cat, { ...build, budget: 0 }).total; return total ? { items, total, all: total + items.reduce((s, x) => s + x.p, 0) } : null; }
 // ответ по-английски: добавки программы — тоже по-английски
-const isEn = t => { const c = (String(t).match(/[а-яёөүң]/gi) || []).length, l = (String(t).match(/[a-z]/gi) || []).length; return l > 60 && c < l * 0.08; };
+export const isEn = t => { const c = (String(t).match(/[а-яёөүң]/gi) || []).length, l = (String(t).match(/[a-z]/gi) || []).length; return l > 60 && c < l * 0.08; };
 export async function consult(env, cat, messages, build) {
   const pr = prepare(cat, messages, env.KY); messages = pr.messages; // доллары → сомы, партия → один компьютер, подсказки к вопросу
   const lastT = String(([...messages].reverse().find(m => m.role !== 'assistant') || {}).text || '');
