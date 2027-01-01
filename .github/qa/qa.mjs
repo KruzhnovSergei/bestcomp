@@ -14,7 +14,7 @@ for (let i = 0; i < D.length; i++) {
     msgs.push({ role: 'user', text: q }); let j = {}, t0 = 0;
     for (let tries = 0; tries < 4; tries++) {
       t0 = Date.now();
-      try { const r = await fetch(U, { method: 'POST', headers: { origin: 'https://bestcomp.kg', 'content-type': 'application/json' }, body: JSON.stringify({ messages: msgs, build, cid: 'claudetest-qg' + String(i).padStart(3, '0'), page: '/' }), signal: AbortSignal.timeout(150000) }); j = await r.json().catch(() => ({ error: 'http ' + r.status })); } catch (e) { j = { error: e.message }; }
+      try { const r = await fetch(U, { method: 'POST', headers: { origin: 'https://bestcomp.kg', 'content-type': 'application/json' }, body: JSON.stringify({ messages: msgs, build, cid: 'claudetest-qg' + String(i).padStart(3, '0'), page: '/' }), signal: AbortSignal.timeout(150000) }); const tx = await r.text(); try { j = JSON.parse(tx); } catch (e) { j = { error: 'http ' + r.status + ' ' + tx.slice(0, 200).replace(/\s+/g, ' ') + ' ray=' + (r.headers.get('cf-ray') || '') }; } } catch (e) { j = { error: e.message }; }
       if (/Слишком много запросов/.test(j.error || '')) { await wait(65000); continue; } break;
     }
     const sec = ((Date.now() - t0) / 1000).toFixed(0); await wait(6500);
