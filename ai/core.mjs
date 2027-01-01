@@ -323,8 +323,8 @@ function search(cat, a) {
     const q0 = String(a.query || ''), m5 = q0.match(/(?<!\d)(1[0-4])(\d)(\d\d)\s*([a-z0-9]{0,3})(?![\d])/i), m4 = q0.match(/(?<!\d)([3-9])(\d)(\d\d)\s*(x3d|x|g|f|gt)?(?![\d])/i);
     const guess = m5 ? `Intel Core i${+m5[2] <= 1 ? 3 : +m5[2] <= 6 ? 5 : +m5[2] <= 8 ? 7 : 9}-${m5[1]}${m5[2]}${m5[3]}${m5[4] || ''}` : m4 ? `AMD Ryzen ${+m4[2] <= 6 ? 5 : +m4[2] <= 8 ? 7 : 9} ${m4[1]}${m4[2]}${m4[3]}${m4[4] || ''}` : '';
     const f0 = C.parse({ cat: 'Процессоры', n: q0 }), f = f0 && f0.md ? f0 : guess ? C.parse({ cat: 'Процессоры', n: guess }) : null, g0 = f && f.md ? cpuGame(f, f0 && f0.md ? q0 : guess) : 0;
-    if (g0) { const near = (cat.bySlot.cpu || []).filter(x => !x.f.used && x.f.md && x.f.md.brand === f.md.brand).map(x => ({ x, d: Math.abs(cpuGame(x.f, x.n) - g0) })).sort((p, q) => p.d - q.d || p.x.p - q.x.p).slice(0, 4).map(o => o.x);
-      if (near.length) return `Точно такой модели нет. Ближайшие по силе того же производителя (берись за них, а не за самый дешёвый процессор):\n${near.map(line).join('\n')}`; } }
+    if (g0) { const near = (cat.bySlot.cpu || []).filter(x => !x.f.used && x.f.md && x.f.md.brand === f.md.brand).map(x => ({ x, d: Math.abs(cpuGame(x.f, x.n) - g0) })).filter(o => o.d <= 1).sort((p, q) => p.d - q.d || p.x.p - q.x.p).slice(0, 4).map(o => o.x);
+      if (near.length) { a._near = { g0, keys: near.map(x => x.k) }; return `Точно такой модели нет. Ближайшие по силе того же производителя (берись за них, а не за самый дешёвый процессор):\n${near.map(line).join('\n')}`; } } }
   return list.length ? list.map(line).join('\n') + (more > 0 ? `\n(показаны 25 самых дешёвых, есть ещё ${more} — уточни слова: цвет white, тип «водянка», фирма. НЕ пиши клиенту, что чего-то нет в каталоге, пока не проверил точным запросом)` : '') : 'Ничего не найдено — попробуйте другие слова или без слов.';
 }
 
@@ -711,7 +711,7 @@ async function consult1(env, cat, messages, build) {
   const smallU = userWishes(messages).some(t => SMALL_RE.test(t) && !/(не\s+(обязательно\s+)?|не\s+нуж[а-яё]*\s+)(маленьк|компакт|мини)/i.test(t));
   // модель отвечала «мини-ПК подобрать не могу, смотрите каталог» (было 01.01.2027) — подсказываем, что системный блок в компактном корпусе собрать можно
   if (smallU) hist[hist.length - 1].parts[0].text += '\n[Клиент хочет маленький компьютер: собери системный блок через auto_build — программа сама поставит компактный корпус mATX/ITX. Не отказывай и не отправляй в каталог; если бюджет не назван — спроси его]';
-  let askTold = false, rangeNudged = false; // бюджет по необычной задаче спрашивает модель — один раз
+  let askTold = false, rangeNudged = false, nearCpu = null, nearNudged = false; // бюджет по необычной задаче спрашивает модель — один раз
   // бюджет, частота и диагональ монитора — прямо из слов клиента (модель иногда урезает бюджет сама)
   const userMsgs = userWishes(messages), skipU = skipWish(userMsgs), own = ownPlat(cat, userMsgs), ownOk = own && !own.ask.length && !own.bad && !own.ddr ? { cpu: own.cpu, mb: own.mb } : null;
   if (own) { const lu = String(userMsgs[userMsgs.length - 1] || ''), ky = /[өүң]/i.test(lu), out = (reply, why) => ({ reply, build: null, tokens: 0, cached: 0, log: ['свои детали клиента: ' + why] });
@@ -898,7 +898,7 @@ async function consult1(env, cat, messages, build) {
       // модель пишет «подобрал», но ничего не показала, или отделалась общей фразой без вопроса
       const claims = /(сейчас\s+(под|пере)[а-яё]+|пересоб(еру|ираю)|пришлю|собрал|подобрал|собрали|подобрали|заменил|поставил|вот (три|два|несколько)|варианты?:?\s*$)/i.test(text);
       // короткий отказ («собирать компьютер для взлома чужого Wi-Fi не буду») — не «пустой ответ» (было 01.01.2027: после подсказки остался только вопрос о бюджете)
-      const empty = !/\?/.test(text) && text.length < 90 && !/не\s+(буду|могу|стану|помогу|подберу)|незакон|отказыва/i.test(text);
+      const empty = !/\?/.test(text) && text.length < 90 && !/(?<![а-яё])не\s+(буду|могу|смогу|стану|помогу|подберу|собираю|собер[уё]|помога)|незакон|отказыва|нельзя|не\s+в\s+праве|не\s+вправе/i.test(text);
       // вопрос о том, что уже показано («б/у — насколько изношены?»), — нужен ответ, а не новая сборка (было 25.12: вместо ответа пришла ещё одна сборка)
       const asksOnly = !!build && !askB && /\?\s*$|^\s*(а\s+)?(насколько|сколько|почему|зачем|как(ой|ая|ие|ое)?|что\s+за|есть\s+ли|можно\s+ли)(?![а-яё])/i.test(lastU) && !/подбер|подобр|собер|собра|подешев|дешевл|дороже|мощн|вариант|друг(ой|ую|ие)|замен|постав|помен|добав|убер|покаж/i.test(lastU);
       if (repeatAsk && !nudged && !auto && !nbKeys.length && !exKeys.length && /\?/.test(text)) { // снова только вопрос — подбираем
@@ -1276,7 +1276,7 @@ async function consult1(env, cat, messages, build) {
               text += `\nБлижайшая сборка — ${money(r3.total)}:\n${buildLines(auto.v.b)}\n${isAI ? `${vram(cat.byK.get(r3.build.gpu)) ? `Видеопамять ${vram(cat.byK.get(r3.build.gpu))} ГБ` : 'Видеокарты, пригодной для нейросетей, здесь нет'}: пойдут ${runs(vram(cat.byK.get(r3.build.gpu)), 16)}. FPS не называй.` : `Оценка: CS2/Valorant в среднем ~${r3.fps.esports} fps, тяжёлые игры ~${r3.fps.aaa} fps.`} Покажи её через propose_build (budget: ${r3.total}, ram_qty: ${r3.build.ram_qty}${r3.build.fan ? ', fan_qty: ' + r3.build.fan_qty : ''}), прямо скажи, что в бюджет не уложиться и на сколько дороже, и честно опиши, на что её хватит.${cut3 ? ` Диск в ней — ${minNote}: скажи об этом клиенту.` : ''}`; log.push(`ближайшая ${money(r3.total)}`); overNoted = true; text += stepUp(r3, +args.budget || 0); }
           } }
       } else if (name === 'search_parts' && ++searches > 3) { text = 'Поиск исчерпан. Используй уже найденное или сборку из auto_build и вызови propose_build.';
-      } else if (name === 'search_parts') { text = search(cat, args); log.push(`поиск ${args.slot} «${args.query || ''}»`); }
+      } else if (name === 'search_parts') { text = search(cat, args); if (args._near) nearCpu = args._near; log.push(`поиск ${args.slot} «${args.query || ''}»`); }
       else if (name === 'propose_build') {
         // модель прислала только заменённую деталь — остальное из текущей сборки (или из подбора программы)
         const base = build || (auto && auto.r.build) || null;
@@ -1325,6 +1325,9 @@ async function consult1(env, cat, messages, build) {
           if (rm && rm.f.mhz && rm.f.mhz < (rm.f.ddr === 'DDR5' ? 6000 : 3200)) { const gb = (rm.f.gb || 0) * q0, MIN = rm.f.ddr === 'DDR5' ? 6000 : 3200;
             const alt = (cat.bySlot.ram || []).filter(x => !x.f.used && x.f.ddr === rm.f.ddr && x.f.mhz >= MIN && (!x.f.only || x.f.only === rm.f.only || !rm.f.only)).map(x => ({ x, q: x.f.sticks >= 2 && x.f.gb >= gb ? 1 : x.f.sticks === 1 && x.f.gb * 2 >= gb ? 2 : 0 })).filter(o => o.q).sort((a, b) => a.x.p * a.q - b.x.p * b.q)[0];
             if (alt) { args.ram = alt.x.k; args.ram_qty = alt.q; log.push('память получше: ' + alt.x.n.slice(0, 40)); args.reply = `${String(args.reply || '').trim()} Память заменили на более быструю: ${alt.x.n.slice(0, 50)}.`; } } }
+        // процессора, который назвал клиент, нет, а модель поставила заметно слабее ближайших по силе — один раз просим заменить (было 01.01.2027: i5-13600K → i5-12400F)
+        if (nearCpu && !nearNudged && args.cpu && !args.cpu_key) { const cx = cat.byK.get(String(args.cpu).trim()); if (cx && cx.f.slot === 'cpu' && cpuGame(cx.f, cx.n) < nearCpu.g0 - 0.8) { nearNudged = true; log.push('проверка: процессор слабее названного клиентом');
+          results.push({ result: { name, id: p.call.id, text: `Клиент назвал процессор, которого нет, — нужен ближайший по силе, а «${cx.n.slice(0, 50)}» заметно слабее. Возьми один из: ${nearCpu.keys.join(', ')} (подходящую к нему плату подбери сам или через auto_build с cpu_key) и вызови propose_build снова.` } }); continue; } }
         const v = validate(cat, args, { allowUsed, keepUsed, wantNew, gpuUsed: !wantNew, skip: skipU, own: ownOk }); last = { args, v };
         // намного дороже бюджета, хотя клиент не называл видеокарту и не просил мощнее/дороже — сначала вариант в бюджете
         if (v.ok && capB && v.total > capB * (aiNow ? 1.005 : 1.1) && !overNoted && !gpuModels(lastU).size && !PRICEQ.test(lastU) && !/дороже|мощн|добав|доплач|больше|сильнее/i.test(lastU)) {
