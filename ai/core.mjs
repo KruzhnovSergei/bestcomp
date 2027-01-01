@@ -307,6 +307,7 @@ const TOOLS = [
     required: ['cpu', 'mb', 'budget', 'reply'] } },
 ];
 
+const chipGen = x => { const c = String(x.f.chipset || ''); return /^([bhz]8\d0|x8\d0)/i.test(c) ? 3 : /^([bhz]7\d0|[abx]6\d0)/i.test(c) ? 2 : 1; };
 function search(cat, a) {
   const id = SLOT_IDS.includes(a.slot) ? a.slot : 'cpu';
   const words = C.low(a.query || '').split(/\s+/).filter(Boolean);
@@ -316,7 +317,7 @@ function search(cat, a) {
     const l = C.low(x.n + ' ' + C.tags(x.f).join(' '));
     // «водянка», «белый», «подсветка» — по смыслу, а не по буквам: в прайсе это Liquid, WH, ARGB
     return words.every(w => l.includes(w) || (/^(водян|жидкост|liquid|aio|сво|сжо)/.test(w) ? !!x.f.aio : /^(бел|white|wh$)/.test(w) ? isWhite(x.n) : /^(подсвет|a?rgb|ргб)/.test(w) ? /rgb|подсвет/i.test(x.n) : /^дип\s?к[уо]л/.test(w) ? /deepcool/i.test(x.n) : false));
-  }).sort((x, y) => (y.st - x.st) || (x.p - y.p)), more = list.length - 25; list.length = Math.min(list.length, 25);
+  }).sort((x, y) => (id === 'mb' && /wi-?fi|вай-?фай/.test(words.join(' ')) ? chipGen(y) - chipGen(x) : 0) || (y.st - x.st) || (x.p - y.p)), more = list.length - 25; // плату с Wi-Fi — сначала B760/B650 и новее (решение владельца 01.01.2027: MAXSUN B660 к i5-14600KF) list.length = Math.min(list.length, 25);
   // процессора, который назвал клиент, нет (i5-13600K) — подсказываем ближайшие по силе, а не самый простой (было 01.01.2027: вместо 13600K поставили i5-12400F)
   if (!list.length && id === 'cpu' && words.length) {
     // «13600k», «5800x3d» без линейки — догадываемся по номеру: 1xx00 — Intel Core (i3/i5/i7/i9 по сотням), 4 цифры — Ryzen (5/7/9)
@@ -714,7 +715,7 @@ async function consult1(env, cat, messages, build) {
   const smallU = userWishes(messages).some(t => SMALL_RE.test(t) && !/(не\s+(обязательно\s+)?|не\s+нуж[а-яё]*\s+)(маленьк|компакт|мини)/i.test(t));
   // модель отвечала «мини-ПК подобрать не могу, смотрите каталог» (было 01.01.2027) — подсказываем, что системный блок в компактном корпусе собрать можно
   if (smallU) hist[hist.length - 1].parts[0].text += '\n[Клиент хочет маленький компьютер: собери системный блок через auto_build — программа сама поставит компактный корпус mATX/ITX. Не отказывай и не отправляй в каталог; если бюджет не назван — спроси его]';
-  let askTold = false, rangeNudged = false, nearCpu = null, nearNudged = false; // бюджет по необычной задаче спрашивает модель — один раз
+  let askTold = false, rangeNudged = false, nearCpu = null, nearNudged = false, ramNudged = false, gpuUpNudged = false; // бюджет по необычной задаче спрашивает модель — один раз
   // бюджет, частота и диагональ монитора — прямо из слов клиента (модель иногда урезает бюджет сама)
   const userMsgs = userWishes(messages), skipU = skipWish(userMsgs), own = ownPlat(cat, userMsgs), ownOk = own && !own.ask.length && !own.bad && !own.ddr ? { cpu: own.cpu, mb: own.mb } : null;
   if (own) { const lu = String(userMsgs[userMsgs.length - 1] || ''), ky = /[өүң]/i.test(lu), out = (reply, why) => ({ reply, build: null, tokens: 0, cached: 0, log: ['свои детали клиента: ' + why] });
@@ -951,6 +952,8 @@ async function consult1(env, cat, messages, build) {
           pcNudged = true; log.push('просил ПК — ноутбуки не показаны');
           results.push({ result: { name, id: p.call.id, text: 'Клиент в последнем сообщении просит стационарный ПК, а не ноутбук. Не показывай ноутбуки: подбери сборку (auto_build, затем propose_build) — бюджет, если новый не назван, тот же, что был для ноутбука.' } }); continue;
         }
+        if (ks.length && !rangeNudged && /(?<![\d.,])\d{2,3}\s?[–—-]\s?\d{2,3}\s*(?:fps|фпс|кадр)/i.test(String(args.reply || ''))) { rangeNudged = true; log.push('проверка: FPS диапазоном');
+          results.push({ result: { name, id: p.call.id, text: 'Перепиши reply: FPS называй одним числом «в среднем около N fps» из оценки find_laptops, без диапазонов вида «50–80 fps»; если оценки нет — не называй цифру. Затем вызови show_laptops снова с теми же ключами.' } }); continue; }
         if (ks.length) {
           log.push('показаны ноутбуки: ' + ks.length);
           return { reply: String(args.reply || '').replace(/\*\*/g, '').trim(), build: null, laptops: ks.map(k => { const x = cat.nb.byK.get(k); return { k, n: x.n, p: x.p, st: x.st, u: x.u, spec: nbSpec(x.f) }; }), tokens, cached, log };
@@ -1164,6 +1167,10 @@ async function consult1(env, cat, messages, build) {
         if (r.ok) {
           const v = validate(cat, { ...r.build, budget: 0 }, { allowUsed: true }); auto = { r, v };
           text = `Лучший вариант (${r.profile}) за ${money(r.total)}:\n` + buildLines(v.b) + `\nОриентировочно (${RESL[r.res] || 'FHD'}): CS2/Valorant в среднем ~${r.fps.esports} fps на низких-средних (в тяжёлые моменты ниже), тяжёлые игры ~${r.fps.aaa} fps на высоких. Это грубая оценка ±20%.\nЧтобы показать клиенту, вызови propose_build с этими ключами (ram_qty: ${r.build.ram_qty}${r.build.fan ? ', fan_qty: ' + r.build.fan_qty : ''}); можешь заменить отдельные детали по пожеланиям клиента.`;
+          // клиент хочет X3D, а в бюджет с ним встаёт слабая видеокарта — говорим прямо и называем вариант без X3D (решение владельца 01.01.2027: 7800X3D с GTX 1660 Ti за 100 000)
+          { const cx = ao.cpu_key && cat.byK.get(ao.cpu_key), gx = r.build.gpu && cat.byK.get(r.build.gpu);
+            if (cx && /x3d/i.test(cx.n) && (!gx || (gx.f.tier || 0) < 5.5) && /^(gaming|aaa|esports)$/.test(args.profile || '')) { const { cpu_key, ...o2 } = ao, alt = autoBuild(cat, o2);
+              if (alt.ok && alt.fps.aaa >= r.fps.aaa * 1.2) { text += `\nВажно: с X3D в этот бюджет встаёт слабая видеокарта (тяжёлые игры ~${r.fps.aaa} fps). Без X3D за ${money(alt.total)} — ${(cat.byK.get(alt.build.cpu) || {}).n ? cat.byK.get(alt.build.cpu).n.slice(0, 40) : 'другой процессор'} и ${(cat.byK.get(alt.build.gpu) || {}).f ? cat.byK.get(alt.build.gpu).f.chip : 'видеокарта сильнее'}: тяжёлые игры ~${alt.fps.aaa}, CS2 ~${alt.fps.esports} fps. Скажи клиенту об этом одной фразой и предложи этот вариант.`; log.push(`X3D со слабой видеокартой — вариант без X3D ${money(alt.total)}`); } } }
           if (isAI) { const g = r.build.gpu && cat.byK.get(r.build.gpu), vv = vram(g), rm = r.build.ram && cat.byK.get(r.build.ram), rg = rm ? (rm.f.gb || 0) * (r.build.ram_qty || 1) : 0, nx = !args.gpu_key && !look ? aiNext(cat, ao, vv) : null;
             aiLine = `${vv ? `Видеопамяти здесь ${vv} ГБ, оперативной — ${rg} ГБ. ` : ''}На такой сборке пойдут ${runs(vv, rg)}.`;
             text = text.replace(/\nОриентировочно \([^\n]*±20%\./, `\nЭто сборка для нейросетей, FPS не называй. ${vv ? `Видеопамять ${vv} ГБ` : 'Видеокарты, пригодной для нейросетей, в этот бюджет не помещается — скажи об этом прямо и не обещай Stable Diffusion'}, оперативная ${rg} ГБ. Пойдёт: ${runs(vv, rg)}.${aiWant ? ` Клиенту нужно: ${aiWant.n} — 4-битной версии надо около ${aiWant.need} ГБ${aiWant.need > vv ? `, в видеопамять ${vv} ГБ целиком она НЕ помещается: скажи об этом прямо${aiWant.need > vv + rg ? ' и что на этой сборке она не пойдёт' : ' и что часть уйдёт в оперативную память, работать будет медленнее'}` : ' — в видеопамять помещается'}.` : ''}`);
@@ -1331,6 +1338,16 @@ async function consult1(env, cat, messages, build) {
         // процессора, который назвал клиент, нет, а модель поставила заметно слабее ближайших по силе — один раз просим заменить (было 01.01.2027: i5-13600K → i5-12400F)
         if (nearCpu && !nearNudged && args.cpu && !args.cpu_key) { const cx = cat.byK.get(String(args.cpu).trim()); if (cx && cx.f.slot === 'cpu' && cpuGame(cx.f, cx.n) < nearCpu.g0 - 0.8) { nearNudged = true; log.push('проверка: процессор слабее названного клиентом');
           results.push({ result: { name, id: p.call.id, text: `Клиент назвал процессор, которого нет, — нужен ближайший по силе, а «${cx.n.slice(0, 50)}» заметно слабее. Возьми один из: ${nearCpu.keys.join(', ')} (подходящую к нему плату подбери сам или через auto_build с cpu_key) и вызови propose_build снова.` } }); continue; } }
+        // игровая сборка с одной планкой памяти — просим две (решение владельца 01.01.2027: 8 ГБ одной планкой ради блока 750 Вт «на будущее»)
+        { const rx = args.ram && cat.byK.get(String(args.ram).trim()), gx = args.gpu && cat.byK.get(String(args.gpu).trim());
+          if (!ramNudged && rx && rx.f.slot === 'ram' && gx && (rx.f.sticks || 1) * Math.max(1, +args.ram_qty || 1) < 2 && /^(gaming|aaa|esports)$/.test(lastProf || 'gaming')) { ramNudged = true; log.push('проверка: одна планка памяти');
+            results.push({ result: { name, id: p.call.id, text: `В игровой сборке память должна стоять двумя планками (двухканальный режим), иначе FPS заметно ниже. Поставь ram_qty: 2 (или комплект из двух); если не помещается в бюджет — сэкономь на другом (например, блок питания без запаса на будущее), а не на второй планке. Вызови propose_build снова.` } }); continue; } }
+        // заметный остаток бюджета, а видеокарта помещается сильнее — один раз просим её поставить (решение владельца 01.01.2027: CS2 360 Гц — 33 000 не потрачены при б/у RTX 3070)
+        if (!gpuUpNudged && capB && args.gpu && /^(gaming|aaa|esports)$/.test(lastProf || 'gaming')) { const v0 = validate(cat, { ...args, budget: 0 }, { allowUsed: true }), g0 = cat.byK.get(String(args.gpu).trim()), left0 = capB - v0.total - ((Array.isArray(args.extra_keys) ? args.extra_keys : []).reduce((s2, k) => s2 + ((cat.ex && cat.ex.byK.get(String(k).trim())) || {}).p || 0, 0));
+          if (g0 && g0.f.slot === 'gpu' && left0 >= Math.max(20000, capB * 0.12)) {
+            const up = (cat.bySlot.gpu || []).filter(x => (x.f.tier || 0) > (g0.f.tier || 0) * 1.08 && x.p - g0.p <= left0 && (allowUsed || !x.f.used || !wantNew) && !(wantNew && (x.f.used || x.f.oldGpu)) && validate(cat, { ...args, gpu: x.k, budget: 0 }, { allowUsed: true }).ok).sort((a, b) => (b.f.tier || 0) - (a.f.tier || 0) || a.p - b.p)[0];
+            if (up) { gpuUpNudged = true; log.push(`проверка: остаток ${money(left0)} — видеокарта сильнее помещается`);
+              results.push({ result: { name, id: p.call.id, text: `От бюджета клиента остаётся ${money(left0)}, а видеокарта заметно сильнее помещается: ${up.k} («${up.n.slice(0, 60)}», ${money(up.p)}${up.f.used || up.f.oldGpu ? ', б/у' : ''}). Поставь её вместо нынешней (gpu=${up.k}) и вызови propose_build снова; если клиент сам просил именно эту видеокарту — оставь как есть и одной фразой скажи про остаток.` } }); continue; } } }
         const v = validate(cat, args, { allowUsed, keepUsed, wantNew, gpuUsed: !wantNew, skip: skipU, own: ownOk }); last = { args, v };
         // намного дороже бюджета, хотя клиент не называл видеокарту и не просил мощнее/дороже — сначала вариант в бюджете
         if (v.ok && capB && v.total > capB * (aiNow ? 1.005 : 1.1) && !overNoted && !gpuModels(lastU).size && !PRICEQ.test(lastU) && !/дороже|мощн|добав|доплач|больше|сильнее/i.test(lastU)) {
