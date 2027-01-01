@@ -251,6 +251,20 @@ export function autoBuild(cat, o) {
   // перебор сравнивает варианты по очереди и иногда проходит мимо сборки, которая и сильнее, и дешевле, — берём её
   if (B && best) for (const f of all) { const x = f(); if ((x.score > best.score && x.total <= best.total) || (x.score === best.score && x.total < best.total)) best = x; }
   if (!best) return { ok: false, min: isFinite(cheapestTotal) ? cheapestTotal + extraP : 0 };
+  // 3D: деньги в первую очередь — на видеокарту (решение владельца 31.12.2026). Счёт по 0.35 процессора + 0.65 видеокарты
+  // иногда брал i9 с б/у RTX 3080 10 ГБ, хотя в бюджет помещалась RTX 4070 Super 12 ГБ с процессором попроще (было 01.01.2027: 3D за 150 000).
+  // Берём самую сильную видеокарту, что помещается, а из сборок с ней — лучшую по общему счёту; процессор — не слабее 6 современных ядер
+  if (B && prof === PROFILES.render3d && best.parts.gpu && !gpuFixed && !o.cpu_key) {
+    const gs = x => !x.parts.gpu ? 0 : Math.min(NV(x.parts.gpu) ? x.parts.gpu.f.tier : x.parts.gpu.f.tier - 1.5, 8);
+    const cwOf = x => workTier(x.parts.cpu.f, cpuGame(x.parts.cpu.f, x.parts.cpu.n)), g0 = gs(best), c0 = cwOf(best);
+    let top = null;
+    for (const f of all) { const x = f(); if (x.total > left || !x.parts.gpu) continue; const g = gs(x); if (g < g0 * 1.02 && !(g >= g0 && vram(x.parts.gpu) > vram(best.parts.gpu))) continue;
+      if (cwOf(x) < Math.min(c0, 5.5)) continue;
+      // при равной силе — больше видеопамяти (сцены и текстуры): RTX 4070 Super 12 ГБ, а не RTX 3080 10 ГБ
+      const vm = vram(x.parts.gpu);
+      if (!top || g > top.g || (g === top.g && (vm > top.vm || (vm === top.vm && (x.score > top.x.score || (x.score === top.x.score && x.total < top.x.total)))))) top = { x, g, vm }; }
+    if (top) best = top.x;
+  }
   // киберспорт: заметная часть бюджета осталась — среди сборок почти того же уровня в CS2 берём ту, что сильнее в остальных играх,
   // а при близкой силе — с новой видеокартой (было 25.12: CS2 за 200 000 → 161 980 с б/у RTX 3080 при новых RTX 5070 в каталоге)
   if (cands.length && left - best.total > Math.max(5000, left * 0.06)) {
