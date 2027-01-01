@@ -42,9 +42,18 @@ simple = { limit = 15, period = 60 }
 name = "LIM"
 class_name = "Limits"
 
+# расчёт подбора и разговор с нейросетью: предел процессора 30 секунд вместо 10 мс
+[[durable_objects.bindings]]
+name = "BRAIN"
+class_name = "Brain"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Limits"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["Brain"]
 
 [observability]
 enabled = true

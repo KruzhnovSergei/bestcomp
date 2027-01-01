@@ -82,7 +82,7 @@ const fv = x => typeof x === 'number' ? { doubleValue: x } : typeof x === 'strin
   : Array.isArray(x) ? { arrayValue: { values: x.map(fv) } } : x && typeof x === 'object' ? { mapValue: { fields: Object.fromEntries(Object.entries(x).map(([k, y]) => [k, fv(y)])) } } : { nullValue: null };
 // кто спрашивал: устройство, система, браузер (в т.ч. встроенный Instagram/Telegram), город и оператор, IP
 function whoOf(req, body) {
-  const ua = req.headers.get('user-agent') || '', cf = req.cf || {};
+  const ua = req.headers.get('user-agent') || ''; let cf = req.cf || {}; try { if (req.headers.get('x-cf')) cf = JSON.parse(decodeURIComponent(req.headers.get('x-cf'))); } catch (e) {}
   const kind = /iPad|Tablet|SM-T\d|Tab\b/i.test(ua) ? 'Планшет' : /Mobi|iPhone|Android/i.test(ua) ? 'Телефон' : 'Компьютер';
   let m, os = '';
   if ((m = ua.match(/Android (\d+)/))) os = 'Android ' + m[1]; else if ((m = ua.match(/(?:iPhone|CPU) OS (\d+)/))) os = 'iOS ' + m[1];
@@ -193,7 +193,12 @@ const cors = (req, env) => {
 };
 const json = (obj, status, h) => new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json; charset=utf-8', ...h } });
 
-export default {
+// Расчёт подбора идёт в Durable Object: у обычного запроса на бесплатном тарифе 10 мс процессора, а подбору нужно 100–900 мс,
+// и Cloudflare изредка обрывал ответ ошибкой 503 (01.01.2027: 8 из 116). У Durable Object предел 30 секунд.
+export class Brain extends DurableObject {
+  fetch(req) { return worker.fetch(req, { ...this.env, IN_BRAIN: true }, this.ctx); }
+}
+const worker = {
   async fetch(req, env, ctx) {
     const h = cors(req, env), url = new URL(req.url);
     if (req.method === 'OPTIONS') return new Response(null, { headers: h });
@@ -252,8 +257,14 @@ export default {
     const photo = url.pathname === '/photo';
     if (req.method !== 'POST' || (url.pathname !== '/chat' && !photo)) return json({ error: 'not found' }, 404, h);
     const ip = req.headers.get('cf-connecting-ip') || 'x';
-    if (env.RL) { const { success } = await env.RL.limit({ key: ip }); if (!success) return json({ error: 'Слишком много запросов — подождите минуту.' }, 429, h); }
+    if (env.RL && !env.IN_BRAIN) { const { success } = await env.RL.limit({ key: ip }); if (!success) return json({ error: 'Слишком много запросов — подождите минуту.' }, 429, h); }
     if (+(req.headers.get('content-length') || 0) > 3e6) return json({ error: 'Фото слишком большое — пришлите поменьше.' }, 413, h);
+    if (env.BRAIN && !env.IN_BRAIN) {
+      const buf = await req.arrayBuffer(), c = req.cf || {}, hd = new Headers(req.headers); hd.set('x-cf', encodeURIComponent(JSON.stringify({ city: c.city, country: c.country, asOrganization: c.asOrganization })));
+      try { // locationHint: Европа — оттуда доступны все нейросети
+        const r = await env.BRAIN.get(env.BRAIN.idFromName('main'), { locationHint: 'weur' }).fetch(new Request(req.url, { method: 'POST', headers: hd, body: buf })); return new Response(r.body, r);
+      } catch (e) { console.log('brain error', String(e && e.message || e)); req = new Request(req.url, { method: 'POST', headers: hd, body: buf }); } // не ответил — считаем здесь, как раньше
+    }
     let body; try { body = await req.json(); } catch (e) { return json({ error: 'bad json' }, 400, h); }
     let src = null;
     if (photo) { // подпись к фото становится последним сообщением клиента, само фото нигде не сохраняется
@@ -290,7 +301,7 @@ export default {
       if (photo) messages[messages.length - 1].text = `${body.doc ? '📄 ' + (body.doc.name || 'Файл') + (body.caption ? '\n' + body.caption : '') + '\nВ файле:' : '📷 ' + (body.caption || 'Фото без подписи') + '\nНа фото:'}\n${out.seenText || 'не прочитано'}`.slice(0, 1900); // в журнал — то, что прочитано с фото
       console.log(JSON.stringify({ q: messages[messages.length - 1].text.slice(0, 200), log: out.log, tokens: out.tokens }));
       if (ctx && ctx.waitUntil) ctx.waitUntil(saveChat(env, cat, body, messages, out, null, whoOf(req, body)));
-      return json({ reply: out.reply, build: out.build, total: out.total || 0, warns: out.warns || [], laptops: out.laptops || null, items: out.items || null, ...(penv.USE ? { use: penv.USE, model: penv.AI_MODEL, log: out.log } : {}) }, 200, h);
+      return json({ reply: out.reply, build: out.build, total: out.total || 0, warns: out.warns || [], laptops: out.laptops || null, items: out.items || null, ...(penv.USE ? { use: penv.USE, brain: !!env.IN_BRAIN, model: penv.AI_MODEL, log: out.log } : {}) }, 200, h);
     } catch (e) {
       console.log('error', String(e && e.message || e));
       if (ctx && ctx.waitUntil && CAT) ctx.waitUntil(saveChat(env, CAT, body, messages, null, 'Консультант сейчас недоступен: ' + String(e && e.message || e).slice(0, 200), whoOf(req, body)));
@@ -298,3 +309,4 @@ export default {
     }
   },
 };
+export default worker;
