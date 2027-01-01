@@ -318,6 +318,8 @@ export function autoBuild(cat, o) {
       const L = gpus.filter(g => (prof !== PROFILES.ai || (isNV(g) && vram(g) >= vram(cur))) && (!pro || NV(g)) && (g.f.tier > ct * (pro ? 1.02 : 1.08) || /* в играх +3% не стоят 8 000 сом */ (left >= 100000 && usedV(cur) && !usedV(g) && g.f.tier >= ct * 0.97))).sort((a, b) => b.f.tier - a.f.tier || usedV(a) - usedV(b) || a.p - b.p);
       for (const g of L) {
         if (weakPair(cpuGame(cf, P.cpu.n), g.f.tier)) continue;
+        // то же правило, что при подборе: к сильной карте — процессор не слабее (было 01.01.2027: остаток ушёл в RTX 3060 Ti при Xeon E3-1230V6 — монитор 34", 90 000)
+        if (g.f.tier >= 3.5 && cpuGame(cf, P.cpu.n) < (prof === PROFILES.ai ? 4.2 : Math.min(5, g.f.tier * 0.95))) continue;
         const rec = C.powerNeed({ cpu: { f: cf }, gpu: { f: g.f } }).rec, ps = !P.psu ? null : P.psu.f.w >= rec ? P.psu : psuFor(rec, true, g.f.w), cs = P.case ? setFor(P.mb.f.ff, g, P.cooler) : best.cset;
         if ((P.psu && !ps) || !cs) continue;
         const d = g.p - cur.p + (ps ? ps.p - P.psu.p : 0) + (cs.p - best.cset.p); if (d > slack) continue;
