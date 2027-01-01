@@ -84,29 +84,42 @@
     const size = () => { const k = Math.min(o.cap, devicePixelRatio || 1) * q; cv.width = Math.round(innerWidth * k); cv.height = Math.round((cv.clientHeight || innerHeight) * k); last = 0; };
     size(); addEventListener('resize', size);
     const tick = ts => { const d = ts - prev; prev = ts; if (d < 400) { n++; if (d > 38) slow++; } if (n >= 40) { if (slow > 16 && q > 0.45) { q *= 0.8; size(); } n = slow = 0; }
-      if (ts - last > 30 && !document.hidden) { last = ts; draw(c, cv.width, cv.height, ts / 1000, o.opt()); } if (!o.still) requestAnimationFrame(tick); };
+      if (ts - last > 30 && !document.hidden && !(o.off && o.off())) { last = ts; draw(c, cv.width, cv.height, ts / 1000, o.opt()); } if (!o.still) requestAnimationFrame(tick); };
     requestAnimationFrame(tick);
   }
   window.BC_CORE = { draw, run, LOOP };
 
   // ---- тема «Bestcomp 1» поверх сайта (только когда включён режим съёмки) ----
   if (!window.BC_FILM) return;
-  const H = document.documentElement, want = { theme: 'bc1', bg: 'bestcomp' };
+  // выбор стиля и фона в режиме съёмки живёт только в этой вкладке и обычный сайт не меняет
+  const H = document.documentElement, SS = { get: k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (e) {} } };
+  const want = { theme: SS.get('bc_ft') || 'bc1', bg: SS.get('bc_fg') || 'bestcomp' }, LIGHT = /^(light|sand)$/;
+  if (/[?&]film=1/.test(location.search)) SS.set('bc_fh', null);
   const keep = () => { for (const k in want) if (H.dataset[k] !== want[k]) H.dataset[k] = want[k]; if (H.hasAttribute('data-ny')) H.removeAttribute('data-ny'); };
   keep(); new MutationObserver(keep).observe(H, { attributes: true });
-  const T = 'html[data-theme=bc1][data-bg=bestcomp]', css = document.createElement('style');
+  const mark = () => { document.querySelectorAll('.tb[data-t]').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === want.theme)); document.querySelectorAll('.bgb').forEach(b => b.setAttribute('aria-pressed', b.dataset.bg === want.bg)); };
+  const pick = (k, v) => { want[k] = v; // тёмный фон «Bestcomp» со светлым стилем не читается — подменяем второе
+    if (want.bg === 'bestcomp' && LIGHT.test(want.theme)) { if (k === 'theme') want.bg = 'circuit'; else want.theme = 'bc1'; }
+    SS.set('bc_ft', want.theme); SS.set('bc_fg', want.bg); keep(); mark(); };
+  document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('.tb[data-t],.bgb,.bc-hide'); if (!b) return; e.stopImmediatePropagation(); e.preventDefault(); if (b.classList.contains('bc-hide')) { SS.set('bc_fh', '1'); H.classList.add('bc-fh'); } else if (b.dataset.t) pick('theme', b.dataset.t); else pick('bg', b.dataset.bg); }, true);
+  const panel = () => { const body = document.querySelector('.sidepick .sp-body'); if (!body) return; const btn = (cls, txt, d) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'tb ' + cls; b.textContent = txt; Object.assign(b.dataset, d); return b; };
+    const t0 = body.querySelector('.tb[data-t]'), g0 = body.querySelector('.bgb'); if (t0) { const b = btn('', 'Bestcomp 1', { t: 'bc1' }); b.insertAdjacentHTML('afterbegin', '<s style="background:linear-gradient(135deg,#FFB400 50%,#4FB6FF 50%)"></s>'); t0.before(b); } if (g0) g0.before(btn('bgb', 'Bestcomp', { bg: 'bestcomp' }));
+    const h = document.createElement('div'); h.className = 'sp-h'; h.textContent = 'Съёмка'; body.append(h, btn('bc-hide', 'Спрятать кнопку', {})); mark(); if (SS.get('bc_fh')) H.classList.add('bc-fh'); };
+  const T = 'html[data-theme=bc1][data-theme]', G = 'html[data-bg=bestcomp][data-bg]', css = document.createElement('style');
   css.textContent = `
 ${T}{--bg:#06070A;--panel:rgba(13,15,21,.93);--slot:rgba(24,27,36,.9);--line:rgba(255,180,0,.24);--track:#23262F;--text:#FFFBF0;--muted:#D6D2C6;--dim:#9C988C;--a1:#FFB400;--a2:#FFD97A;--a3:#4FB6FF;--ok:#6BE7A6;--onA:#120D00;--glow1:transparent;--glow2:transparent;--grid:transparent;--dot:transparent;--bar:rgba(8,9,13,.78);--r:14px;--rb:26px}
-${T} body{background:#06070A}
-${T} .decor>i,${T} .notice-bar,${T} .hero-r .sun,html[data-theme=bc1] .sp-tab,html[data-theme=bc1] .sidepick{display:none!important}
+${G} body{background:#06070A}
+.notice-bar,html.bc-fh .sidepick{display:none!important}
+html:not([data-bg=bestcomp]) .bc-core{display:none}
+${G} .decor>i,${G} .hero-r .sun{display:none!important}
 .bc-core{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none}
 ${T} h1,${T} .hero-l h1{text-shadow:0 2px 0 rgba(0,0,0,.5),0 0 34px rgba(255,160,0,.45)}
 ${T} :is(.btn.p,.btn-p,.go,button[type=submit],.nav-cat){box-shadow:0 0 0 1px rgba(255,217,122,.5),0 8px 34px -6px rgba(255,160,0,.75)}
 @media (prefers-reduced-motion:reduce){.bc-core{opacity:.8}}`;
   const start = () => {
-    document.head.appendChild(css); const cv = document.createElement('canvas'); cv.className = 'bc-core'; cv.setAttribute('aria-hidden', 'true'); document.body.prepend(cv);
+    document.head.appendChild(css); panel(); const cv = document.createElement('canvas'); cv.className = 'bc-core'; cv.setAttribute('aria-hidden', 'true'); document.body.prepend(cv);
     const c = cv.getContext('2d', { alpha: false }), still = matchMedia('(prefers-reduced-motion:reduce)').matches, core = +(new URLSearchParams(location.search).get('core') || 0);
-    BC_CORE.run(cv, c, { cap: 1.25, still, opt: () => ({ cy: innerHeight > innerWidth ? 0.44 : 0.46, core, dim: 0.46 }) });
+    BC_CORE.run(cv, c, { cap: 1.25, still, off: () => want.bg !== 'bestcomp', opt: () => ({ cy: innerHeight > innerWidth ? 0.44 : 0.46, core, dim: 0.46 }) });
   };
   document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', start) : start();
 })();
