@@ -6,13 +6,15 @@ const P = new Map(); try { const j = await (await fetch('https://bestcomp.kg/dat
 const SL = ['cpu','mb','ram','gpu','ssd','hdd','cooler','psu','case','fan','ctl','mon'];
 const wait = ms => new Promise(z => setTimeout(z, ms));
 // по одному и не чаще ~9 запросов в минуту: у консультанта ограничение 12 в минуту с одного адреса
+const PT = +(process.env.PART || 0), NP = +(process.env.NPART || 1);
 for (let i = 0; i < D.length; i++) {
+  if (i % NP !== PT) continue;
   const msgs = []; let build = null; const res = [];
   for (const q of D[i]) {
     msgs.push({ role: 'user', text: q }); let j = {}, t0 = 0;
     for (let tries = 0; tries < 4; tries++) {
       t0 = Date.now();
-      try { const r = await fetch(U, { method: 'POST', headers: { origin: 'https://bestcomp.kg', 'content-type': 'application/json' }, body: JSON.stringify({ messages: msgs, build, cid: 'claudetest-qe' + String(i).padStart(3, '0'), page: '/' }), signal: AbortSignal.timeout(150000) }); j = await r.json().catch(() => ({ error: 'http ' + r.status })); } catch (e) { j = { error: e.message }; }
+      try { const r = await fetch(U, { method: 'POST', headers: { origin: 'https://bestcomp.kg', 'content-type': 'application/json' }, body: JSON.stringify({ messages: msgs, build, cid: 'claudetest-qf' + String(i).padStart(3, '0'), page: '/' }), signal: AbortSignal.timeout(150000) }); j = await r.json().catch(() => ({ error: 'http ' + r.status })); } catch (e) { j = { error: e.message }; }
       if (/Слишком много запросов/.test(j.error || '')) { await wait(65000); continue; } break;
     }
     const sec = ((Date.now() - t0) / 1000).toFixed(0); await wait(6500);
