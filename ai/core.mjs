@@ -77,6 +77,9 @@ const NOUSED_RE = /(без|не|no|not)\s*(б\s?\/\s?у|б\.у|бу(?![а-яё])
 export function newWishes(messages) {
   const out = []; let prevA = '';
   for (const m of messages) { const t = String(m.text || ''); if (m.role === 'assistant') { prevA = t; continue; }
+    // «Да» на вопрос «оставляем б/у …?» — согласие на б/у (было 01.01.2027: клиент ответил «Да», а программа не пропустила сборку с б/у платой и монитором)
+    const q = (prevA.match(/[^.!?\n]*\?[^?]*$/) || [''])[0];
+    if (/б\s?\/\s?у/i.test(q) && !/нов/i.test(q) && t.length <= 40 && /^(да|давай|ок|хорошо|соглас|оставля|оставь|пойд|подход|ага|угу|можно)/i.test(t.trim()) && !/(?<![а-яё])(не|без)\s/i.test(t)) { out.push(t + ' (б/у можно)'); prevA = ''; continue; }
     out.push(/нов(ой|ую|ая)\s+(видео\s?карт|rtx|rx\s?\d|geforce)/i.test(prevA) && t.length <= 60 && !/\?/.test(t) && /(?<![а-яё])нов(ой|ую|ая|ый)(?![а-яё])/i.test(t) && !/(?<![а-яё])(не|без|зачем)\s+(\S+\s+)?нов/i.test(t) && !/нов[а-яё]*\s+(корпус|проц|монитор|мыш|клав|ssd|диск|бюджет|сборк)/i.test(t) ? t + ' (новая видеокарта)' : t); prevA = ''; }
   return out;
 }
@@ -152,7 +155,7 @@ function toBuild(cat, a) {
 export function validate(cat, a, opt = {}) {
   const { b, bad } = toBuild(cat, a);
   const errs = [...bad], warns = [];
-  if (!opt.allowUsed) for (const id of SLOT_IDS) if (b[id] && b[id].f.used && !(id === 'gpu' && opt.gpuUsed)) errs.push(`${SLOT_NAME[id]}: «${b[id].x.n}» — б/у, а клиент не просил б/у. Возьми новую.`);
+  if (!opt.allowUsed) for (const id of SLOT_IDS) if (b[id] && b[id].f.used && !(id === 'gpu' && opt.gpuUsed) && !(opt.keepUsed && opt.keepUsed.has(b[id].x.k))) errs.push(`${SLOT_NAME[id]}: «${b[id].x.n}» — б/у, а клиент не просил б/у. Возьми новую.`);
   if (opt.wantNew && b.gpu && b.gpu.f.oldGpu) errs.push(`Видеокарта «${b.gpu.x.n.slice(0, 60)}» — старое поколение: новые такие давно не выпускаются, у поставщиков это почти всегда б/у без пометки. Клиент просит новую — возьми видеокарту актуального поколения (вызови auto_build заново: программа уже не поставит старые).`);
   const bo = opt.own ? { ...(opt.own.cpu ? { cpu: { x: opt.own.cpu, f: opt.own.cpu.f, q: 1 } } : {}), ...(opt.own.mb ? { mb: { x: opt.own.mb, f: opt.own.mb.f, q: 1 } } : {}), ...b } : b; // свои процессор и плата клиента: в сумму не входят, но память и кулер должны к ним подойти
   for (const c of C.check(bo)) if (!((opt.skip || []).includes('gpu') && /встроенн[а-яё]* график|видеокарт/i.test(c.t))) (c.lvl === 'err' ? errs : c.lvl === 'warn' ? warns : []).push(c.t); // своя видеокарта клиента
@@ -673,6 +676,9 @@ async function consult1(env, cat, messages, build) {
   { const kit = shownKit(cat, messages, build); if (kit) hist[hist.length - 1].parts[0].text += `\n[Вместе со сборкой клиенту показаны: ${kit.items.map(x => `${x.n.slice(0, 60)} [${x.k}] — ${money(x.p)}`).join('; ')}. Всё вместе ${money(kit.all)} — когда говоришь об общей сумме, называй её]`; }
   // «без б/у» раньше само включало б/у (в нём есть «бу») — теперь решает последнее сказанное клиентом про б/у или новизну
   const { allowUsed, wantNew } = usedWish(newWishes(messages));
+  // б/у детали, которые уже стоят в сборке клиента (он видел их с пометкой б/у и оставил), можно оставить при замене корпуса, кулера и т.п.,
+  // если клиент не просил «без б/у» (было 01.01.2027: разрешение на б/у ушло из начала длинного разговора, и замену корпуса программа не пропустила)
+  const keepUsed = !wantNew && build ? new Set(SLOT_IDS.map(id => build[id] && String(build[id]).trim()).filter(k => k && cat.byK.get(k) && cat.byK.get(k).f.used)) : null;
   let tooLow = null, forcedRep = false, warned = false, fallback = null, near = null, auto = null, searches = 0, nudged = false, nbKeys = [], exKeys = [], pcNudged = false, replyFixed = 0, overNoted = false, turnBudget = 0, goalB = 0, seen = ''; let newOffer = null, airCap = 0, caseSwap = null, caseNoted = false, periphNoted = false, lookR = null, lookNoted = false, monNote = null, stepD = 0, lightNote = null, lastProf = '';
   const nClient = hist.length;
   // бюджет, частота и диагональ монитора — прямо из слов клиента (модель иногда урезает бюджет сама)
@@ -1233,7 +1239,7 @@ async function consult1(env, cat, messages, build) {
             if (!okFit || (g && (g.f.w || 0) >= 150 && air < 2)) {
               const q0 = { ff: mb.f.ff, gpu: g && g.f, cool: cl && cl.f, white: /white|\bwh\b|бел/i.test(cs.n), argb: at('fan') ? !!at('fan').f.argb : ((+args.budget || capB) ? (+args.budget || capB) - (at('mon') ? at('mon').p : 0) > CHEAP_MAX : (g && g.f.w >= 150)) };
               let n = (okFit && caseSet(cat, { ...q0, cases: [cs], cases1: true, low: 2 })) || caseSet(cat, q0) || caseSet(cat, { ...q0, white: false }) || caseSet(cat, { ...q0, argb: false, white: false });
-              const v0 = validate(cat, { ...args, budget: 0 }, { allowUsed, gpuUsed: !wantNew }), old = cs.p + (at('fan') ? at('fan').p * (+args.fan_qty || 1) : 0) + (at('ctl') ? at('ctl').p : 0);
+              const v0 = validate(cat, { ...args, budget: 0 }, { allowUsed, keepUsed, gpuUsed: !wantNew }), old = cs.p + (at('fan') ? at('fan').p * (+args.fan_qty || 1) : 0) + (at('ctl') ? at('ctl').p : 0);
               // корпус совсем без вентиляторов к мощной карте не показываем, даже если обдув не помещается в бюджет: берём самый дешёвый вариант с обдувом и прямо говорим о доплате
               // (было 26.12: RTX 3080 с SSD 512 ГБ за 91 000 — корпус без вентиляторов и только предупреждение)
               const overB = x => +args.budget > 0 && v0.total - old + x.p > +args.budget;
@@ -1258,7 +1264,7 @@ async function consult1(env, cat, messages, build) {
           if (rm && rm.f.mhz && rm.f.mhz < (rm.f.ddr === 'DDR5' ? 6000 : 3200)) { const gb = (rm.f.gb || 0) * q0, MIN = rm.f.ddr === 'DDR5' ? 6000 : 3200;
             const alt = (cat.bySlot.ram || []).filter(x => !x.f.used && x.f.ddr === rm.f.ddr && x.f.mhz >= MIN && (!x.f.only || x.f.only === rm.f.only || !rm.f.only)).map(x => ({ x, q: x.f.sticks >= 2 && x.f.gb >= gb ? 1 : x.f.sticks === 1 && x.f.gb * 2 >= gb ? 2 : 0 })).filter(o => o.q).sort((a, b) => a.x.p * a.q - b.x.p * b.q)[0];
             if (alt) { args.ram = alt.x.k; args.ram_qty = alt.q; log.push('память получше: ' + alt.x.n.slice(0, 40)); args.reply = `${String(args.reply || '').trim()} Память заменили на более быструю: ${alt.x.n.slice(0, 50)}.`; } } }
-        const v = validate(cat, args, { allowUsed, wantNew, gpuUsed: !wantNew, skip: skipU, own: ownOk }); last = { args, v };
+        const v = validate(cat, args, { allowUsed, keepUsed, wantNew, gpuUsed: !wantNew, skip: skipU, own: ownOk }); last = { args, v };
         // намного дороже бюджета, хотя клиент не называл видеокарту и не просил мощнее/дороже — сначала вариант в бюджете
         if (v.ok && capB && v.total > capB * (aiNow ? 1.005 : 1.1) && !overNoted && !gpuModels(lastU).size && !PRICEQ.test(lastU) && !/дороже|мощн|добав|доплач|больше|сильнее/i.test(lastU)) {
           overNoted = true; log.push(`сборка ${money(v.total)} при бюджете ${money(capB)} — просим вариант в бюджете`);
