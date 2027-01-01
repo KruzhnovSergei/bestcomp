@@ -86,7 +86,15 @@ export function caseSet(cat, o) {
   return best;
 }
 
+// от 200 000 — плата не дешевле 15 000 (решение владельца 01.01.2027: i7-14700F на Aigo B760 за 6 960 в сборке за 250 000),
+// но не ценой заметно более слабой сборки: из-за дорогой платы не влезала видеокарта и терялось 10–15% кадров (ровно 200 000: RX 9070 XT → RTX 3080)
 export function autoBuild(cat, o) {
+  if (!(+o.budget >= 200000) || o.mb15 !== undefined || o.mb_key || (o.own && o.own.mb)) return autoBuild0(cat, o);
+  const a = autoBuild0(cat, { ...o, mb15: true }); if (!a.ok) return autoBuild0(cat, { ...o, mb15: false });
+  const b = autoBuild0(cat, { ...o, mb15: false }); if (!b.ok || a.build.mb === b.build.mb) return a;
+  const k = o.profile === 'esports' ? 'esports' : 'aaa'; return (a.fps[k] || 0) >= (b.fps[k] || 0) * 0.97 ? a : b;
+}
+function autoBuild0(cat, o) {
   const SK0 = new Set(o.skip || []), Q = new Set(o.quality || []); // quality — клиент просит «нормальные» БП / память / кулер
   const prof = PROFILES[o.profile] || PROFILES.gaming;
   // разрешение: в 2K и 4K та же видеокарта даёт меньше кадров — упор смещается в неё, подбор берёт видеокарту сильнее
@@ -218,7 +226,7 @@ export function autoBuild(cat, o) {
       if (hot && /ryzen/i.test(cpu.n) && !(o.own && o.own.mb) && /^(a\d{3}|b840|b450|b350)/i.test(mb.f.chipset || '')) continue;
       // самые мощные (i9, Core Ultra 9, Ryzen 9 X3D) — плата не дешевле 15 000 (решение владельца 01.01.2027: 9950X3D на B650M за 10 010)
       // и в любой сборке от 200 000 (решение владельца 01.01.2027: i7-14700F на Aigo B760 за 6 960 в сборке за 250 000)
-      if ((top9 || (B && left >= 200000)) && !(o.own && o.own.mb) && mb.p < 15000) continue;
+      if ((top9 || (B && left >= 200000 && o.mb15 !== false)) && !(o.own && o.own.mb) && mb.p < 15000) continue;
       const ram = SK.has('ram') ? { x: null, q: 0, cost: 0, sticks: 0 } : RAM[mb.f.ddr + '|' + (/^AM/i.test(mb.f.socket || '') ? 'amd' : 'intel')]; if (!ram || (mb.f.ramSlots && ram.sticks > mb.f.ramSlots)) continue;
       const ssd = SK.has('ssd') ? null : mb.f.m2 === 'no' ? ssdSata : mb.f.m2 === '?' ? (ssdSata || ssdAny) : (o.profile === 'office' || o.ssd_cheap ? ssdAny : ssdNvme || ssdAny); if (!ssd && !SK.has('ssd')) continue;
       const cost0 = val(mb) + ram.cost + (ssd ? val(ssd) : 0); if (plat && cost0 >= plat.cost) continue; // уже есть платформа дешевле — полную проверку не делаем
