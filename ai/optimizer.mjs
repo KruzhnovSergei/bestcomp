@@ -94,7 +94,7 @@ export function autoBuild(cat, o) {
   if (/^(gaming|aaa|esports)$/.test(o.profile || 'gaming') && B >= 140000 && B <= 190000 && !(+o.ram_gb) && o.r32 === undefined) {
     const a = autoBuild(cat, { ...o, r32: true }), b = autoBuild(cat, { ...o, r32: false }); if (!a.ok) return b; if (!b.ok) return a;
     // и по киберспорту не заметно хуже (было 01.01.2027: AMD за 150 000 — Ryzen 7 5700X с 32 ГБ и CS2 ~319 вместо Ryzen 5 9600X с 16 ГБ и ~418)
-    return (a.fps[k] || 0) >= (b.fps[k] || 0) && (a.fps.esports || 0) >= (b.fps.esports || 0) * 0.95 && (a.fps.aaa || 0) >= (b.fps.aaa || 0) ? a : b; }
+    return (a.fps[k] || 0) >= (b.fps[k] || 0) && (k === 'esports' || (a.fps.esports || 0) >= (b.fps.esports || 0) * 0.95) ? a : b; }
   if (!(B >= 200000) || o.mb15 !== undefined || o.mb_key || (o.own && o.own.mb)) return autoBuild0(cat, o);
   const a = autoBuild0(cat, { ...o, mb15: true }); if (!a.ok) return autoBuild0(cat, { ...o, mb15: false });
   const b = autoBuild0(cat, { ...o, mb15: false }); if (!b.ok || a.build.mb === b.build.mb) return a;
