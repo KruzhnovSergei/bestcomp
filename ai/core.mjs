@@ -5,7 +5,7 @@
 // Модель меняется настройками: AI_PROVIDER=gemini (Google) или openai (любой совместимый сервер,
 // например свой: vLLM / llama.cpp / Ollama), AI_MODEL, AI_BASE_URL.
 import '../cfg-lib.js';
-import { autoBuild, autoAi, aiNext, cpuGame, caseSet, fits, CHEAP_MAX } from './optimizer.mjs';
+import { autoBuild, autoAi, aiNext, cpuGame, caseSet, fits, CHEAP_MAX, fpsOfBuild } from './optimizer.mjs';
 import { prepare, party, ageOf } from './ask.mjs';
 import { isNeuro, wantModel, facts as neuroFacts, runs, vram } from './neuro.mjs';
 import { nbFpsE, nbFpsA } from './laptop.mjs';
@@ -67,11 +67,12 @@ function searchCatalog(ex, a, game, allowUsed) {
   const pick = list.length <= 12 ? list : Array.from({ length: 12 }, (_, i) => list[Math.round(i * (list.length - 1) / 11)]);
   return [...new Set(pick)].map(x => `${x.k} | ${x.n.slice(0, 90)}${usedX(x) ? ' (Б/У — так и скажи клиенту)' : ''} | ${money(x.p)} | ${x.st ? 'в наличии' : 'под заказ'} | ${x.g}`).join('\n') + `\nВсего подходящих: ${list.length}. Покажи клиенту 1–3 подходящих через show_items.`;
 }
-// видеокарты снятых с производства поколений (GTX 16, RTX 20, RTX 3060 Ti/3070/3080/3090, RTX 40, RX 5000/6000):
+// видеокарты снятых с производства поколений (GTX 16, RTX 20, RTX 3060 Ti/3070/3080/3090, RX 5000/6000):
 // поставщики присылают их в прайсе без пометки б/у, но новых таких давно нет — почти всегда это б/у.
 // RTX 3060 — только с коротким названием без характеристик («PNY RTX3060 12GB (2 кулера)»), как у б/у-позиций.
 export const oldGpu = x => { const f = x.f || {}, c = String(f.chip || ''); if (f.used || !x.s || !x.s.includes('gpu')) return false;
-  if (/^(GTX\s?(9|10|16)\d\d|RTX\s?20\d\d|RTX\s?30(60\s?Ti|70|80|90)|RTX\s?40\d\d|RX\s?[56]\d\d\d)/i.test(c)) return true;
+  // RTX 40 с 01.01.2027 — не «старое поколение» (решение владельца: RTX 4060 называли «чаще б/у»)
+  if (/^(GTX\s?(9|10|16)\d\d|RTX\s?20\d\d|RTX\s?30(60\s?Ti|70|80|90)|RX\s?[56]\d\d\d)/i.test(c)) return true;
   if (/^RTX\s?3060$/i.test(c)) return !/gddr|\d\s?-?bit|clock|mhz|engine/i.test(x.n);
   return false; };
 // клиент просит новую видеокарту / «без б/у» (последнее, что он сказал про б/у или новизну, — решает)
@@ -198,6 +199,8 @@ export function replyIssues(reply, o) {
     for (const g of gpuModels(t)) if (!known.has(g) && !said.has(g.replace(/\D/g, ''))) return `видеокарты ${g.replace(/^(\D+)/, s => s.toUpperCase() + ' ')} нет в каталоге магазина — не предлагай её; называй только видеокарты из каталога (из сборки или search_parts) или просто скажи «видеокарта попроще/помощнее»`; }
   if (/стабильн\S*\s+(?:\S+\s+){0,3}?(?:fps|фпс|кадр|фреймрейт|\d)|(?:fps|фпс|кадр|фреймрейт)\S*\s+(?:\S+\s+){0,4}?стабильн|без\s+(?:[^\s.,;!?]+\s+){0,3}?(?:просад\S*|провал\S*|фриз\S*|лаг\S*|рывк\S*|статтер\S*|подтормаж\S*)|гарантированн\S*\s+(?:\S+\s+){0,2}?(?:fps|фпс|кадр|\d)/i.test(t)) return 'нельзя писать «стабильно», «без просадок», «гарантированно» про FPS — пиши «в среднем около …» и что в тяжёлые моменты кадры проседают';
   if (o.b && o.b.gpu && o.b.gpu.f.oldGpu && /(^|[^а-яё])нов(ая|ую|ой|ые|ых|ое)\s+(\S+\s+){0,3}?(rtx|gtx|geforce|видеокарт|видюх)|(rtx|gtx)\s?\d{4}\S*\s+(\S+\s+){0,2}?—?\s*нов(ая|ую)|полностью\s+(из\s+)?нов/i.test(t)) return (o.b.gpu.f.hid ? 'видеокарта в сборке б/у — так и напиши («видеокарта б/у», без «скорее всего»), не называй её и сборку «новой»' : 'видеокарта в сборке — старого поколения (скорее всего б/у у поставщика), не называй её и сборку «новой»');
+  // FPS — только оценка программы одним числом, без своих диапазонов (решение владельца 01.01.2027: RDR 2 в 2K «60–70 fps» при оценке около 57)
+  if (/(?<![\d.,])\d{2,3}\s?[–—-]\s?\d{2,3}\s*(?:fps|фпс|кадр)/i.test(t)) return 'FPS называй одним числом из оценки программы («в среднем около N fps»), без своих диапазонов вроде «60–70 fps»; для игры, которой нет в оценке, — по ближайшему типу (киберспорт или тяжёлые игры)';
   if (o.cap) { const all = o.total + (o.extra || 0), over = all - o.cap;
     if (over > o.cap * 0.005 && (!/превы|больше|выше|сверх|дороже|не\s+(?:у|в)клад|не\s+влез|не\s+помещ|не\s+улож|доплат|выход\S*\s+за/i.test(t) || /(?<!не\s)(?:уложил|укладыва|в пределах|помест|влез)\S*/i.test(t) && !/не\s+(?:уклад|улож|влез|помещ)|выше|превы|больше\s+(?:вашего\s+)?бюджет/i.test(t))) return `сборка${o.extra ? ' вместе с товарами' : ''} стоит ${money(all)} — это на ${money(over)} больше бюджета клиента ${money(o.cap)}; прямо скажи об этом и не пиши, что уложился`; }
   if (o.gpuCap && o.cat) { const c1 = (o.cat.bySlot.gpu || []).filter(x => !x.f.used && !x.f.oldGpu && x.p <= o.gpuCap * 1.03).sort((a, b) => (b.f.tier || 0) - (a.f.tier || 0) || a.p - b.p)[0];
@@ -741,6 +744,8 @@ async function consult1(env, cat, messages, build) {
   const lastU = userMsgs[userMsgs.length - 1] || '', cheapM = String(lastU).match(CHEAPBY), cheapBy = cheapM ? (v => cheapM[3] && v < 1000 ? v * 1000 : v)(+cheapM[2].replace(/\D/g, '')) : 0;
   const curSum = cheapBy && build ? validate(cat, { ...build, budget: 0 }).total : 0;
   const askB = budgetOf(lastU) || (cheapBy >= 1000 && curSum > cheapBy + 10000 ? Math.round((curSum - cheapBy) / 500) * 500 : 0);
+  // «сколько fps будет в rdr2 на высоких в 2к?» про нынешнюю сборку — даём оценку программы во всех разрешениях, чтобы модель не придумывала свои
+  if (build && !askB && /(fps|фпс|кадр)/i.test(lastU) && /сколько|скока|какой|какие|будет|потянет|пойд[её]т|\?/i.test(lastU)) { const F = fpsOfBuild(cat, build); if (F) hist[hist.length - 1].parts[0].text += `\n[Оценка программы для нынешней сборки (±20%): Full HD — CS2/Valorant ~${F.fhd.esports}, тяжёлые игры на высоких ~${F.fhd.aaa}; 2K — ~${F.qhd.esports} и ~${F.qhd.aaa}; 4K — ~${F['4k'].esports} и ~${F['4k'].aaa} fps. Называй только эти числа одним значением («в среднем около N»), без своих диапазонов; для конкретной игры — по её типу, и скажи, что в тяжёлые моменты ниже]`; }
   // «игровой ноутбук или пк за 100к, что лучше?» — показывали только ноутбуки (было 01.01.2027)
   if (/ноутбук[а-яё]*\s+или\s+(?:пк|pc|компьютер|комп|системник|стационар)|(?:пк|pc|компьютер|комп|системник|стационар)[а-яё]*\s+или\s+ноутбук/i.test(lastU)) hist[hist.length - 1].parts[0].text += '\n[Клиент выбирает между ноутбуком и ПК: подбери и то и другое на его бюджет (auto_build и find_laptops), покажи сборку ПК, назови 1–2 ноутбука и сравни их по FPS, апгрейду и удобству; скажи, что выгоднее для игр]';
   if (cheapBy && curSum) hist[hist.length - 1].parts[0].text += `\n[Клиент просит сделать дешевле на ${money(cheapBy)}: сейчас сборка ${money(curSum)}, новая — всё вместе до ${money(curSum - cheapBy)}. Это не бюджет ${money(cheapBy)}]`;
@@ -1315,6 +1320,11 @@ async function consult1(env, cat, messages, build) {
           if (v.b.ram) out.ram_qty = v.b.ram.q; if (v.b.fan) out.fan_qty = v.b.fan.q;
           const res = { reply: String(args.reply || '').replace(/\*\*/g, '').trim(), build: out, total: v.total, warns: v.warns, tokens, cached, log };
           const ek = (Array.isArray(args.extra_keys) ? args.extra_keys : []).map(k => String(k).trim()).filter(k => cat.ex && cat.ex.byK.has(k)).slice(0, 3);
+          // к сборке — только то, о чём просил клиент: колонки, наушники, коврик и т.п. без просьбы не добавляем; клавиатуру и мышь — если просил их, монитор или комплект
+          // (решение владельца 01.01.2027: к детскому компьютеру «с монитором» добавили колонки)
+          { const asked = k => (PERIPH[k] && userMsgs.some(t => PERIPH[k].test(t))) || (/^(keyboard|mouse)$/.test(k) && (wantMon || userMsgs.some(t => /комплект|перифер|сетап|setup/i.test(t)))), kindOf = x => Object.keys(KIND).find(k => KIND[k].test(x.c)) || '';
+            const drop = ek.filter(k => { const x = cat.ex.byK.get(k), kd = kindOf(x); return /^(keyboard|mouse|headset|speakers|pad|webcam|mic|gamepad|chair)$/.test(kd) && !(kd === 'keyboard' && /^per\.set/.test(x.c) ? asked('keyboard') || asked('mouse') : asked(kd)); });
+            if (drop.length) { log.push('убрано без просьбы: ' + drop.map(k => kindOf(cat.ex.byK.get(k))).join(', ')); for (const k of drop) ek.splice(ek.indexOf(k), 1); } }
           if (ek.length) { res.items = ek.map(k => { const x = cat.ex.byK.get(k); return { k, n: x.n, p: x.p, st: x.st, u: x.u, spec: x.g }; }); log.push('к сборке товары: ' + ek.length); }
           if (look && lookR) { const lt = lookText(cat, out, look, lookR, money); seen += '\n' + lt;
             if (lookCh && !lookNoted) { lookNoted = true; if (!fallback) fallback = { ...res, reply: `Собрал вариант за ${money(v.total)}. ${lt}` };
