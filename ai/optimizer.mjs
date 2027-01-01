@@ -89,10 +89,24 @@ export function caseSet(cat, o) {
 // от 200 000 — плата не дешевле 15 000 (решение владельца 01.01.2027: i7-14700F на Aigo B760 за 6 960 в сборке за 250 000),
 // но не ценой заметно более слабой сборки: из-за дорогой платы не влезала видеокарта и терялось 10–15% кадров (ровно 200 000: RX 9070 XT → RTX 3080)
 export function autoBuild(cat, o) {
-  if (!(+o.budget >= 200000) || o.mb15 !== undefined || o.mb_key || (o.own && o.own.mb)) return autoBuild0(cat, o);
+  const B = +o.budget || 0, k = o.profile === 'esports' ? 'esports' : 'aaa';
+  // игры от 140 000 — 32 ГБ памяти, но не ценой видеокарты: если с 32 ГБ кадров меньше, остаётся 16 ГБ и карта мощнее (решение владельца 01.01.2027)
+  if (/^(gaming|aaa|esports)$/.test(o.profile || 'gaming') && B >= 140000 && B <= 190000 && !(+o.ram_gb) && o.r32 === undefined) {
+    const a = autoBuild(cat, { ...o, r32: true }), b = autoBuild(cat, { ...o, r32: false }); if (!a.ok) return b; if (!b.ok) return a;
+    return (a.fps[k] || 0) >= (b.fps[k] || 0) ? a : b; }
+  if (!(B >= 200000) || o.mb15 !== undefined || o.mb_key || (o.own && o.own.mb)) return autoBuild0(cat, o);
   const a = autoBuild0(cat, { ...o, mb15: true }); if (!a.ok) return autoBuild0(cat, { ...o, mb15: false });
   const b = autoBuild0(cat, { ...o, mb15: false }); if (!b.ok || a.build.mb === b.build.mb) return a;
-  const k = o.profile === 'esports' ? 'esports' : 'aaa'; return (a.fps[k] || 0) >= (b.fps[k] || 0) * 0.97 ? a : b;
+  if ((a.fps[k] || 0) < (b.fps[k] || 0) * 0.97) return b;
+  // монтаж и 3D: процессор из-за дорогой платы не ослабляем — лучше меньше диск или память (решение владельца 01.01.2027: UE5 за 250 000 — i5-14400F вместо i7-14700F)
+  if (/^(work|render3d)$/.test(o.profile || '') && !o.cpu_key) {
+    const wt = r => { const c = r.build.cpu && cat.byK.get(r.build.cpu); return c ? workTier(c.f, cpuGame(c.f, c.n)) : 0; };
+    if (wt(a) < wt(b) * 0.95) {
+      const ssd = +o.ssd_gb || 0, ram = +o.ram_gb || 0, R = [];
+      if (ssd > 1000) R.push({ ssd_gb: 1000 }); if (ram > 32) R.push({ ram_gb: 32 }, ...(ssd > 1000 ? [{ ram_gb: 32, ssd_gb: 1000 }] : []));
+      for (const s of R) { const c = autoBuild0(cat, { ...o, ...s, mb15: true }); if (c.ok && wt(c) >= wt(b) * 0.95 && (c.fps.aaa || 0) >= (b.fps.aaa || 0) * 0.97) return { ...c, relaxed: s }; }
+      return b; } }
+  return a;
 }
 function autoBuild0(cat, o) {
   const SK0 = new Set(o.skip || []), Q = new Set(o.quality || []); // quality — клиент просит «нормальные» БП / память / кулер
@@ -136,7 +150,7 @@ function autoBuild0(cat, o) {
   const left = B - extraP;
 
   // память: сколько ГБ и самый дешёвый способ набрать их двумя планками (для каждого типа DDR)
-  const ramGb = +o.ram_gb || (o.profile === 'ai' && (left >= 78000 || !B) || o.profile === 'work' || (o.profile === 'render3d' && left >= 100000) ? 32 : left > 180000 || (/^(gaming|aaa|esports)$/.test(o.profile || '') && left >= 140000) ? 32 : o.profile === 'office' && left < 25000 ? 8 : 16); // 3D от 100 000 — 32 ГБ (сцены и текстуры); самый дешёвый офисный — 8 ГБ, чтобы «минимум» совпадал с тем, что реально можно собрать
+  const ramGb = +o.ram_gb || (o.profile === 'ai' && (left >= 78000 || !B) || o.profile === 'work' || (o.profile === 'render3d' && left >= 100000) ? 32 : left > 180000 || (/^(gaming|aaa|esports)$/.test(o.profile || '') && left >= 140000 && o.r32 !== false) ? 32 : o.profile === 'office' && left < 25000 ? 8 : 16); // 3D от 100 000 — 32 ГБ (сцены и текстуры); самый дешёвый офисный — 8 ГБ, чтобы «минимум» совпадал с тем, что реально можно собрать
   const RAM = {};
   for (const x of S('ram')) {
     const f = x.f, opts = [];
