@@ -155,12 +155,15 @@ export function autoBuild(cat, o) {
   const whiteMolex = (cat.bySlot.fan || []).some(x => x.f.molex && !x.f.argb && !x.f.used && WHITEN.test(x.n));
   const argbOf = gpu => !!gpu && (B ? left > CHEAP_MAX || (white && !whiteMolex) : (gpu.f.w || 0) >= 150);
   const setFor = (ff, gpu, cool, air, low, noArgb) => { const argb = !noArgb && argbOf(gpu), k = [ff, gpu ? gpu.f.len + '/' + fanWant(gpu.f) : '-', cool ? (cool.f.aio ? 'a' + (cool.f.rad || '') : cool.f.h || 0) : '-', air || 0, low ?? '', argb].join('|');
-    if (!memo.has(k)) memo.set(k, caseSet(cat, { cases: S('case'), ff, gpu: gpu && gpu.f, cool: cool && cool.f, white, argb, min: good || air ? 2400 : 0, air, low })); return memo.get(k); };
+    if (!memo.has(k)) memo.set(k, ((o.case_small && caseSet(cat, { cases: S('case').filter(x => /^(mATX|ITX)$/.test(x.f.ff || '')), ff, gpu: gpu && gpu.f, cool: cool && cool.f, white, argb, min: good || air ? 2400 : 0, air, low })) || caseSet(cat, { cases: S('case'), ff, gpu: gpu && gpu.f, cool: cool && cool.f, white, argb, min: good || air ? 2400 : 0, air, low }))); return memo.get(k); };
   // блоки питания по мощности
   const psus = S('psu').filter(x => (!good || x.f.cert) && !(+o.psu_w && x.f.w < +o.psu_w)); // psu_w — мощность, которую назвал клиент
   // «нормальный БП» — Gold и с запасом: к видеокарте от 200 Вт — от 750 Вт (было 25.12: просьба про БП, корпус и память — остался Zumax 650 Вт)
   const psuMemo = new Map(), psuFor = (w, cert, gw) => { const k = w + '|' + !!cert + '|' + ((gw || 0) >= 200); if (!psuMemo.has(k)) psuMemo.set(k, psuFor0(w, cert, gw)); return psuMemo.get(k); };
-  const psuFor0 = (w, cert, gw) => (Q.has('psu') && cheapest(psus, x => x.f.w >= Math.max(w, (gw || 0) >= 200 ? 750 : 650) && /gold|plat|titan/i.test((x.f.cert || '') + ' ' + x.n))) || cheapest(psus, x => x.f.w >= w && (!cert || x.f.cert));
+  // старые блоки «for P IV» (времён Pentium 4) к видеокарте не ставим (решение владельца 01.01.2027: б/у ANS 500W for P IV за 310 сом в сборке для Доты)
+  const OLDPSU = /for\s+p\s?(iv|4)(?![a-z\d])|pentium\s*(iv|4)(?![a-z\d])/i;
+  const psuFor0 = (w, cert, gw) => psuPick(gw ? psus.filter(x => !OLDPSU.test(x.n)) : psus, w, cert, gw);
+  const psuPick = (psus, w, cert, gw) => (Q.has('psu') && cheapest(psus, x => x.f.w >= Math.max(w, (gw || 0) >= 200 ? 750 : 650) && /gold|plat|titan/i.test((x.f.cert || '') + ' ' + x.n))) || cheapest(psus, x => x.f.w >= w && (!cert || x.f.cert));
 
   // процессоры и видеокарты — по одной (самой выгодной) позиции каждой модели
   const uniq = (list, key) => { const m = new Map(); for (const x of list) { const k = key(x), c = m.get(k); if (!c || val(x) < val(c)) m.set(k, x); } return [...m.values()]; };
