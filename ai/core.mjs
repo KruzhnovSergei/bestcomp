@@ -753,7 +753,8 @@ async function consult1(env, cat, messages, build) {
   // бюджет, названный раньше в разговоре (клиент написал «GeForce 5070» после «бюджет 71 000») — только если сейчас бюджет не передан
   const prevB = (() => { for (let i = userMsgs.length - 1; i >= 0; i--) { const b = budgetOf(userMsgs[i]); if (b) return b; } return 0; })();
   const sumsOf = t0 => { const t = noPlus(t0), o = []; for (const m of t.matchAll(/(\d{1,3}(?:[\s\u00a0.,]\d{3})+(?!\d)|\d{2,7})\s*(к(?![а-яё])|тыс|минг|миң)?/gi)) { let v = +m[1].replace(/\D/g, ''); if (m[2] && v < 1000) v *= 1000; if (v >= 15000 && v <= 2000000) o.push(v); } return o; };
-  const capB0 = (() => { for (let i = userMsgs.length - 1; i >= 0; i--) { const o = sumsOf(userMsgs[i]), b = budgetOf(userMsgs[i]); if (b && !o.includes(b)) o.push(b); if (o.length) return Math.max(...o); } return 0; })(); // «до 120» — тоже бюджет
+  // «дешевле на 20 тысяч» — не потолок бюджета: потолок — нынешняя сумма минус 20 000 (было 01.01.2027: «сборка при бюджете 20 000»)
+  const capB0 = (() => { for (let i = userMsgs.length - 1; i >= 0; i--) { if (i === userMsgs.length - 1 && cheapBy && askB) return askB; const o = sumsOf(String(userMsgs[i]).replace(new RegExp(CHEAPBY.source, 'gi'), '$1')), b = budgetOf(userMsgs[i]); if (b && !o.includes(b)) o.push(b); if (o.length) return Math.max(...o); } return 0; })(); // «до 120» — тоже бюджет
   // «чуть добавить денег», «готов доплатить» — потолок поднимаем (было 25.12: после этих слов клавиатура и мышь заменялись на дешёвые под старый бюджет)
   const moreB = !askB && capB0 && !sumsOf(lastU).length && MOREW.test(lastU) && !/не\s+(буду|хочу|могу|готов[а-яё]*|надо|нужно)?\s*(добав|доплат|доплач)/i.test(lastU)
     ? (() => { const m = lastU.match(/(?:добав|доплат|доплач|накин)[а-яё]*\s+(?:[а-яё]+\s+){0,2}(\d{1,2})\s*(?:к(?![а-яё])|тыс|000)/i); return m ? capB0 + +m[1] * 1000 : Math.round(capB0 * 1.2 / 1000) * 1000; })() : 0;
