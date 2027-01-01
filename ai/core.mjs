@@ -77,7 +77,7 @@ export const oldGpu = x => { const f = x.f || {}, c = String(f.chip || ''); if (
   return false; };
 // клиент просит новую видеокарту / «без б/у» (последнее, что он сказал про б/у или новизну, — решает)
 const USED_RE = /б\s?\/\s?у|(^|[^а-яё])бу([^а-яё]|$)|б\.у|used|подерж|не\s+нов/i;
-const NOUSED_RE = /(без|не|no|not)\s*(б\s?\/\s?у|б\.у|бу(?![а-яё])|used|подерж)|нов(ая|ую|ой|ые|ых|ыми|ое)\s+(\S+\s+){0,2}?(видео|карт|видюх|gpu|rtx|gtx|rx)|(видео\s?карт|видюх|карт)\S*\s+(\S+\s+){0,2}?нов(ая|ую|ой|ые|ых|ое)|только\s+нов(?!инк)|(все|всё|полностью)\s+(\S+\s+)?нов(?!инк)/i; // «все новинки на высоких» — про игры, а не про новые детали (было 25.12)
+const NOUSED_RE = /(без|не|no|not)\s*(б\s?\/\s?у|б\.у|бу(?![а-яё])|used|подерж)|нов(ая|ую|ой|ые|ых|ыми|ое)\s+(\S+\s+){0,2}?(видео|карт|видюх|gpu|rtx|gtx|rx)|(видео\s?карт|видюх|карт)\S*\s+(\S+\s+){0,2}?нов(ая|ую|ой|ые|ых|ое)|только\s+нов(?!инк)|(все|всё|полностью|полн[а-яё]*сью)\s+(\S+\s+)?нов(?!инк)|(?:из|на)\s+нов[а-яё]*\s+(дет|комплект|запчаст|желез)/i; // «полностью из новых деталей», в том числе с опечатками (было 01.01.2027: ориентир «с б/у видеокартой») // «все новинки на высоких» — про игры, а не про новые детали (было 25.12)
 // «давай с новой», «хочу новую» в ответ на предложенный вариант с новой видеокартой — это про видеокарту
 export function newWishes(messages) {
   const out = []; let prevA = '';
@@ -513,8 +513,6 @@ export async function consult(env, cat, messages, build) {
   const lastT = String(([...messages].reverse().find(m => m.role !== 'assistant') || {}).text || '');
   const out = await consult0({ ...env, HINT: pr.hint, PARTY: pr.n > 1 && pr.all ? pr.n : 0 }, cat, messages, build);
   if (out && out.reply) { const nm = Object.values(out.build || {}).map(k => (cat.byK.get(k) || {}).n || '').join(' ') + (out.items || []).map(x => x.n).join(' '), r = isEn(out.reply) ? out.reply : noPromises(out.reply, nm, !!(nm.trim() || /гаранти|кепилдик|слома|тестир|провер/i.test(lastT))); if (r !== out.reply) { out.reply = r; (out.log = out.log || []).push('убраны обещания про проверку или гарантию'); } }
-  // «б/у (возврат от поставщика)» — такого магазин не говорил, модель додумывала из «скорее всего б/у у поставщика» (было 01.01.2027)
-  if (out && out.reply && /возврат\s+от\s+поставщик/i.test(out.reply)) { out.reply = out.reply.replace(/\s*\((?:[^()]*?,\s*)?возврат\s+от\s+поставщик[а-яё]*\)/gi, '').replace(/,?\s*(?:это\s+)?возврат\s+от\s+поставщик[а-яё]*/gi, ''); (out.log = out.log || []).push('убрано «возврат от поставщика»'); }
   if (out && out.reply) { const lu = [...messages].reverse().find(m => m.role !== 'assistant'), r = creditFacts(out.reply, lu && lu.text, !!(out.build || (out.items || []).length || (out.laptops || []).length)); if (r !== out.reply) { out.reply = r; (out.log = out.log || []).push('рассрочка: только подтверждённое'); } }
   { const kit = out && out.reply && !out.build && !out.items && !out.laptops && shownKit(cat, messages, build), nums = kit ? String(out.reply).replace(/(\d)[\s\u00a0\u202f](?=\d{3}(?!\d))/g, '$1') : '';
     if (kit && nums.includes(String(kit.total)) && !nums.includes(String(kit.all))) { out.reply = `${String(out.reply).trim()} Вместе с показанными товарами (${kit.items.map(x => x.n.slice(0, 40).trim()).join('; ')}) — ${money(kit.all)}.`; (out.log = out.log || []).push('дописана сумма вместе с товарами'); } }
