@@ -692,6 +692,8 @@ async function consult1(env, cat, messages, build) {
   const nClient = hist.length;
   // «маленький компьютер», «мини-ПК», «компактный корпус» — корпус mATX или ITX (было 01.01.2027: «мини-компьютер для офиса» — про размер ни слова)
   const smallU = userWishes(messages).some(t => SMALL_RE.test(t) && !/(не\s+(обязательно\s+)?|не\s+нуж[а-яё]*\s+)(маленьк|компакт|мини)/i.test(t));
+  // модель отвечала «мини-ПК подобрать не могу, смотрите каталог» (было 01.01.2027) — подсказываем, что системный блок в компактном корпусе собрать можно
+  if (smallU) hist[hist.length - 1].parts[0].text += '\n[Клиент хочет маленький компьютер: собери системный блок через auto_build — программа сама поставит компактный корпус mATX/ITX. Не отказывай и не отправляй в каталог; если бюджет не назван — спроси его]';
   let askTold = false; // бюджет по необычной задаче спрашивает модель — один раз
   // бюджет, частота и диагональ монитора — прямо из слов клиента (модель иногда урезает бюджет сама)
   const userMsgs = userWishes(messages), skipU = skipWish(userMsgs), own = ownPlat(cat, userMsgs), ownOk = own && !own.ask.length && !own.bad && !own.ddr ? { cpu: own.cpu, mb: own.mb } : null;
