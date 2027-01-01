@@ -163,7 +163,9 @@ export function autoBuild(cat, o) {
   // старые блоки «for P IV» (времён Pentium 4) к видеокарте не ставим (решение владельца 01.01.2027: б/у ANS 500W for P IV за 310 сом в сборке для Доты)
   const OLDPSU = /for\s+p\s?(iv|4)(?![a-z\d])|pentium\s*(iv|4)(?![a-z\d])/i;
   const psuFor0 = (w, cert, gw) => psuPick(gw ? psus.filter(x => !OLDPSU.test(x.n)) : psus, w, cert, gw);
-  const psuPick = (psus, w, cert, gw) => (Q.has('psu') && cheapest(psus, x => x.f.w >= Math.max(w, (gw || 0) >= 200 ? 750 : 650) && /gold|plat|titan/i.test((x.f.cert || '') + ' ' + x.n))) || cheapest(psus, x => x.f.w >= w && (!cert || x.f.cert));
+  // дорогая сборка (бюджет от 200 000) — блок питания Gold с запасом, как по просьбе клиента «нормальный БП» (решение владельца 01.01.2027:
+  // в сборках за 300–500 тысяч стояли Bronze за 3 700–4 000 сом)
+  const psuPick = (psus, w, cert, gw) => ((Q.has('psu') || (B && left >= 200000)) && cheapest(psus, x => x.f.w >= Math.max(w, (gw || 0) >= 200 ? 750 : 650) && /gold|plat|titan/i.test((x.f.cert || '') + ' ' + x.n))) || cheapest(psus, x => x.f.w >= w && (!cert || x.f.cert));
 
   // процессоры и видеокарты — по одной (самой выгодной) позиции каждой модели
   const uniq = (list, key) => { const m = new Map(); for (const x of list) { const k = key(x), c = m.get(k); if (!c || val(x) < val(c)) m.set(k, x); } return [...m.values()]; };
@@ -203,6 +205,8 @@ export function autoBuild(cat, o) {
       if (blk('mb', mb.f, cf)) continue;
       // и не на самые простые платы B-серии: MAXSUN Challenger, Aigo и всё дешевле 10 000 (решение владельца 31.12.2026: было 30.12 — i9-13900F на MAXSUN Challenger B760M за 9 110)
       if (hot && !(o.own && o.own.mb) && (/^h/i.test(mb.f.chipset || '') || mb.p < 10000 || /maxsun.{0,12}challenger|(^|[\s(])aigo\b/i.test(mb.n))) continue;
+      // Ryzen 9 и 9800X3D — не ниже B650 (B550 на AM4): без A-серии и B840 (решение владельца 01.01.2027: Ryzen 9 на GIGABYTE B840M D3HP за 11 290)
+      if (hot && /ryzen/i.test(cpu.n) && !(o.own && o.own.mb) && /^(a\d{3}|b840|b450|b350)/i.test(mb.f.chipset || '')) continue;
       const ram = SK.has('ram') ? { x: null, q: 0, cost: 0, sticks: 0 } : RAM[mb.f.ddr + '|' + (/^AM/i.test(mb.f.socket || '') ? 'amd' : 'intel')]; if (!ram || (mb.f.ramSlots && ram.sticks > mb.f.ramSlots)) continue;
       const ssd = SK.has('ssd') ? null : mb.f.m2 === 'no' ? ssdSata : mb.f.m2 === '?' ? (ssdSata || ssdAny) : (o.profile === 'office' || o.ssd_cheap ? ssdAny : ssdNvme || ssdAny); if (!ssd && !SK.has('ssd')) continue;
       const cost0 = val(mb) + ram.cost + (ssd ? val(ssd) : 0); if (plat && cost0 >= plat.cost) continue; // уже есть платформа дешевле — полную проверку не делаем
