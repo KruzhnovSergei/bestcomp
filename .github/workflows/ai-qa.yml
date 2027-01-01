@@ -1,0 +1,15 @@
+name: ИИ-консультант — 100 вопросов (временная)
+on:
+  push:
+    branches: [ai-qa-20270101]
+permissions:
+  contents: read
+jobs:
+  qa:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: node .github/qa/qa.mjs
