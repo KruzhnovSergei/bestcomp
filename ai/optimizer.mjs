@@ -367,7 +367,7 @@ function autoBuild0(cat, o) {
       if (d > 0 && d <= slack) { slack -= d; best.total += d; P.ram = r32.x; best.ramQ = r32.q; }
     }
     if (prof !== PROFILES.render3d) upGpu(); // монтаж — после памяти
-    if (P.ssd && P.ssd.f.gb < 1000 && slack >= 6000) swap('ssd', cheapest(S('ssd'), x => x.f.gb >= 1000 && x.f.gb < 4000 && (P.mb.f.m2 === 'no' ? !/^(NVMe|M\.2)/.test(x.f.type) : /^NVMe/.test(x.f.type) || P.mb.f.m2 === '?') && x.p - P.ssd.p <= slack * 0.5));
+    if (P.ssd && P.ssd.f.gb < 1000 && slack >= 6000) swap('ssd', cheapest(S('ssd'), x => x.f.gb >= 1000 && x.f.gb < 4000 && (!top350 || GEN4.test(x.n)) && (P.mb.f.m2 === 'no' ? !/^(NVMe|M\.2)/.test(x.f.type) : /^NVMe/.test(x.f.type) || P.mb.f.m2 === '?') && x.p - P.ssd.p <= slack * 0.5));
     // на 1 ТБ не хватило, а диск 240–256 ГБ и деньги есть — хотя бы 480–512 ГБ (было 26.12: офис за 60 000 — SSD 240 ГБ и 15 000 не потрачены)
     if (P.ssd && P.ssd.f.gb < 450 && slack >= 3000 && !(+o.ssd_gb) && !o.lean) swap('ssd', cheapest(S('ssd'), x => x.f.gb >= 480 && x.f.gb < 1000 && (P.mb.f.m2 === 'no' ? !/^(NVMe|M\.2)/.test(x.f.type) : /^NVMe/.test(x.f.type) || P.mb.f.m2 === '?') && x.p - P.ssd.p <= slack));
     // остались деньги — игровой корпус с хорошим обдувом (не меньше трёх вентиляторов) вместо самого простого
