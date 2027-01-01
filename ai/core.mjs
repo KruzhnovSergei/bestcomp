@@ -323,7 +323,7 @@ function search(cat, a) {
     const q0 = String(a.query || ''), m5 = q0.match(/(?<!\d)(1[0-4])(\d)(\d\d)\s*([a-z0-9]{0,3})(?![\d])/i), m4 = q0.match(/(?<!\d)([3-9])(\d)(\d\d)\s*(x3d|x|g|f|gt)?(?![\d])/i);
     const guess = m5 ? `Intel Core i${+m5[2] <= 1 ? 3 : +m5[2] <= 6 ? 5 : +m5[2] <= 8 ? 7 : 9}-${m5[1]}${m5[2]}${m5[3]}${m5[4] || ''}` : m4 ? `AMD Ryzen ${+m4[2] <= 6 ? 5 : +m4[2] <= 8 ? 7 : 9} ${m4[1]}${m4[2]}${m4[3]}${m4[4] || ''}` : '';
     const f0 = C.parse({ cat: 'Процессоры', n: q0 }), f = f0 && f0.md ? f0 : guess ? C.parse({ cat: 'Процессоры', n: guess }) : null, g0 = f && f.md ? cpuGame(f, f0 && f0.md ? q0 : guess) : 0;
-    if (g0) { const near = (cat.bySlot.cpu || []).filter(x => !x.f.used && x.f.md && x.f.md.brand === f.md.brand).map(x => ({ x, d: Math.abs(cpuGame(x.f, x.n) - g0) })).filter(o => o.d <= 1).sort((p, q) => p.d - q.d || p.x.p - q.x.p).slice(0, 4).map(o => o.x);
+    if (g0) { const near = (cat.bySlot.cpu || []).filter(x => !x.f.used && x.f.md && x.f.md.brand === f.md.brand).map(x => ({ x, d: Math.abs(cpuGame(x.f, x.n) - g0) })).filter(o => o.d <= 1).sort((p, q) => ((q.x.f.socket === f.socket) - (p.x.f.socket === f.socket)) || p.d - q.d || p.x.p - q.x.p).slice(0, 4).map(o => o.x); // тот же сокет — впереди: клиент мог назвать и плату (Z790)
       if (near.length) { a._near = { g0, keys: near.map(x => x.k) }; return `Точно такой модели нет. Ближайшие по силе того же производителя (берись за них, а не за самый дешёвый процессор):\n${near.map(line).join('\n')}`; } } }
   return list.length ? list.map(line).join('\n') + (more > 0 ? `\n(показаны 25 самых дешёвых, есть ещё ${more} — уточни слова: цвет white, тип «водянка», фирма. НЕ пиши клиенту, что чего-то нет в каталоге, пока не проверил точным запросом)` : '') : 'Ничего не найдено — попробуйте другие слова или без слов.';
 }
@@ -411,6 +411,9 @@ async function callClaude(env, system, hist, noTools) {
   if (!r.ok) throw new Error(`Claude ${r.status}: ${(await r.text()).slice(0, 300)}`);
   const j = await r.json(), out = [];
   for (const b of j.content || []) { if (b.type === 'text' && b.text.trim()) out.push({ text: b.text }); else if (b.type === 'tool_use') out.push({ call: { id: b.id, name: b.name, args: JSON.parse(JSON.stringify(b.input || {})) } }); }
+  // модель отказалась (stop_reason «refusal») и ничего не написала — отвечаем отказом сами, а не «пустым ответом»
+  // (было 01.01.2027: «комп для взлома wifi соседей» → программа приняла пустой ответ за недоработку, и клиент получил вопрос о бюджете)
+  if (j.stop_reason === 'refusal' && !out.some(x => x.text)) out.push({ text: 'С этим помочь не могу. Если нужен компьютер для учёбы, работы или игр, напишите задачу и бюджет — подберу.' });
   out.raw = j.content || [];
   const u = j.usage || {}, use = { in: u.input_tokens || 0, cw: u.cache_creation_input_tokens || 0, cr: u.cache_read_input_tokens || 0, out: u.output_tokens || 0 };
   return { parts: out, use, usage: { total_tokens: use.in + use.cw + use.cr + use.out, cachedContentTokenCount: use.cr } };
