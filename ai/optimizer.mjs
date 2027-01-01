@@ -86,7 +86,15 @@ export function caseSet(cat, o) {
   return best;
 }
 
+// от 200 000 — плата не дешевле 15 000 (решение владельца 01.01.2027: i7-14700F на Aigo B760 за 6 960 в сборке за 250 000),
+// но не ценой заметно более слабой сборки: из-за дорогой платы не влезала видеокарта и терялось 10–15% кадров (ровно 200 000: RX 9070 XT → RTX 3080)
 export function autoBuild(cat, o) {
+  if (!(+o.budget >= 200000) || o.mb15 !== undefined || o.mb_key || (o.own && o.own.mb)) return autoBuild0(cat, o);
+  const a = autoBuild0(cat, { ...o, mb15: true }); if (!a.ok) return autoBuild0(cat, { ...o, mb15: false });
+  const b = autoBuild0(cat, { ...o, mb15: false }); if (!b.ok || a.build.mb === b.build.mb) return a;
+  const k = o.profile === 'esports' ? 'esports' : 'aaa'; return (a.fps[k] || 0) >= (b.fps[k] || 0) * 0.97 ? a : b;
+}
+function autoBuild0(cat, o) {
   const SK0 = new Set(o.skip || []), Q = new Set(o.quality || []); // quality — клиент просит «нормальные» БП / память / кулер
   const prof = PROFILES[o.profile] || PROFILES.gaming;
   // разрешение: в 2K и 4K та же видеокарта даёт меньше кадров — упор смещается в неё, подбор берёт видеокарту сильнее
@@ -128,7 +136,7 @@ export function autoBuild(cat, o) {
   const left = B - extraP;
 
   // память: сколько ГБ и самый дешёвый способ набрать их двумя планками (для каждого типа DDR)
-  const ramGb = +o.ram_gb || (o.profile === 'ai' && (left >= 78000 || !B) || o.profile === 'work' || (o.profile === 'render3d' && left >= 100000) ? 32 : left > 180000 ? 32 : o.profile === 'office' && left < 25000 ? 8 : 16); // 3D от 100 000 — 32 ГБ (сцены и текстуры); самый дешёвый офисный — 8 ГБ, чтобы «минимум» совпадал с тем, что реально можно собрать
+  const ramGb = +o.ram_gb || (o.profile === 'ai' && (left >= 78000 || !B) || o.profile === 'work' || (o.profile === 'render3d' && left >= 100000) ? 32 : left > 180000 || (/^(gaming|aaa|esports)$/.test(o.profile || '') && left >= 140000) ? 32 : o.profile === 'office' && left < 25000 ? 8 : 16); // 3D от 100 000 — 32 ГБ (сцены и текстуры); самый дешёвый офисный — 8 ГБ, чтобы «минимум» совпадал с тем, что реально можно собрать
   const RAM = {};
   for (const x of S('ram')) {
     const f = x.f, opts = [];
@@ -147,7 +155,9 @@ export function autoBuild(cat, o) {
   const ssdGb = +o.ssd_gb || (o.profile === 'work' || (o.profile === 'ai' && left >= 110000) ? 1000 : o.profile === 'office' || (left < 50000 && !strongNoB) ? 256 : 512);
   // ssd_cheap — самый дешёвый диск этого объёма, любого типа (обычно SATA); клиент назвал 512 ГБ — 480 вместо них не ставим
   const ssdAny = cheapest(S('ssd'), x => x.f.gb >= (o.ssd_cheap && +o.ssd_gb === 512 ? 500 : ssdGb * 0.9)), ssdSata = cheapest(S('ssd'), x => x.f.gb >= ssdGb * 0.9 && !/^(NVMe|M\.2)/.test(x.f.type));
-  const ssdNvme = cheapest(S('ssd'), x => x.f.gb >= ssdGb * 0.9 && /^NVMe/.test(x.f.type));
+  // от 350 000 — быстрый SSD PCIe 4.0/5.0 (решение владельца 01.01.2027: в сборке за 406 000 стоял диск PCIe 3.0)
+  const GEN4 = /gen\s?[45]|pci-?e\s?[45](\.0)?|[45]\.0\s?x4/i, top350 = B && left >= 350000;
+  const ssdNvme = (top350 && cheapest(S('ssd'), x => x.f.gb >= ssdGb * 0.9 && /^NVMe/.test(x.f.type) && GEN4.test(x.n))) || cheapest(S('ssd'), x => x.f.gb >= ssdGb * 0.9 && /^NVMe/.test(x.f.type));
   // корпуса: по формату платы; цвет; в дорогой сборке — не самый дешёвый
   const good = left >= 100000;
   // от 200 000 — корпус не дешевле 3 400 (решение владельца 01.01.2027: Aeromax за 2 740 в сборке за 537 590)
@@ -155,7 +165,8 @@ export function autoBuild(cat, o) {
   const white = o.case_color === 'white', memo = new Map();
   // белый корпус, а белых молекс-вентиляторов нет — белые ARGB с контроллером (решение владельца 25.12.2026: чёрные вентиляторы в белом корпусе не ставим)
   const whiteMolex = (cat.bySlot.fan || []).some(x => x.f.molex && !x.f.argb && !x.f.used && WHITEN.test(x.n));
-  const argbOf = gpu => !!gpu && (B ? left > CHEAP_MAX || (white && !whiteMolex) : (gpu.f.w || 0) >= 150);
+  // монтаж, 3D и офис — без подсветки с пультом (решение владельца 01.01.2027: корпус-аквариум с пультом в сборке для монтажа)
+  const noRgb = /^(work|render3d|office)$/.test(o.profile || ''), argbOf = gpu => !!gpu && ((white && !whiteMolex) || (!noRgb && (B ? left > CHEAP_MAX : (gpu.f.w || 0) >= 150)));
   const setFor = (ff, gpu, cool, air, low, noArgb) => { const argb = !noArgb && argbOf(gpu), k = [ff, gpu ? gpu.f.len + '/' + fanWant(gpu.f) : '-', cool ? (cool.f.aio ? 'a' + (cool.f.rad || '') : cool.f.h || 0) : '-', air || 0, low ?? '', argb].join('|');
     if (!memo.has(k)) memo.set(k, ((o.case_small && caseSet(cat, { cases: S('case').filter(x => /^(mATX|ITX)$/.test(x.f.ff || '')), ff, gpu: gpu && gpu.f, cool: cool && cool.f, white, argb, min: caseMin(air), air, low })) || caseSet(cat, { cases: S('case'), ff, gpu: gpu && gpu.f, cool: cool && cool.f, white, argb, min: caseMin(air), air, low }))); return memo.get(k); };
   // блоки питания по мощности
@@ -214,7 +225,8 @@ export function autoBuild(cat, o) {
       // Ryzen 9 и 9800X3D — не ниже B650 (B550 на AM4): без A-серии и B840 (решение владельца 01.01.2027: Ryzen 9 на GIGABYTE B840M D3HP за 11 290)
       if (hot && /ryzen/i.test(cpu.n) && !(o.own && o.own.mb) && /^(a\d{3}|b840|b450|b350)/i.test(mb.f.chipset || '')) continue;
       // самые мощные (i9, Core Ultra 9, Ryzen 9 X3D) — плата не дешевле 15 000 (решение владельца 01.01.2027: 9950X3D на B650M за 10 010)
-      if (top9 && !(o.own && o.own.mb) && mb.p < 15000) continue;
+      // и в любой сборке от 200 000 (решение владельца 01.01.2027: i7-14700F на Aigo B760 за 6 960 в сборке за 250 000)
+      if ((top9 || (B && left >= 200000 && o.mb15 !== false)) && !(o.own && o.own.mb) && mb.p < 15000) continue;
       const ram = SK.has('ram') ? { x: null, q: 0, cost: 0, sticks: 0 } : RAM[mb.f.ddr + '|' + (/^AM/i.test(mb.f.socket || '') ? 'amd' : 'intel')]; if (!ram || (mb.f.ramSlots && ram.sticks > mb.f.ramSlots)) continue;
       const ssd = SK.has('ssd') ? null : mb.f.m2 === 'no' ? ssdSata : mb.f.m2 === '?' ? (ssdSata || ssdAny) : (o.profile === 'office' || o.ssd_cheap ? ssdAny : ssdNvme || ssdAny); if (!ssd && !SK.has('ssd')) continue;
       const cost0 = val(mb) + ram.cost + (ssd ? val(ssd) : 0); if (plat && cost0 >= plat.cost) continue; // уже есть платформа дешевле — полную проверку не делаем
@@ -227,7 +239,8 @@ export function autoBuild(cat, o) {
     let cool = null;
     if (cf.needCooler && !SK.has('cooler')) {
       // i7/i9 K-серии (до 250 Вт) — охлаждение не слабее самого процессора (было 25.12: i9-14900KF с кулером за 1 600 сом)
-      cool = (cf.w >= 240 && cheapest(coolers, x => !blk('cooler', x.f, cf) && x.f.tdp >= cf.w)) || (Q.has('cooler') && cheapest(coolers, x => !blk('cooler', x.f, cf) && x.f.tdp >= 200 && !x.f.aio)) || cheapest(coolers, x => !blk('cooler', x.f, cf) && (x.f.tdp ? x.f.tdp >= cf.w * 0.75 : cf.w <= 90));
+      // от 350 000 — водяное охлаждение (решение владельца 01.01.2027)
+      cool = (top350 && cheapest(coolers, x => !blk('cooler', x.f, cf) && x.f.aio && (x.f.rad || 0) >= 240 && (x.f.tdp ? x.f.tdp >= cf.w * 0.75 : true))) || (cf.w >= 240 && cheapest(coolers, x => !blk('cooler', x.f, cf) && x.f.tdp >= cf.w)) || (Q.has('cooler') && cheapest(coolers, x => !blk('cooler', x.f, cf) && x.f.tdp >= 200 && !x.f.aio)) || cheapest(coolers, x => !blk('cooler', x.f, cf) && (x.f.tdp ? x.f.tdp >= cf.w * 0.75 : cf.w <= 90));
       if (!cool) continue;
     }
     const opts = gpus.slice(); if ((cf.igpu === true || SK.has('gpu')) && !gpuFixed) opts.push(null);
@@ -354,7 +367,7 @@ export function autoBuild(cat, o) {
       if (d > 0 && d <= slack) { slack -= d; best.total += d; P.ram = r32.x; best.ramQ = r32.q; }
     }
     if (prof !== PROFILES.render3d) upGpu(); // монтаж — после памяти
-    if (P.ssd && P.ssd.f.gb < 1000 && slack >= 6000) swap('ssd', cheapest(S('ssd'), x => x.f.gb >= 1000 && x.f.gb < 4000 && (P.mb.f.m2 === 'no' ? !/^(NVMe|M\.2)/.test(x.f.type) : /^NVMe/.test(x.f.type) || P.mb.f.m2 === '?') && x.p - P.ssd.p <= slack * 0.5));
+    if (P.ssd && P.ssd.f.gb < 1000 && slack >= 6000) swap('ssd', cheapest(S('ssd'), x => x.f.gb >= 1000 && x.f.gb < 4000 && (!top350 || GEN4.test(x.n)) && (P.mb.f.m2 === 'no' ? !/^(NVMe|M\.2)/.test(x.f.type) : /^NVMe/.test(x.f.type) || P.mb.f.m2 === '?') && x.p - P.ssd.p <= slack * 0.5));
     // на 1 ТБ не хватило, а диск 240–256 ГБ и деньги есть — хотя бы 480–512 ГБ (было 26.12: офис за 60 000 — SSD 240 ГБ и 15 000 не потрачены)
     if (P.ssd && P.ssd.f.gb < 450 && slack >= 3000 && !(+o.ssd_gb) && !o.lean) swap('ssd', cheapest(S('ssd'), x => x.f.gb >= 480 && x.f.gb < 1000 && (P.mb.f.m2 === 'no' ? !/^(NVMe|M\.2)/.test(x.f.type) : /^NVMe/.test(x.f.type) || P.mb.f.m2 === '?') && x.p - P.ssd.p <= slack));
     // остались деньги — игровой корпус с хорошим обдувом (не меньше трёх вентиляторов) вместо самого простого
