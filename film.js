@@ -32,7 +32,8 @@
     const beat = mod(t, BEAT) / BEAT, kick = Math.exp(-beat * 5), waveZ = 9 * Math.pow(0.28 / 9, Math.min(1, beat * 1.45)), cam = t / LOOP * TRAVEL;
     // точка стены на экране
     const P = (wall, u, z) => { const X = (wall === 0 ? -1 : wall === 1 ? 1 : u) - sx * (1 - z / FAR), Y = (wall === 2 ? -1 : wall === 3 ? 1 : u) - sy * (1 - z / FAR), x = X * f / z, y = Y * f / z; return [cx + x * ca - y * sa, cy + x * sa + y * ca]; };
-    const lit = z => { const d = z - waveZ; return d >= 0 ? Math.exp(-d * 0.95) : Math.exp(d * 5); }; // хвост волны тянется назад, к ядру
+    const fade = beat < 0.5 ? 1 : Math.pow(Math.cos((beat - 0.5) * Math.PI), 1.5) || 0; // к новому удару дорожки плавно гаснут
+    const lit = z => { const d = z - waveZ; return (d >= 0 ? Math.exp(-d * 0.95) : Math.exp(d * 5)) * fade; }; // хвост волны тянется назад, к ядру
     const fog = z => Math.min(1, (z - NEAR) / 0.9) * Math.pow(Math.max(0, 1 - z / FAR), 0.7);
 
     c.setTransform(1, 0, 0, 1, 0, 0); c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1; c.fillStyle = '#050608'; c.fillRect(0, 0, w, h);
@@ -77,7 +78,16 @@
     c.globalCompositeOperation = 'multiply'; c.globalAlpha = 1; g = c.createRadialGradient(cx, cy, Math.min(w, h) * 0.35, cx, cy, Math.hypot(w, h) * 0.62); g.addColorStop(0, '#fff'); g.addColorStop(1, 'rgb(140,105,95)'); c.fillStyle = g; c.fillRect(0, 0, w, h); c.globalCompositeOperation = 'source-over';
     if (dim < 1) { c.globalCompositeOperation = 'multiply'; const m = k => 255 * Math.pow(dim, k) | 0; c.fillStyle = `rgb(${m(0.9)},${m(1.25)},${m(1.3)})`; c.fillRect(0, 0, w, h); c.globalCompositeOperation = 'source-over'; } // умножение: жёлтый не зеленеет
   }
-  window.BC_CORE = { draw, LOOP };
+  // показ на экране: до 30 кадров в секунду; если устройство не успевает — рисуем мельче
+  function run(cv, c, o) {
+    let q = 1, slow = 0, n = 0, last = 0, prev = 0;
+    const size = () => { const k = Math.min(o.cap, devicePixelRatio || 1) * q; cv.width = Math.round(innerWidth * k); cv.height = Math.round((cv.clientHeight || innerHeight) * k); last = 0; };
+    size(); addEventListener('resize', size);
+    const tick = ts => { const d = ts - prev; prev = ts; if (d < 400) { n++; if (d > 38) slow++; } if (n >= 40) { if (slow > 16 && q > 0.45) { q *= 0.8; size(); } n = slow = 0; }
+      if (ts - last > 30 && !document.hidden) { last = ts; draw(c, cv.width, cv.height, ts / 1000, o.opt()); } if (!o.still) requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+  }
+  window.BC_CORE = { draw, run, LOOP };
 
   // ---- тема «Bestcomp 1» поверх сайта (только когда включён режим съёмки) ----
   if (!window.BC_FILM) return;
@@ -95,12 +105,8 @@ ${T} :is(.btn.p,.btn-p,.go,button[type=submit],.nav-cat){box-shadow:0 0 0 1px rg
 @media (prefers-reduced-motion:reduce){.bc-core{opacity:.8}}`;
   const start = () => {
     document.head.appendChild(css); const cv = document.createElement('canvas'); cv.className = 'bc-core'; cv.setAttribute('aria-hidden', 'true'); document.body.prepend(cv);
-    const c = cv.getContext('2d', { alpha: false }), still = matchMedia('(prefers-reduced-motion:reduce)').matches; let q = 1, slow = 0, last = 0;
-    const size = () => { const k = Math.min(2, devicePixelRatio || 1) * q; cv.width = Math.round(innerWidth * k); cv.height = Math.round(cv.clientHeight * k); }; size(); addEventListener('resize', size);
-    const core = +(new URLSearchParams(location.search).get('core') || 0);
-    const tick = ts => { if (!document.hidden && ts - last > 30) { const s0 = performance.now(); last = ts; draw(c, cv.width, cv.height, ts / 1000, { cy: innerHeight > innerWidth ? 0.44 : 0.46, core, dim: 0.46 }); // не успевает — рисуем мельче
-        if (performance.now() - s0 > 24) { if (++slow > 8 && q > 0.4) { q *= 0.8; slow = 0; size(); } } else slow = 0; } if (!still) requestAnimationFrame(tick); };
-    requestAnimationFrame(tick);
+    const c = cv.getContext('2d', { alpha: false }), still = matchMedia('(prefers-reduced-motion:reduce)').matches, core = +(new URLSearchParams(location.search).get('core') || 0);
+    BC_CORE.run(cv, c, { cap: 1.25, still, opt: () => ({ cy: innerHeight > innerWidth ? 0.44 : 0.46, core, dim: 0.46 }) });
   };
   document.readyState === 'loading' ? document.addEventListener('DOMContentLoaded', start) : start();
 })();
