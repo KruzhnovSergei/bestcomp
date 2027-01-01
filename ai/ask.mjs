@@ -45,4 +45,4 @@ export function prepare(cat, messages, kg) {
   if (kg || /[өүң]/i.test(t)) hint += '\n[По-киргизски пиши грамотно: дүкөн, тетиктер (не «комплектующие»), кепилдик (не «гарантия»), буюртма менен (не «под заказ»), колдонулган (не «б/у»), эне плата, кубат блогу, чогултма (не «сборка»)]';
   return { messages: L, hint, n, all: last.all || 0 }; }
 const hrs = h => h >= 1 ? `${Math.round(h * 2) / 2} ч`.replace('.', ',') : `${Math.round(h * 60 / 5) * 5} мин`;
-export const party = (n, total, ky) => ky ? `${n} компьютер — ${sp(total * n)} сом (бирөө ${sp(total)} сом).` : `За ${n} таких компьютеров — ${sp(total * n)} сом (${sp(total)} сом за один).`;
+export const party = (n, total, ky) => ky ? `${n} компьютер — ${sp(total * n)} сом (бирөө ${sp(total)} сом).` : `За ${n} ${n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? 'таких компьютера' : 'таких компьютеров'} — ${sp(total * n)} сом (${sp(total)} сом за один).`;
