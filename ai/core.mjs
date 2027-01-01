@@ -46,22 +46,26 @@ const GAMEP = /игров|gaming|gamer|bloody|razer|hyperx|steelseries|redragon|
 const gameOnly = (list, kind, game) => { if (!game || !/^(keyboard|mouse)$/.test(kind || '')) return list; const g = list.filter(x => GAMEP.test(x.n + ' ' + (x.g || ''))); return g.length ? g : list; };
 export function pickPeriph(ex, kind, maxP, game) {
   const re = KIND[kind]; if (!ex || !re) return null;
-  const all = gameOnly(ex.items.filter(x => re.test(x.c) && !/^per\.set/.test(x.c) && (!maxP || x.p <= maxP)), kind, game); if (!all.length) return null;
+  const all = gameOnly(ex.items.filter(x => re.test(x.c) && !/^per\.set/.test(x.c) && !usedX(x) && (!maxP || x.p <= maxP)), kind, game); if (!all.length) return null;
   const list = all.some(x => x.st) ? all.filter(x => x.st) : all, ps = gameOnly(ex.items.filter(x => re.test(x.c)), kind, game).map(x => x.p).sort((a, b) => a - b), t = ps[Math.floor(ps.length * (game ? 0.25 : 0.4))] || 0;
   return list.reduce((a, b) => Math.abs(b.p - t) < Math.abs(a.p - t) ? b : a);
 }
-function searchCatalog(ex, a, game) {
+// б/у товары (клавиатура с мышью «Черный б/у» за 210 сом) — только если клиент разрешил б/у; в списке модели — с пометкой
+// (было 01.01.2027: к детскому компьютеру показали б/у набор клавиатура+мышь, а в тексте о б/у ни слова)
+const usedX = x => /б\s?\/\s?у|(^|[\s(,])бу(?![а-яё])|б\.у\.?(\s|$)|(?<![a-z])used(?![a-z])/i.test(x.n);
+function searchCatalog(ex, a, game, allowUsed) {
+  if (ex && !allowUsed) ex = { ...ex, items: ex.items.filter(x => !usedX(x)) };
   if (!ex || !ex.items.length) return 'Каталог сейчас недоступен — предложи посмотреть https://bestcomp.kg/catalog.html';
   const re = KIND[a.kind] || null, words = String(a.query || '').toLowerCase().split(/\s+/).filter(Boolean);
   const list0 = ex.items.filter(x => (!re || re.test(x.c)) && (!a.max_price || x.p <= a.max_price) && (!a.min_price || x.p >= a.min_price) && words.every(w => x.n.toLowerCase().includes(w)));
   const list = words.length ? list0 : gameOnly(list0, a.kind, game); // к игровому компьютеру — только игровые клавиатуры и мыши, если модель не искала что-то своё
   // по названию модели ищем и в других видах: модель могла выбрать не тот вид (было: коммутатор TL-SG1008D искали среди роутеров)
-  if (!list.length && re && words.length) { const any = ex.items.filter(x => (!a.max_price || x.p <= a.max_price) && (!a.min_price || x.p >= a.min_price) && words.every(w => x.n.toLowerCase().includes(w))); if (any.length) return searchCatalog(ex, { ...a, kind: '' }); }
+  if (!list.length && re && words.length) { const any = ex.items.filter(x => (!a.max_price || x.p <= a.max_price) && (!a.min_price || x.p >= a.min_price) && words.every(w => x.n.toLowerCase().includes(w))); if (any.length) return searchCatalog(ex, { ...a, kind: '' }, game, allowUsed); }
   if (!list.length) return 'Ничего не найдено — попробуй другой вид товара или другие слова.';
   // разброс по цене: дешёвые, средние, дорогие; в наличии — выше
   list.sort((p, q) => p.p - q.p);
   const pick = list.length <= 12 ? list : Array.from({ length: 12 }, (_, i) => list[Math.round(i * (list.length - 1) / 11)]);
-  return [...new Set(pick)].map(x => `${x.k} | ${x.n.slice(0, 90)} | ${money(x.p)} | ${x.st ? 'в наличии' : 'под заказ'} | ${x.g}`).join('\n') + `\nВсего подходящих: ${list.length}. Покажи клиенту 1–3 подходящих через show_items.`;
+  return [...new Set(pick)].map(x => `${x.k} | ${x.n.slice(0, 90)}${usedX(x) ? ' (Б/У — так и скажи клиенту)' : ''} | ${money(x.p)} | ${x.st ? 'в наличии' : 'под заказ'} | ${x.g}`).join('\n') + `\nВсего подходящих: ${list.length}. Покажи клиенту 1–3 подходящих через show_items.`;
 }
 // видеокарты снятых с производства поколений (GTX 16, RTX 20, RTX 3060 Ti/3070/3080/3090, RTX 40, RX 5000/6000):
 // поставщики присылают их в прайсе без пометки б/у, но новых таких давно нет — почти всегда это б/у.
@@ -726,13 +730,20 @@ async function consult1(env, cat, messages, build) {
   const noPlus = t => String(t).replace(/(покупал|купил|брал|взял|видел|нашёл|нашел|стоил|отдал)[а-яё]*(\s+[^\s,.!?]+){0,3}\s+за\s+\d[\d\s]*(к|тыс[а-яё.]*|сом)?/gi, ' ').replace(/(добав|доплат|доплач|докин|накин|подкин)[а-яё]*\s+((?!до\s)[а-яё]+\s+){0,2}\d{1,2}(\s*(к(?![а-яё])|тыс[а-яё]*)|[\s\u00a0]?000)/gi, ' ');
   // «7800X3D новый покупал за 22к», «видел за 30 000» — это цена чего-то, а не бюджет (было 27.12: собрали ПК за 21 660 без видеокарты)
   // «13100 с интеграшкой», «i5-12400», «RTX 5060» — модель, а не бюджет; «с» перед словом — предлог, а не «сом» (было 29.12: «13100 с интеграшкой поставь» → бюджет 13 100 сом)
-  const budgetOf = t0 => { const t = noPlus(t0); let b = 0; for (const m of t.matchAll(/(\d{1,3}(?:[\s\u00a0.,]\d{3})+(?!\d)|\d{4,7})\s*(к(?![а-яё])|тыс|сом|som|с(?![а-яё]|\s+[а-яёa-z]))?/gi)) { let v = +m[1].replace(/\D/g, '');
+  // «сделай дешевле на 20 тысяч» — это на сколько уменьшить, а не бюджет (было 01.01.2027: бюджет стал 20 000 и ответ «дороже на 58 450»)
+  const CHEAPBY = /(дешевле|меньше|сэконом[а-яё]*|скин[а-яё]*|уменьш[а-яё]*|сниз[а-яё]*|сбрось|убавь)\s+(?:[^\s\d]+\s+){0,2}?на\s+(\d[\d\s\u00a0]*\d|\d)\s*(к(?![а-яё])|тыс[а-яё.]*)?/i;
+  const budgetOf = t0 => { const t = noPlus(t0).replace(new RegExp(CHEAPBY.source, 'gi'), '$1'); let b = 0; for (const m of t.matchAll(/(\d{1,3}(?:[\s\u00a0.,]\d{3})+(?!\d)|\d{4,7})\s*(к(?![а-яё])|тыс|сом|som|с(?![а-яё]|\s+[а-яёa-z]))?/gi)) { let v = +m[1].replace(/\D/g, '');
       if (!m[2] && (/(?:i[3579]|core|ryzen\s*\d?|xeon|rtx|gtx|rx|arc\s*[ab]?|pentium|celeron|athlon)[\s-]*$/i.test(t.slice(Math.max(0, m.index - 12), m.index)) || /^[a-z]/i.test(t.slice(m.index + m[0].length)))) continue; if (/к|тыс/i.test(m[2] || '') && v < 1000) v *= 1000; if ((v >= 15000 || (v >= 5000 && (m[2] || /(бюджет[а-яё]*|до|за|около|примерно|максимум|в\s+пределах)\s*:?\s*$/i.test(t.slice(Math.max(0, m.index - 25), m.index))))) && v <= 2000000) b = v; } // маленький бюджет («бюджет 12 000 сом») — тоже бюджет: ответим, что в него не собрать (было 27.12: «бюджет 12 000» → «назовите бюджет»)
     for (const m of t.matchAll(/(\d{2,4})\s*(к|тыс(?:яч[а-яё]*|\.)?)(?![а-яё])/gi)) { const v = +m[1] * 1000; if (v >= 15000 && v <= 2000000) b = v; }
     // «до 120», «за 50», «бюджет 70» — тысячи без «к» (было 25.12: «Для монтажа до 120» не поняли как 120 000)
     if (!b) for (const m of t.matchAll(/(?:^|[^а-яё])(?:до|за|бюджет[а-яё]*|около|примерно|максимум|в\s+пределах)\s*(\d{2,3})(?![\d.,]|\s*(?:fps|фпс|кадр|гц|hz|вт|w\b|ватт|гб|gb|тб|tb|мм|см|дюйм|"|%|к|тыс|сом|мгц|mhz|ядер|поток|лет|год|дн|час|мин|шт|порт|м\b|метр))/gi)) { const v = +m[1] * 1000; if (v >= 15000 && v <= 999000) b = v; }
     return b; };
-  const lastU = userMsgs[userMsgs.length - 1] || '', askB = budgetOf(lastU);
+  const lastU = userMsgs[userMsgs.length - 1] || '', cheapM = String(lastU).match(CHEAPBY), cheapBy = cheapM ? (v => cheapM[3] && v < 1000 ? v * 1000 : v)(+cheapM[2].replace(/\D/g, '')) : 0;
+  const curSum = cheapBy && build ? validate(cat, { ...build, budget: 0 }).total : 0;
+  const askB = budgetOf(lastU) || (cheapBy >= 1000 && curSum > cheapBy + 10000 ? Math.round((curSum - cheapBy) / 500) * 500 : 0);
+  // «игровой ноутбук или пк за 100к, что лучше?» — показывали только ноутбуки (было 01.01.2027)
+  if (/ноутбук[а-яё]*\s+или\s+(?:пк|pc|компьютер|комп|системник|стационар)|(?:пк|pc|компьютер|комп|системник|стационар)[а-яё]*\s+или\s+ноутбук/i.test(lastU)) hist[hist.length - 1].parts[0].text += '\n[Клиент выбирает между ноутбуком и ПК: подбери и то и другое на его бюджет (auto_build и find_laptops), покажи сборку ПК, назови 1–2 ноутбука и сравни их по FPS, апгрейду и удобству; скажи, что выгоднее для игр]';
+  if (cheapBy && curSum) hist[hist.length - 1].parts[0].text += `\n[Клиент просит сделать дешевле на ${money(cheapBy)}: сейчас сборка ${money(curSum)}, новая — всё вместе до ${money(curSum - cheapBy)}. Это не бюджет ${money(cheapBy)}]`;
   // суммы из «покупал за 22к» — модель могла принять их за бюджет
   const boughtB = [...String(lastU).matchAll(/(покупал|купил|брал|взял|видел|нашёл|нашел|стоил|отдал)[а-яё]*(\s+[^\s,.!?]+){0,3}\s+за\s+(\d[\d\s]*\d|\d)\s*(к|тыс[а-яё.]*)?/gi)].map(m => { let v = +m[3].replace(/\D/g, ''); if (m[4] && v < 1000) v *= 1000; return v; });
   // клиент второй раз прислал тот же запрос, не ответив на уточняющий вопрос, — больше не переспрашиваем (было 26.12: «ноутбук, бюджет 80 000 сом» дважды — дважды вопрос «для чего?»)
@@ -896,7 +907,7 @@ async function consult1(env, cat, messages, build) {
     const results = [];
     for (const p of calls) {
       const { name, args } = p.call; let text;
-      if (name === 'search_catalog') { text = searchCatalog(cat.ex, args, gameKit); log.push(`каталог ${args.kind || ''} «${args.query || ''}»`); exKeys = (text.match(/^[^\s|]+(?= \|)/gm) || []).filter(k => cat.ex && cat.ex.byK.has(k)); }
+      if (name === 'search_catalog') { text = searchCatalog(cat.ex, args, gameKit, allowUsed || /б\s?\/\s?у|(?<![а-яё])бу(?![а-яё])/i.test(String(args.query || ''))); log.push(`каталог ${args.kind || ''} «${args.query || ''}»`); exKeys = (text.match(/^[^\s|]+(?= \|)/gm) || []).filter(k => cat.ex && cat.ex.byK.has(k)); }
       else if (name === 'show_items') {
         const ks = (Array.isArray(args.keys) ? args.keys : []).map(k => String(k).trim()).filter(k => cat.ex && cat.ex.byK.has(k)).slice(0, 3);
         if (ks.length) {
@@ -1010,7 +1021,7 @@ async function consult1(env, cat, messages, build) {
         // бюджет не назван, а модель придумала его сама — сначала спрашиваем сумму и называем ориентир
         // (было 26.12: полный комплект для Minecraft без бюджета → 84 100 сом, хотя для него хватает и 40 000)
         const bk = Math.round((+args.budget || 0) / 1000), saidSum = askB || prevB || capB || moreB || new RegExp(`(?<!\\d)${bk}(?!\\d)`).test(allU) || /тысяч|тыщ|(?<![а-яё])(миң|минг|мин\s+сом|сотк|косар|млн|миллион)|\$|доллар|бакс|usd|евро|€|рубл|₽|тенге|₸/i.test(allU);
-        const FREE = /(бюджет|цена|деньги|сумма)[^.!?]{0,20}(не\s+важ|любой|любая|не\s+огранич|без\s+огранич)|без\s+огранич|не\s+важно\s+сколько|(самый|самая|самое)\s+(мощн|топ|лучш|крут|дорог)|топов|на\s+максимум/i, CHEAP = /дешёв|дешев|бюджетн|недорог|минимальн|подешевле|попроще|эконом/i;
+        const FREE = /(бюджет|цена|деньги|сумма)[^.!?]{0,20}(не\s+важ|любой|любая|не\s+огранич|без\s+огранич)|без\s+огранич|не\s+важно\s+сколько|(самый|самая|самое)\s+(мощн|топ|лучш|крут|дорог)|топов|на\s+максимум/i, CHEAP = /дешёв|дешев|бюджетн|недорог|минимальн|подешевле|попроще|эконом|сам[ыо][йе]\s+прост|(?<![а-яё])прост(ой|енький)\s+(?:\S+\s+)?(компьютер|пк|комп|системник)/i;
         if (!goalMin && !saidSum && !build && !args.gpu_key && !args.cpu_key && !own && !skipU.length && !gpuModels(allU).size && !new RegExp(CPUM, 'i').test(allU) && !FREE.test(allU)) {
           const game = gameOf(userMsgs), pr = args.profile || 'gaming', play = /^(gaming|aaa|esports)$/.test(pr), heavy = play && (game ? game.heavy : pr === 'aaa');
           const enough = z => z.ok && (!play || (z.build.gpu && (heavy ? z.fps.aaa >= (ao.res === '4k' ? 40 : 60) : z.fps.esports >= 150))) && (pr !== 'render3d' || z.build.gpu && z.fps.aaa >= 55) && (pr !== 'ai' || z.build.gpu && vram(cat.byK.get(z.build.gpu)) >= (aiWant && aiWant.need >= 15 ? 16 : aiWant && aiWant.need <= 7 ? 8 : 12));
@@ -1026,6 +1037,11 @@ async function consult1(env, cat, messages, build) {
             if (kyrgyz) { results.push({ result: { name, id: p.call.id, text: `Бюджет клиент не назвал. Не подбирай, а спроси его по-киргизски, и назови ориентир: «${q}»` } }); continue; }
             // задача не офис и не учёба (видеонаблюдение, маленький корпус, сервер…), а готовая фраза сказала бы «для офиса и учёбы» —
             // пусть модель ответит по задаче клиента и сама спросит бюджет (было 01.01.2027: «компьютер для видеонаблюдения на 16 камер» → «Для офиса и учёбы подойдёт…»)
+            // модель клиента не помещается ни в одну видеокарту каталога (Llama 70B — около 44 ГБ) — готовая фраза «подойдёт от 148 000» вводила бы в заблуждение
+            // (было 01.01.2027: «компьютер чтобы запускать Llama 70B» → «Для локальных нейросетей подойдёт компьютер примерно от 148 000 сом»)
+            if (pr === 'ai' && aiWant && !askTold) { const top = Math.max(0, ...(cat.bySlot.gpu || []).filter(x => /^(RTX|GTX|Quadro|Tesla)/i.test(x.f.chip || '')).map(vram));
+              if (aiWant.need > top) { askTold = true; log.push(`нейросеть ${aiWant.need} ГБ больше видеопамяти каталога (${top} ГБ) — бюджет спросит модель`);
+                results.push({ result: { name, id: p.call.id, text: `Бюджет клиент не назвал — сборку пока не подбирай. Скажи прямо по справке: ${aiWant.n} требуется около ${aiWant.need} ГБ памяти, а самая большая видеопамять у карт NVIDIA в каталоге — ${top} ГБ, поэтому на одном компьютере из наших деталей она целиком в видеокарту не поместится и из оперативной памяти будет работать очень медленно. Предложи вариант: модель поменьше на ${top} ГБ видеопамяти${from ? ` (такой компьютер — примерно от ${money(from)})` : ''} или уточнить привоз карты на 24 ГБ и больше у менеджера, и спроси бюджет.` } }); continue; } }
             if (pr === 'office' && !goal && !askTold && !OFFICE_T.test(allU)) { askTold = true; log.push('задача не офисная — бюджет спросит модель');
               results.push({ result: { name, id: p.call.id, text: `Бюджет клиент не назвал — сборку пока не подбирай. Коротко ответь по его задаче: что для неё важно (например, для видеонаблюдения — диски под запись и сколько камер, для маленького компьютера — компактный корпус), и спроси бюджет. Не пиши, что компьютер «для офиса и учёбы», если клиент об этом не говорил.${from ? ` Самый простой офисный компьютер стоит примерно от ${money(from)} — назови это, только если подходит к задаче.` : ''}` } }); continue; }
             return { reply: q, build: null, tokens, cached, log }; } }
