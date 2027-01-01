@@ -175,7 +175,9 @@ export function autoBuild(cat, o) {
   if (o.cpu_brand === 'intel' || o.cpu_brand === 'amd') cpus = cpus.filter(x => (x.f.md && x.f.md.brand) === o.cpu_brand || (!x.f.md && o.cpu_brand === 'intel' && /intel|xeon/i.test(x.n)));
   if (prof.igpu && !SK0.has('gpu')) cpus = cpus.filter(x => x.f.igpu === true);
   // клиент просит новую видеокарту — без старых поколений (у поставщиков это почти всегда б/у без пометки)
-  let gpus = prof.igpu || o.gpu === 'none' || SK0.has('gpu') ? [] : uniq(S('gpu').filter(x => !(o.gpu_new && x.f.oldGpu)), x => x.f.chip + '|' + ((C.low(x.n).match(/(\d{1,2})\s?gb/) || [])[1] || ''));
+  // низкопрофильные карты — только если клиент просит компактный корпус (решение владельца 01.01.2027: RTX 5060 Low Profile в большом корпусе)
+  const LP = /low\s?-?profile|низкопроф/i;
+  let gpus = prof.igpu || o.gpu === 'none' || SK0.has('gpu') ? [] : uniq(S('gpu').filter(x => !(o.gpu_new && x.f.oldGpu) && (o.case_small || o.gpu_key || !LP.test(x.n))), x => x.f.chip + '|' + ((C.low(x.n).match(/(\d{1,2})\s?gb/) || [])[1] || ''));
   // «с новым процессором», «зачем зеон» — только современные платформы: Intel 12-го поколения и новее, Ryzen 5000 и новее (было 25.12: «поновее» → i5-8400 2017 года)
   if (o.cpu_modern) { const M = cpus.filter(x => /^(LGA1700|LGA1851|AM5)$/.test(x.f.socket || '') || (x.f.socket === 'AM4' && x.f.md && x.f.md.num >= 5000)); if (M.length) cpus = M; }
   // клиент назвал конкретные детали — подбираем остальное вокруг них
@@ -203,6 +205,7 @@ export function autoBuild(cat, o) {
     // платформа: плата + память + SSD + кулер
     let plat = null;
     // горячие i7/i9 K-серии (до 250 Вт) не ставим на H-чипсеты и самые дешёвые платы — у них слабое питание процессора
+    const top9 = /\bi9[\s-]*1[0-4]\d{3}|ultra\s*9[\s-]*2\d{2}|ryzen\s*9[\s-]+\d{4}\s?x3d/i.test(cpu.n);
     const hot = /\bi[79][\s-]*1[0-4]\d{3}K|\bi9[\s-]*1[0-4]\d{3}|ultra\s*[79][\s-]*2\d{2}K|ultra\s*9[\s-]*2\d{2}|ryzen\s*9[\s-]+\d{4}|ryzen\s*7[\s-]+[79]800\s?x3d/i.test(cpu.n); // и 7800X3D (решение владельца 01.01.2027: на MAXSUN B650M-K за 8 430 в сборке за 250 000); // и Ryzen 9, Ryzen 7 9800X3D (решение владельца 01.01.2027: Ryzen 9 9950X3D на MAXSUN B650M-K за 8 430 в сборке «деньги не важны»); // и Core Ultra 7/9 K (было 25.12: Ultra 9 285K на H810M); любой i9 и Ultra 9 — тоже (решение владельца 27.12.2026: i9-13900F на Aigo B760 Max за 6 670); и прошлых поколений — i9-10900, i7-10700K (было 28.12: i9-10900 на Biostar B460GTQ за 3 680)
     for (const mb of mbs) {
       if (blk('mb', mb.f, cf)) continue;
@@ -210,6 +213,8 @@ export function autoBuild(cat, o) {
       if (hot && !(o.own && o.own.mb) && (/^h/i.test(mb.f.chipset || '') || mb.p < 10000 || /maxsun.{0,12}challenger|(^|[\s(])aigo\b/i.test(mb.n))) continue;
       // Ryzen 9 и 9800X3D — не ниже B650 (B550 на AM4): без A-серии и B840 (решение владельца 01.01.2027: Ryzen 9 на GIGABYTE B840M D3HP за 11 290)
       if (hot && /ryzen/i.test(cpu.n) && !(o.own && o.own.mb) && /^(a\d{3}|b840|b450|b350)/i.test(mb.f.chipset || '')) continue;
+      // самые мощные (i9, Core Ultra 9, Ryzen 9 X3D) — плата не дешевле 15 000 (решение владельца 01.01.2027: 9950X3D на B650M за 10 010)
+      if (top9 && !(o.own && o.own.mb) && mb.p < 15000) continue;
       const ram = SK.has('ram') ? { x: null, q: 0, cost: 0, sticks: 0 } : RAM[mb.f.ddr + '|' + (/^AM/i.test(mb.f.socket || '') ? 'amd' : 'intel')]; if (!ram || (mb.f.ramSlots && ram.sticks > mb.f.ramSlots)) continue;
       const ssd = SK.has('ssd') ? null : mb.f.m2 === 'no' ? ssdSata : mb.f.m2 === '?' ? (ssdSata || ssdAny) : (o.profile === 'office' || o.ssd_cheap ? ssdAny : ssdNvme || ssdAny); if (!ssd && !SK.has('ssd')) continue;
       const cost0 = val(mb) + ram.cost + (ssd ? val(ssd) : 0); if (plat && cost0 >= plat.cost) continue; // уже есть платформа дешевле — полную проверку не делаем
@@ -297,6 +302,13 @@ export function autoBuild(cat, o) {
         const c = cg(x); if (c < c0 * 1.05) continue; if (!up || c > up.c || (c === up.c && x.total < up.x.total)) up = { x, c }; }
       if (up) best = up.x;
     } }
+  // игры от 200 000 — процессор X3D, если сборка с ним при той же или лучшей видеокарте дороже не больше чем на 5 000 (решение владельца 01.01.2027)
+  if (B >= 200000 && (prof === PROFILES.gaming || prof === PROFILES.aaa || prof === PROFILES.esports) && !o.cpu_key && best.parts.gpu && !/x3d/i.test(best.parts.cpu.n)) {
+    const gt = best.parts.gpu.f.tier || 0; let xb = null;
+    for (const f of all) { const x = f(); if (!/x3d/i.test(x.parts.cpu.n) || !x.parts.gpu || (x.parts.gpu.f.tier || 0) < gt * 0.97 || x.fpsA < best.fpsA * 0.97 || x.total > left || x.total > best.total + 5000) continue;
+      if (!xb || x.score > xb.score || (x.score === xb.score && x.total < xb.total)) xb = x; }
+    if (xb) best = xb;
+  }
   // монтаж от 300 000: при той же видеокарте — процессор с большим числом ядер, если помещается (решение владельца 01.01.2027:
   // 8K-монтаж за 600 000 — 12-ядерный Ryzen 9 9900X, хотя 16-ядерный помещался; по уровню cpuTier они одинаковы)
   if (B >= 300000 && prof === PROFILES.work && !o.cpu_key && best.parts.gpu) {
