@@ -133,7 +133,9 @@ function shortlist(cat, id, n = PER_SLOT[id] || 16, filter) {
   return [...new Set(out)];
 }
 const lvl = x => x.f.slot === 'cpu' ? cpuGame(x.f, x.n) : x.f.slot === 'gpu' ? x.f.tier : 0;
-const line = x => `${x.k} | ${x.n.slice(0, 75)} | ${money(x.p)} | ${x.st ? 'в наличии' : 'под заказ'} | ${[...(x.f.oldGpu && !x.f.hid ? ['старое поколение — скорее всего б/у'] : []), ...C.tags(x.f)].filter(Boolean).join(', ')}${lvl(x) ? ` | уровень ${Math.round(lvl(x) * 10) / 10}/10` : ''}`;
+// название в списке для модели: без оборванной скобки — «(НЕТ В…» модель читала как «нет в наличии» (было 02.01.2027: Ryzen 7 5700X «наличие под вопросом»)
+const cutN = (n, L) => { n = String(n); if (n.length <= L) return n; let t = n.slice(0, L); const o = t.lastIndexOf('('); if (o > t.lastIndexOf(')')) t = t.slice(0, o); else t = t.replace(/\s+\S*$/, ''); return t.replace(/[\s,;:(\-–—]+$/, '') + '…'; };
+const line = x => `${x.k} | ${cutN(x.n, 75)} | ${money(x.p)} | ${x.st ? 'в наличии' : 'под заказ'} | ${[...(x.f.oldGpu && !x.f.hid ? ['старое поколение — скорее всего б/у'] : []), ...C.tags(x.f)].filter(Boolean).join(', ')}${lvl(x) ? ` | уровень ${Math.round(lvl(x) * 10) / 10}/10` : ''}`;
 
 function catalogText(cat) {
   const parts = [];
@@ -163,7 +165,7 @@ export function validate(cat, a, opt = {}) {
   if (!opt.allowUsed) for (const id of SLOT_IDS) if (b[id] && b[id].f.used && !(id === 'gpu' && opt.gpuUsed) && !(opt.keepUsed && opt.keepUsed.has(b[id].x.k))) errs.push(`${SLOT_NAME[id]}: «${b[id].x.n}» — б/у, а клиент не просил б/у. Возьми новую.`);
   if (opt.wantNew && b.gpu && b.gpu.f.oldGpu) errs.push(`Видеокарта «${b.gpu.x.n.slice(0, 60)}» — старое поколение: новые такие давно не выпускаются, у поставщиков это почти всегда б/у без пометки. Клиент просит новую — возьми видеокарту актуального поколения (вызови auto_build заново: программа уже не поставит старые).`);
   const bo = opt.own ? { ...(opt.own.cpu ? { cpu: { x: opt.own.cpu, f: opt.own.cpu.f, q: 1 } } : {}), ...(opt.own.mb ? { mb: { x: opt.own.mb, f: opt.own.mb.f, q: 1 } } : {}), ...b } : b; // свои процессор и плата клиента: в сумму не входят, но память и кулер должны к ним подойти
-  for (const c of C.check(bo)) if (!((opt.skip || []).includes('gpu') && /встроенн[а-яё]* график|видеокарт/i.test(c.t))) (c.lvl === 'err' ? errs : c.lvl === 'warn' ? warns : []).push(c.t); // своя видеокарта клиента
+  for (const c of C.check(bo)) if (!((opt.skip || []).includes('gpu') && /встроенн[а-яё]* график|видеокарт/i.test(c.t)) && !((opt.skip || []).includes('cooler') && /добавьте охлаждение/i.test(c.t))) (c.lvl === 'err' ? errs : c.lvl === 'warn' ? warns : []).push(c.t); // своя видеокарта клиента; свой кулер клиента — не требуем охлаждение (было 02.01.2027: «свой корпус и кулер, убери» → сборка не показана)
   for (const id of C.required(bo)) if (!bo[id] && !(opt.skip || []).includes(id)) errs.push(`Не выбрано: ${SLOT_NAME[id]}`);
   // карта или кулер не входят в корпус по размеру — такую сборку не показываем, сразу называем подходящий корпус
   if (b.case && ((b.gpu && b.case.f.vga && b.gpu.f.len > b.case.f.vga) || (b.cooler && !fits(b.case.f, null, b.cooler.f)))) { const n = caseSet(cat, { ff: b.mb && b.mb.f.ff, gpu: b.gpu && b.gpu.f, cool: b.cooler && b.cooler.f });
@@ -533,8 +535,8 @@ export async function consult(env, cat, messages, build) {
   }
   // дешёвые вентиляторы на молексе: клиент заранее знает, что цвета подсветки не переключаются
   const fn = out && out.build && out.build.fan && cat.byK.get(out.build.fan);
-  if (fn && fn.f.molex && fn.f.led && !fn.f.argb && !/молекс|не\s+переключ|не\s+меня[а-яё]+\s+цвет|которуш/i.test(out.reply || '')) {
-    out.reply = `${String(out.reply || '').trim()} ${/[өүң]/i.test(out.reply || '') ? 'Корпустун вентиляторлору молекс аркылуу туташат: жарыгы күйөт, бирок түсүн которуштурууга болбойт.' : 'Вентиляторы корпуса на молексе: подсветка горит, но цвета не переключаются.'}`;
+  if (fn && fn.f.molex && fn.f.led && !fn.f.argb && !/молекс|molex|не\s+переключ|не\s+меня[а-яё]+\s+цвет|которуш/i.test(out.reply || '')) {
+    out.reply = `${String(out.reply || '').trim()} ${/[өүң]/i.test(out.reply || '') ? 'Корпустун вентиляторлору молекс аркылуу туташат: жарыгы күйөт, бирок түсүн которуштурууга болбойт.' : isEn(out.reply || '') ? 'The case fans connect via Molex: the lighting works, but its colours cannot be changed.' : 'Вентиляторы корпуса на молексе: подсветка горит, но цвета не переключаются.'}`; // по-английски — на английский ответ (было 02.01.2027: русская фраза в английском ответе)
     (out.log = out.log || []).push('дописано: вентиляторы на молексе');
   }
   return out;
@@ -867,6 +869,12 @@ async function consult1(env, cat, messages, build) {
   // модели клавиатур и мышей, которые модель хотела поставить, а программа заменила: в тексте их быть не должно
   // (было 25.12: в тексте Bloody B318 и P91S, а в карточках другие клавиатура и мышь)
   const offered = new Map(), toksOf = n => (String(n).match(/[a-z]+-?\d+[a-z\d]*|\d+[a-z]+\d+[a-z\d]*/gi) || []).map(x => x.toLowerCase()).filter(x => x.length >= 3 && !/^(usb|bt|dpi|rgb|rj)/.test(x));
+  const DROPW = { keyboard: PERIPH.keyboard, mouse: PERIPH.mouse, headset: PERIPH.headset, speakers: PERIPH.speakers, pad: PERIPH.pad, webcam: /веб-?\s?камер|вебк/i, mic: /микрофон/i, gamepad: /геймпад|джойстик/i, chair: /кресл/i },
+    DROPN = { keyboard: 'клавиатуру', mouse: 'мышь', headset: 'наушники', speakers: 'колонки', pad: 'коврик', webcam: 'веб-камеру', mic: 'микрофон', gamepad: 'геймпад', chair: 'кресло' },
+    DROPN1 = { keyboard: 'клавиатура', mouse: 'мышь', headset: 'наушники', speakers: 'колонки', pad: 'коврик', webcam: 'веб-камера', mic: 'микрофон', gamepad: 'геймпад', chair: 'кресло' },
+    DROPNO = /не\s+(вход|включ|учт|добав|постав)|отдельно|если\s+(нужн|надо|хотите)|подбер/i, cap1 = t => t.charAt(0).toUpperCase() + t.slice(1);
+  // какие убранные программой товары текст всё равно называет (без «не входят» / «подберу отдельно» в том же предложении)
+  const dropSaidOf = (res, ks) => (ks || []).filter((k, i, a) => a.indexOf(k) === i && DROPW[k] && !(res.items || []).some(x => { const y = cat.ex && cat.ex.byK.get(x.k); return y && KIND[k] && KIND[k].test(y.c || ''); }) && String(res.reply || '').split(/(?<=[.!?])\s+/).some(q => DROPW[k].test(q) && !DROPNO.test(q)));
   const alienItems = res => { const own = new Set((res.items || []).flatMap(x => toksOf(x.n))), said = new Set(toksOf(res.reply)), out = [];
     for (const [k, n] of offered) if (!(res.items || []).some(x => x.k === k)) for (const t of toksOf(n)) if (said.has(t) && !own.has(t)) out.push(t.toUpperCase());
     return [...new Set(out)]; };
@@ -1404,10 +1412,11 @@ async function consult1(env, cat, messages, build) {
           const ek = (Array.isArray(args.extra_keys) ? args.extra_keys : []).map(k => String(k).trim()).filter(k => cat.ex && cat.ex.byK.has(k)).slice(0, 3);
           // к сборке — только то, о чём просил клиент: колонки, наушники, коврик и т.п. без просьбы не добавляем; клавиатуру и мышь — если просил их, монитор или комплект
           // (решение владельца 01.01.2027: к детскому компьютеру «с монитором» добавили колонки)
+          let dropped = [];
           { const ASKX = { webcam: /веб-?\s?камер|вебк|камер[ауы]?\s+для\s+(zoom|зум|звонк|созвон)|(?<![a-z])web\s?cam|(видео)?звонк|созвон|видеосвяз|скайп|skype|(?<![а-яё])зум(?![а-яё])|zoom/i, speakers: /(видео)?звонк|созвон|видеосвяз|скайп|skype/i, mic: /микрофон/i, gamepad: /геймпад|джойстик|gamepad/i, chair: /кресл/i },
               asked = k => (PERIPH[k] && userMsgs.some(t => PERIPH[k].test(t))) || (ASKX[k] && userMsgs.some(t => ASKX[k].test(t))) || (/^(keyboard|mouse)$/.test(k) && (wantMon || userMsgs.some(t => /комплект|перифер|сетап|setup/i.test(t)))), kindOf = x => Object.keys(KIND).find(k => KIND[k].test(x.c)) || '';
             const drop = ek.filter(k => { const x = cat.ex.byK.get(k), kd = kindOf(x); return /^(keyboard|mouse|headset|speakers|pad|webcam|mic|gamepad|chair)$/.test(kd) && !(kd === 'keyboard' && /^per\.set/.test(x.c) ? asked('keyboard') || asked('mouse') : asked(kd)); });
-            if (drop.length) { log.push('убрано без просьбы: ' + drop.map(k => kindOf(cat.ex.byK.get(k))).join(', ')); for (const k of drop) ek.splice(ek.indexOf(k), 1); } }
+            if (drop.length) { dropped = drop.flatMap(k => { const x = cat.ex.byK.get(k); return /^per\.set/.test(x.c) ? ['keyboard', 'mouse'] : [kindOf(x)]; }); log.push('убрано без просьбы: ' + dropped.join(', ')); for (const k of drop) ek.splice(ek.indexOf(k), 1); } }
           if (ek.length) { res.items = ek.map(k => { const x = cat.ex.byK.get(k); return { k, n: x.n, p: x.p, st: x.st, u: x.u, spec: x.g }; }); log.push('к сборке товары: ' + ek.length); }
           if (look && lookR) { const lt = lookText(cat, out, look, lookR, money); seen += '\n' + lt;
             if (lookCh && !lookNoted) { lookNoted = true; if (!fallback) fallback = { ...res, reply: `Собрал вариант за ${money(v.total)}. ${lt}` };
@@ -1433,7 +1442,9 @@ async function consult1(env, cat, messages, build) {
               results.push({ result: { name, id: p.call.id, text: `Клиент просил ${miss.join('; ')}. В каталоге есть подходящее: ${fix.join('; ')}. Вызови propose_build ещё раз с этой заменой и исправленным reply; если не помещается в бюджет — оставь как было и прямо скажи клиенту об отличии.` } }); continue; }
           }
           if (miss.length && !miss.every(m => m.match(/\d+/g).every(n => res.reply.includes(n)))) res.reply = tellMiss(res.reply, miss);
-          const alien = alienItems(res), rIssue = alien.length ? `в тексте названы товары, которых клиент рядом не видит (${alien.join(', ')}). Рядом со сборкой: ${(res.items || []).map(x => `«${x.n.slice(0, 60)}» — ${money(x.p)}`).join('; ') || 'товаров нет'}; передай extra_keys=${JSON.stringify((res.items || []).map(x => x.k))} и называй только эти модели` : replyIssues(noOffer(res.reply), { total: v.total, extra: (res.items || []).reduce((s2, x) => s2 + x.p, 0), b: v.b, budgets: [askB, prevB, +args.budget || 0, capB, gpuCap], cap: kyrgyz ? 0 : capB, gpuCap, cat, seen: seen + '\n' + userMsgs.join('\n'), client: userMsgs.join('\n'), gpuKnown: cat.gpuKnown || (cat.gpuKnown = new Set((cat.bySlot.gpu || []).flatMap(x => [...gpuModels(x.n)]))) });
+          // товар убран (клиент его не просил), а текст говорит, что он в комплекте (было 02.01.2027: класс на 8 ПК — «с клавиатурой и мышью», а их нет)
+          const dropSaid = dropSaidOf(res, dropped);
+          const alien = alienItems(res), rIssue = dropSaid.length ? `клиент не просил ${dropSaid.map(k => DROPN[k]).join(' и ')} — программа убрала их из предложения, а в тексте сказано, что они входят. Не пиши, что они есть в комплекте или в сумме; можно один раз предложить подобрать их отдельно` : alien.length ? `в тексте названы товары, которых клиент рядом не видит (${alien.join(', ')}). Рядом со сборкой: ${(res.items || []).map(x => `«${x.n.slice(0, 60)}» — ${money(x.p)}`).join('; ') || 'товаров нет'}; передай extra_keys=${JSON.stringify((res.items || []).map(x => x.k))} и называй только эти модели` : replyIssues(noOffer(res.reply), { total: v.total, extra: (res.items || []).reduce((s2, x) => s2 + x.p, 0), b: v.b, budgets: [askB, prevB, +args.budget || 0, capB, gpuCap], cap: kyrgyz ? 0 : capB, gpuCap, cat, seen: seen + '\n' + userMsgs.join('\n'), client: userMsgs.join('\n'), gpuKnown: cat.gpuKnown || (cat.gpuKnown = new Set((cat.bySlot.gpu || []).flatMap(x => [...gpuModels(x.n)]))) });
           // корпус заменила программа — текст модели мог описывать старый корпус: один раз просим переписать ответ
           if (caseSwap && !caseNoted) {
             const airOver = airCap && capB && v.total > capB;
@@ -1445,6 +1456,7 @@ async function consult1(env, cat, messages, build) {
             replyFixed++; log.push('проверка текста: ' + rIssue); if (!fallback) fallback = res;
             results.push({ result: { name, id: p.call.id, text: `Сборка в порядке, но в тексте ответа ошибка: ${rIssue}. Вызови propose_build ещё раз с теми же ключами и исправленным reply.` } }); continue;
           }
+          if (dropSaidOf(res, dropped).length) { const ks = dropSaidOf(res, dropped); res.reply = res.reply.split(/(?<=[.!?])\s+/).filter(q => !ks.some(k => DROPW[k].test(q)) || DROPNO.test(q)).join(' ') + ` ${cap1(ks.map(k => DROPN1[k]).join(' и '))} в сумму не ${ks.length > 1 || /^(headset|speakers)$/.test(ks[0]) ? 'входят' : 'входит'} — если ${ks.length > 1 || /^(headset|speakers)$/.test(ks[0]) ? 'нужны' : 'нужно'}, напишите, подберу.`; log.push('дописано: без ' + ks.join(', ')); }
           if (rIssue && airCap && /больше бюджета клиента|сумма|корпус/i.test(rIssue)) res.reply = airText(res, v);
           else if (rIssue && /больше бюджета клиента/.test(rIssue)) { const all = v.total + (res.items || []).reduce((s2, x) => s2 + x.p, 0); res.reply += ` Обратите внимание: ${res.items ? 'всё вместе' : 'сборка'} стоит ${money(all)} — это на ${money(all - capB)} больше вашего бюджета.`; }
           if (v.b.gpu && v.b.gpu.f.oldGpu && noOffer(res.reply) === res.reply) res.reply = res.reply.replace(/(^|[^а-яё])нов(?:ая|ую|ой|ые|ых)\s+(?=(?:видеокарт[а-яё]*\s+)?(?:nvidia\s+)?(?:geforce|rtx|gtx|radeon|rx)\b)/gi, '$1');
